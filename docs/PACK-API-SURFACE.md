@@ -11,7 +11,7 @@ ignored.
 
 `docs/WEAPON-PACKS.md` is the same surface written for the author, with the reasons attached.
 
-**Definition schema 1.** 16 elements, 236 attributes, 15 entry-point lines.
+**Definition schema 1.** 16 elements, 238 attributes, 15 entry-point lines.
 
 ## Entry point
 
@@ -68,6 +68,8 @@ to build; widening it to take a profile type would put that back.
 | `NavConstant` | number | `4` |
 | `MaxLateralG` | number | `35` |
 | `LateralGPerKpa` | number | `0` |
+| `AirframeLagSeconds` | number | `0` |
+| `MaxAngleOfAttackDeg` | number | `0` |
 | `SeekerFovDeg` | number | `55` |
 | `SeekerBand` | one of `Radar`, `Infrared`, `None` | `Radar` |
 | `CountermeasureResistance` | number | `0` |

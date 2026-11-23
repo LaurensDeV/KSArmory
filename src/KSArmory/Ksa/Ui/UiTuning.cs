@@ -254,6 +254,11 @@ internal sealed partial class Ui
                 ImGui.SliderFloat("Lateral g per kPa", ref _munition.LateralGPerKpa, 0f, 0.5f, "%.3f");
                 Tip("How much turn the air gives per kPa of dynamic pressure, capped by Max lateral. "
                     + "Zero ignores the air, so the round turns as hard in vacuum as at sea level.");
+                ImGui.SliderFloat("Airframe lag (s)", ref _munition.AirframeLagSeconds, 0f, 2f, "%.2f");
+                Tip("How long the body takes to come to a commanded turn. Zero turns at once.");
+                ImGui.SliderFloat("Max angle of attack (deg)", ref _munition.MaxAngleOfAttackDeg, 0f, 40f, "%.1f");
+                Tip("The angle at which the body reaches its full turn. A turn costs speed by the tangent of the angle "
+                    + "holding it, so it needs Lateral g per kPa; zero makes turning free.");
 
                 // A tail kit steers the fall it predicts, gravity included, so it has none to cancel.
                 if (_munition.Guidance != GuidanceMode.Inertial)

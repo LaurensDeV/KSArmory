@@ -204,8 +204,10 @@ so a round steers on the same air the craft around it fly in.
 
 **What it does instead.** `MunitionProfile.LateralGPerKpa` caps the steering laws (`Interceptor.GuidanceAccel`,
 `TailKit.Command`) at a normal-force coefficient times the dynamic pressure, under `MaxLateralG`. Its numbers
-are estimated from each round's published geometry, about ±30%. Turning costs no energy, and the airframe
-answers a command at once.
+are estimated from each round's published geometry, about ±30%. `Sim/Airframe.cs` lags the body behind the
+command (`AirframeLagSeconds`) and charges the turn the drag of the angle of attack holding it
+(`MaxAngleOfAttackDeg`), normal force taken as linear in the angle; no Mach term, and the lag and the angle
+are estimates.
 
 **Why the engine's loads cannot stand in, on 5901.**
 - `AeroMeshSource.Gather` (`KSA/KSA.Aero/AeroMeshSource.cs:30`) builds the mesh from the colliders of

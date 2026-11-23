@@ -410,6 +410,8 @@ internal sealed class Slug : IProjectile
     /// <inheritdoc cref="IProjectile.SteeringLimit"/>
     public double SteeringLimit { get; private set; }
 
+    private double3 _lateralEcl;
+
     public void Update(double dt, TargetState? target, double3 gravity, double3 frameVelocityEcl,
                        double3 platformEcl, MunitionProfile munition, double mediumDensityRatio = 1.0)
     {
@@ -523,8 +525,10 @@ internal sealed class Slug : IProjectile
 
             SteeringCommandEcl = TailKit.Command(aimPos - PositionEcl, aim.VelocityEcl - VelocityEcl,
                                                  localVelocity, gravity, -drag, munition, mediumDensityRatio);
-            accel += SteeringCommandEcl;
         }
+
+        _lateralEcl = Airframe.Respond(_lateralEcl, SteeringCommandEcl, localVelocity, SteeringLimit, h, munition);
+        accel += _lateralEcl + Airframe.InducedDrag(_lateralEcl, localVelocity, mediumDensityRatio, munition);
 
         // Before proximity: a timed shell bursts then whether or not anything is near.
         if (FuseSeconds > 0.0 && Age >= FuseSeconds)

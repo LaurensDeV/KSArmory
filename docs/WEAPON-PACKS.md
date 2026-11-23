@@ -235,6 +235,8 @@ A motor with more than one stage lists the extra stages as `<Stage>` children. `
 | `NavConstant` | number | `4` | Proportional navigation gain. `0` flies straight. |
 | `MaxLateralG` | number | `35` | Hardest turn the round can pull, in g. |
 | `LateralGPerKpa` | number | `0` | Turn the air gives per kPa of dynamic pressure, in g, capped by `MaxLateralG`: the maximum normal-force coefficient times the reference area, over the weight. `0` ignores the air, so the round turns as hard in vacuum as at sea level. |
+| `AirframeLagSeconds` | number | `0` | How long the body takes to come to a commanded turn, in seconds, as a first-order lag. `0` turns at once, which leaves proportional navigation perfect against any manoeuvre. |
+| `MaxAngleOfAttackDeg` | number | `0` | The angle of attack, in degrees, at which the body reaches what `LateralGPerKpa` gives. A turn then costs its own size times the tangent of the angle holding it in drag. `0` makes turning free; needs `LateralGPerKpa`. |
 | `GravityCompensation` | number | `1` | How much of gravity the guidance cancels. An `Inertial` tail kit ignores it. |
 | `SeekerFovDeg` | number | `55` | Half-angle off the round's flight direction within which a seeker still sees its target. Not used by `CommandLink`. |
 | `SeekerBand` | `Radar` or `Infrared` or `None` | `Radar` | `Radar`, `Infrared` or `None`. Chaff decoys radar seekers, flares decoy infrared ones, nothing decoys `None`. Read only when `Guidance` is `Seeker`. |

@@ -24,11 +24,13 @@
     track, not when the round loses sight of anything.
 
     LateralGPerKpa="0.12" is the rails' C_N,max of 8 on a 90 mm dart, its mass in flight a guess: the
-    35 g limit binds at sea level past 690 m/s, and at 15 km it has 11 g at 1,000 m/s.
+    35 g limit binds at sea level past 690 m/s, and at 15 km it has 11 g at 1,000 m/s. A light dart
+    answers fast, AirframeLagSeconds="0.2"; the angle of attack is the rails' 20 deg.
   -->
   <Munition Name="57E6" DisplayName="57E6 two-stage SAM"
             BodyMarker="Missile" FinMarker="Fins"
             MinRange="1200" MaxRange="20000" LateralGPerKpa="0.12"
+            AirframeLagSeconds="0.2" MaxAngleOfAttackDeg="20"
             ChargeKg="5"
             FragmentCount="1500" FragmentMassGrams="6" FragmentSpeed="1500"
             SprayAngleDeg="90" SprayHalfWidthDeg="5" FragmentIgnitionChance="0.08" />

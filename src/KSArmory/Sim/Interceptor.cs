@@ -315,6 +315,8 @@ internal sealed class Interceptor : IProjectile
     /// <inheritdoc cref="IProjectile.SteeringLimit"/>
     public double SteeringLimit { get; private set; }
 
+    private double3 _lateralEcl;
+
     /// <summary>
     /// How far the fins have deployed, 0 stowed to 1 at full span.
     ///
@@ -437,6 +439,9 @@ internal sealed class Interceptor : IProjectile
 
         accel -= Medium.Drag(localVelocity, munition, mediumDensityRatio);
 
+        double3 command = Vec.Zero;
+        double limit = munition.LateralAccelLimit(Vec.Len(localVelocity), mediumDensityRatio);
+
         if (target is { } t)
         {
             // The sample is end-of-step and the round starts the step at its beginning: back-dated, the
@@ -491,13 +496,12 @@ internal sealed class Interceptor : IProjectile
             // Nothing steers until it is clear of what launched it. A rail-launched round leaves
             // along its rail and turns after separation; guiding from the first sub-step turns it
             // into the craft carrying it.
-            SteeringCommandEcl = Vec.Zero;
-            SteeringLimit = munition.LateralAccelLimit(Vec.Len(localVelocity), mediumDensityRatio);
+            SteeringLimit = limit;
             if (SeekerInView && Age >= MotorDelaySeconds + munition.SeparationSeconds)
             {
-                SteeringCommandEcl = GuidanceAccel(r, v, localVelocity, gravity, munition, mediumDensityRatio);
-                accel += SteeringCommandEcl;
+                command = GuidanceAccel(r, v, localVelocity, gravity, munition, mediumDensityRatio);
             }
+            SteeringCommandEcl = command;
 
             {
                 // The fuse does not ask the seeker's permission; tying them together scores
@@ -521,6 +525,9 @@ internal sealed class Interceptor : IProjectile
                 }
             }
         }
+
+        _lateralEcl = Airframe.Respond(_lateralEcl, command, localVelocity, limit, h, munition);
+        accel += _lateralEcl + Airframe.InducedDrag(_lateralEcl, localVelocity, mediumDensityRatio, munition);
 
         if (!Vec.IsFinite(accel)) accel = gravity;
 

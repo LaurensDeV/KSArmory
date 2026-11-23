@@ -343,6 +343,18 @@ public sealed class MunitionProfile
     public float LateralGPerKpa;
 
     /// <summary>
+    /// How long the body takes to come to a commanded turn (s), a first-order lag. Zero turns at once,
+    /// which leaves proportional navigation perfect against any manoeuvre.
+    /// </summary>
+    public float AirframeLagSeconds;
+
+    /// <summary>
+    /// The angle of attack at which the body reaches what <see cref="LateralGPerKpa"/> gives (deg).
+    /// A turn then costs its pull times the tangent of the angle holding it; zero costs nothing.
+    /// </summary>
+    public float MaxAngleOfAttackDeg;
+
+    /// <summary>
     /// How the round is steered. <see cref="GuidanceMode.CommandLink"/> ignores
     /// <see cref="SeekerFovDeg"/> entirely.
     /// </summary>
