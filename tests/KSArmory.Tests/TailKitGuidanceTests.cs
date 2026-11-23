@@ -192,7 +192,10 @@ public class TailKitGuidanceTests
     [InlineData(200.0, 0.0, 200.0)]
     public void AStoreGoingAwayFromWhereItLandsStillArrives(double climb, double along, double across)
     {
-        MunitionProfile b61 = Catalogue.MunitionNamed("B61");
+        // The law's direction, not the air's: from a hover the shipped kit has under 0.1 g for most
+        // of the fall, and cannot reach 200 m whichever way it turns.
+        MunitionProfile b61 = Catalogue.MunitionNamed("B61").Copy();
+        b61.LateralGPerKpa = 0f;
 
         double3 aim = OnSurface(Thrown(b61, climb, aimEcl: null) + new double3(0, along, across));
         double miss = Vec.Len(Thrown(b61, climb, aim) - aim);

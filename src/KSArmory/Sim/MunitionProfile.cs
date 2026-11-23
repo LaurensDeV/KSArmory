@@ -41,8 +41,8 @@ public enum GuidanceMode
     /// mode rather than a flag on <see cref="None"/>.</para>
     ///
     /// <para>It carries no motor, so it is a <see cref="Slug"/> like any other falling store and
-    /// its authority is whatever <see cref="MunitionProfile.MaxLateralG"/> allows — a few g of fin
-    /// authority, not a missile's thirty-five. It corrects a ballistic fall; it does not extend
+    /// its authority is whatever <see cref="MunitionProfile.MaxLateralG"/> and the air under
+    /// <see cref="MunitionProfile.LateralGPerKpa"/> allow — a few g of fin authority, not a missile's thirty-five. It corrects a ballistic fall; it does not extend
     /// one, and it cannot reach a point the fall was never going to pass near.</para>
     ///
     /// <para><see cref="BombSight"/> deliberately knows nothing about this: it flies an
@@ -332,8 +332,15 @@ public sealed class MunitionProfile
     /// <summary>Proportional-navigation constant. 3-5 is the classic range.</summary>
     public float NavConstant = 4f;
 
-    /// <summary>Lateral acceleration limit (g).</summary>
+    /// <summary>Lateral acceleration limit (g): what the airframe stands, whatever the air could give.</summary>
     public float MaxLateralG = 35f;
+
+    /// <summary>
+    /// Lateral g the airframe holds per kPa of dynamic pressure: its maximum normal-force coefficient
+    /// times its reference area, over its weight. Zero sets no air limit, so only
+    /// <see cref="MaxLateralG"/> binds, in vacuum too.
+    /// </summary>
+    public float LateralGPerKpa;
 
     /// <summary>
     /// How the round is steered. <see cref="GuidanceMode.CommandLink"/> ignores
@@ -559,6 +566,22 @@ public sealed class MunitionProfile
 
     public float SeekerFovRad => float.DegreesToRadians(SeekerFovDeg);
     public double MaxLateralAccel => MaxLateralG * 9.80665;
+
+    /// <summary>
+    /// The hardest turn the round can pull now (m/s²): <see cref="MaxLateralAccel"/>, or less where
+    /// the air at <paramref name="airspeed"/> cannot give it, and nothing in vacuum.
+    /// </summary>
+    /// <param name="airspeed">Speed through the air, the ground's frame.</param>
+    /// <param name="densityRatio">Air density against <see cref="Medium.ReferenceDensityKgPerM3"/>.</param>
+    public double LateralAccelLimit(double airspeed, double densityRatio)
+    {
+        if (!(LateralGPerKpa > 0f)) return MaxLateralAccel;
+
+        double kpa = 0.5e-3 * Medium.ReferenceDensityKgPerM3 * densityRatio * airspeed * airspeed;
+        if (!double.IsFinite(kpa) || kpa <= 0.0) return 0.0;
+
+        return Math.Min(MaxLateralAccel, LateralGPerKpa * kpa * 9.80665);
+    }
 
     /// <summary>
     /// Whether the round is a missile, launched at a target. False for one that is released and left

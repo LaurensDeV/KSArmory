@@ -198,6 +198,12 @@ internal interface IProjectile
     double3 SteeringCommandEcl { get; }
 
     /// <summary>
+    /// The most lateral acceleration the air let the round pull on its last step, which the blades'
+    /// full throw is drawn for. Presentation only, as <see cref="SteeringCommandEcl"/> is.
+    /// </summary>
+    double SteeringLimit { get; }
+
+    /// <summary>
     /// Moves every stored offset onto a different anchor, without moving the round.
     /// </summary>
     /// <param name="offsetDelta">

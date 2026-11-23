@@ -1892,7 +1892,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
                     double roll = FinMixer.FinRollRad(blade, Munition.FinsPerRound, Math.PI / 4.0);
                     double deflect = FinMixer.DeflectionRad(commandBody, roll,
-                                                            Munition.MaxLateralAccel,
+                                                            round.SteeringLimit,
                                                             Munition.FinDeflectionRad);
 
                     LauncherPart.TryPlaceFin(part, bodyPos, bodyRot,

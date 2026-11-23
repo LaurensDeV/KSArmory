@@ -238,6 +238,7 @@ public static class PackReader
 
             NavConstant = r.Number("NavConstant", 4f),
             MaxLateralG = r.Number("MaxLateralG", 35f),
+            LateralGPerKpa = r.Number("LateralGPerKpa", 0f),
             Guidance = guidance,
             SeekerFovDeg = r.Number("SeekerFovDeg", 55f),
             Band = r.Choice("SeekerBand", SeekerBand.Radar),

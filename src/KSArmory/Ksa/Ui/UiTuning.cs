@@ -251,6 +251,9 @@ internal sealed partial class Ui
                 // Every steering round uses these two, a tail kit on a falling store included.
                 ImGui.SliderFloat("Nav constant N", ref _munition.NavConstant, 1f, 8f);
                 ImGui.SliderFloat("Max lateral (g)", ref _munition.MaxLateralG, 0f, 80f);
+                ImGui.SliderFloat("Lateral g per kPa", ref _munition.LateralGPerKpa, 0f, 0.5f, "%.3f");
+                Tip("How much turn the air gives per kPa of dynamic pressure, capped by Max lateral. "
+                    + "Zero ignores the air, so the round turns as hard in vacuum as at sea level.");
 
                 // A tail kit steers the fall it predicts, gravity included, so it has none to cancel.
                 if (_munition.Guidance != GuidanceMode.Inertial)

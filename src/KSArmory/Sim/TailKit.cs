@@ -12,8 +12,10 @@ internal static class TailKit
     /// <param name="aimVelocityMinusRound">The aim point's velocity less the round's.</param>
     /// <param name="localVelocity">The round's velocity through the air, which the fins push square to.</param>
     /// <param name="dragAccel">What the air is doing to the round now, carried over the rest of the fall.</param>
+    /// <param name="mediumDensityRatio">The air where the round is, which bounds what the fins can push.</param>
     public static double3 Command(double3 toAim, double3 aimVelocityMinusRound, double3 localVelocity,
-                                  double3 gravity, double3 dragAccel, MunitionProfile munition)
+                                  double3 gravity, double3 dragAccel, MunitionProfile munition,
+                                  double mediumDensityRatio = 1.0)
     {
         double g = Vec.Len(gravity);
         if (!(g > 1e-6) || !Vec.IsFinite(toAim) || !Vec.IsFinite(aimVelocityMinusRound)) return Vec.Zero;
@@ -65,7 +67,7 @@ internal static class TailKit
         double x2 = ((a11 * b2) - (a12 * b1)) / det;
 
         double3 command = (e1 * x1) + (e2 * x2);
-        return Vec.IsFinite(command) ? Vec.ClampLength(command, munition.MaxLateralAccel) : Vec.Zero;
+        return Vec.IsFinite(command) ? Vec.ClampLength(command, munition.LateralAccelLimit(Vec.Len(localVelocity), mediumDensityRatio)) : Vec.Zero;
 
         // Where a push moves the landing: sideways by itself, and along the arrival for however
         // much it lengthens or shortens the fall.

@@ -21,6 +21,8 @@
     steers, so they are drawn deflecting, further than the real few degrees. MaxLateralG="0.4": a tail kit
     steers with body lift off a slender 330 mm body, enough to correct a release error of a few hundred
     metres, not to glide; at 3 g it flew a kilometre of cross-range per kilometre of drop.
+    LateralGPerKpa="0.014" is a normal-force coefficient of about 0.5 on that body: the 0.4 g binds at
+    sea level, 0.2 g is left at 10 km and 250 m/s, and above the air the kit steers nothing.
 
     DragK is typed by hand rather than taken from mass and calibre: a bomb's drag rises steeply through
     the speed of sound, which no constant coefficient follows. It gives a Mk 82's terminal velocity, about
@@ -34,7 +36,7 @@
   <Munition Name="B61" DisplayName="B61 tactical bomb"
             BodyMarker="B61" BodyLength="3.556"
             FinMarker="Blade" FinsPerRound="4" FinHingeStation="-1.521" FinDeflectionDeg="12"
-            Guidance="Inertial" NavConstant="3" MaxLateralG="0.4"
+            Guidance="Inertial" NavConstant="3" MaxLateralG="0.4" LateralGPerKpa="0.014"
             LaunchSpeed="4" BoostSeconds="0" BoostAccel="0"
             MinRange="0" MaxRange="20000" MaxFlightSeconds="300"
             DragK="1.25e-4" FuseRadius="0" FuseArmSeconds="4"

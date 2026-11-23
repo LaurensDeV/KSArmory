@@ -19,6 +19,9 @@
     brightest thing it sees. SeparationSeconds="0.4" carries it about 40 m clear of the craft before it
     turns. There is no FinMarker because a rail-launched missile carries its fins already deployed.
 
+    LateralGPerKpa on all three rails is C_N,max * S / (m * g) with C_N,max about 8 on the body's
+    cross-section, a slender body with tails: about 30 g at sea level and Mach 2, 2 g coasting at 20 km.
+
     The 9J carries the AIM-9E's 4.5 kg blast-fragmentation head, not the 9L's 9.4 kg WDU-17/B
     (designation-systems.net). Its 1.5 kg of explosive and 800 fragments of 3 g are estimates.
   -->
@@ -28,7 +31,7 @@
             LaunchSpeed="25" BoostSeconds="2.2" BoostAccel="370" MaxFlightSeconds="40"
             DragK="4.2e-5"
             Guidance="Seeker" SeekerFovDeg="40" SeekerBand="Infrared" CountermeasureResistance="0.1"
-            NavConstant="4" MaxLateralG="30" SeparationSeconds="0.4"
+            NavConstant="4" MaxLateralG="30" LateralGPerKpa="0.12" SeparationSeconds="0.4"
             FuseRadius="12" FuseArmSeconds="1.0" ChargeKg="1.5"
             FragmentCount="800" FragmentMassGrams="3" FragmentSpeed="1800"
             SprayAngleDeg="85" SprayHalfWidthDeg="8" FragmentIgnitionChance="0.08" />
@@ -53,7 +56,7 @@
             DragK="2.6e-5"
             Guidance="Seeker" SeekerFovDeg="60" SeekerBand="Radar" CountermeasureResistance="0.3"
             DopplerGateMps="40"
-            NavConstant="4" MaxLateralG="40" SeparationSeconds="0.4"
+            NavConstant="4" MaxLateralG="40" LateralGPerKpa="0.13" SeparationSeconds="0.4"
             FuseRadius="14" FuseArmSeconds="1.2" ChargeKg="8.6"
             FragmentCount="4000" FragmentMassGrams="2" FragmentSpeed="2100"
             SprayAngleDeg="85" SprayHalfWidthDeg="7" FragmentIgnitionChance="0.08" />
@@ -74,7 +77,7 @@
             LaunchSpeed="25" BoostSeconds="5.0" BoostAccel="210" MaxFlightSeconds="180"
             DragK="3.1e-5"
             Guidance="AntiRadiation" SeekerFovDeg="70"
-            NavConstant="4" MaxLateralG="20" SeparationSeconds="0.4"
+            NavConstant="4" MaxLateralG="20" LateralGPerKpa="0.11" SeparationSeconds="0.4"
             FuseRadius="16" FuseArmSeconds="1.5" ChargeKg="22"
             FragmentCount="25000" FragmentMassGrams="1.6" FragmentSpeed="1700"
             SprayAngleDeg="80" SprayHalfWidthDeg="10" FragmentIgnitionChance="0.08">

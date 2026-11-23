@@ -58,6 +58,9 @@ happen rather than a member that moved.
 - [x] **KSA's destroy runs warm the first time it is called** -- its assemblies compiled ahead
   (ReadyToRun), or a debris split that no longer does first-time work -- **delete
   `JitWarmup.EngineTypes` the day it does**; 5949's `KSA.dll` is still IL-only; see the entry below
+- [ ] **A round's fin lift can come from the engine's aero** — a subpart in the aerodynamic mesh,
+  pressure below Mach 1.3, and a control surface that deflects; none yet in 5949. See *A round's turn
+  from the engine's aerodynamics* below
 - [x] **A body declares what its air is made of** — **partly, since 5801, 5901 adds its viscosity and 5949 an equilibrium table nothing calls yet**: a gas mixture with mole
   fractions and a γ by temperature; see *A body's magnetic field and what its air is made of* below
 
@@ -192,6 +195,31 @@ the game's true state under the game's simple physics. A realistic director woul
 it from the track and miss more, especially against a target that manoeuvres.
 
 ---
+
+## A round's turn from the engine's aerodynamics
+
+**What the mod wants.** A missile's or tail kit's turn authority read off the engine's own aerodynamic
+loads on the round's mesh, as the gun's lead already reads a target's (*Aerodynamics have landed* above),
+so a round steers on the same air the craft around it fly in.
+
+**What it does instead.** `MunitionProfile.LateralGPerKpa` caps the steering laws (`Interceptor.GuidanceAccel`,
+`TailKit.Command`) at a normal-force coefficient times the dynamic pressure, under `MaxLateralG`. Its numbers
+are estimated from each round's published geometry, about ±30%. Turning costs no energy, and the airframe
+answers a command at once.
+
+**Why the engine's loads cannot stand in, on 5901.**
+- `AeroMeshSource.Gather` (`KSA/KSA.Aero/AeroMeshSource.cs:30`) builds the mesh from the colliders of
+  parts that are not subparts. A round's body and fins are subparts of its launcher, so they have no
+  panels, and a round has no collider of its own.
+- `LocalInclinationLaw` floors Mach at 1.3 (`:106`), so it gives the same pressures at any subsonic
+  speed, which is a bomb's whole fall and every missile's endgame.
+- It is an inclination law. A slender body at a few degrees of incidence gets almost no normal force
+  from it, and nothing in `KSA.Aero` deflects a control surface.
+
+**What would unblock it.** A subsonic pressure law and a deflecting control surface, and either a way to
+sample the loads on a mesh that is no vehicle's, or rounds that are vehicles (which `CLAUDE.md`'s
+*Design decisions* rules out for the fuse). Sampled offline, the loads could already give the supersonic
+missiles their `LateralGPerKpa`.
 
 ## A menu bar a mod can add to
 
