@@ -586,13 +586,31 @@ internal sealed class ScenarioRunner
             _ => TestTarget.Profile.HeadOn,
         };
 
-        _budget = EngagementBudgetSeconds;
+        // <pass m>[,<s to the pass>[,<m/s>]]: the panel's 1500 m, 30 s and 300 m/s unless asked.
+        string[] pass = named.Length > 1 ? named[1].Split(',') : [];
+        _passMetres = PassNumber(pass, 0, 1500.0);
+        _passSeconds = PassNumber(pass, 1, 30.0);
+        _passSpeed = PassNumber(pass, 2, 300.0);
+
+        _budget = Math.Max(EngagementBudgetSeconds, _passSeconds + 60.0);
         _phase = Phase.LoadingSave;
-        Report($"{_name}: START profile={_profile} save='{_save}'");
+        Report($"{_name}: START profile={_profile} pass {_passMetres:F0} m in {_passSeconds:F0} s at "
+               + $"{_passSpeed:F0} m/s save='{_save}'");
     }
 
     private double _fuse;
     private double _chute;
+    private double _passMetres = 1500.0;
+    private double _passSeconds = 30.0;
+    private double _passSpeed = 300.0;
+
+    private static double PassNumber(string[] fields, int index, double fallback)
+        => index < fields.Length
+           && double.TryParse(fields[index].Trim(), System.Globalization.NumberStyles.Float,
+                              System.Globalization.CultureInfo.InvariantCulture, out double value)
+           && value > 0.0
+               ? value
+               : fallback;
 
     // A non-negative number after a prefix in the option list, or zero where there is none.
     private static double OptionNumber(IEnumerable<string> options, string prefix)
@@ -916,8 +934,8 @@ internal sealed class ScenarioRunner
 
         if (!_spawned)
         {
-            // The same numbers the panel's buttons use.
-            if (TestTarget.Spawn(system.Platform!, _profile, 30.0, 300.0, 1500.0, "Gemini7") is not { } target)
+            // The panel's buttons fly the defaults.
+            if (TestTarget.Spawn(system.Platform!, _profile, _passSeconds, _passSpeed, _passMetres, "Gemini7") is not { } target)
             {
                 Finish("FAIL could not spawn a target");
                 return;
