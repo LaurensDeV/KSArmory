@@ -145,7 +145,7 @@ internal sealed class GunneryScenario
     }
 
     // Off every body axis, so the tumble turns the airflow across all three faces rather than about one.
-    private static readonly double3 SpinAxis = Vec.Unit(new double3(0.3, 1.0, 0.5));
+    internal static readonly double3 SpinAxis = Vec.Unit(new double3(0.3, 1.0, 0.5));
 
     private readonly Request _request;
     private readonly Action<string> _report;

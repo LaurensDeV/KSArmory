@@ -5,6 +5,7 @@
 #   ./tools/scenario.sh head-on          # build, deploy, launch, fly it, report
 #   ./tools/scenario.sh overhead
 #   ./tools/scenario.sh overhead:18000,60,400   # ...the drone crossing 18 km straight up, 60 s out at 400 m/s
+#   ./tools/scenario.sh overhead:7500,40,500,20,burn   # ...tumbling at 20 deg/s with its engine lit
 #   ./tools/scenario.sh passing
 #   ./tools/scenario.sh drop             # a B61 off a climbing rocket, landing against the sight
 #   ./tools/scenario.sh drop:1500,30,dumb,8   # ...at 1500 m, 30 deg over, unguided, craft lost 8 s on
@@ -196,7 +197,7 @@ case "${SCENARIO%%:*}" in
         SYSTEM="${KSARMORY_SCENARIO_SYSTEM:-SolLite}"
         ;;
     *)
-        echo "usage: $0 {head-on|overhead|passing[:<m>[,<s>[,<m/s>]]]|drop[:<m>[,<deg>[,guided|dumb[,<s>[,<warp>|auto[,<s>@<m>|<s>@clear]]]]]]|gunnery[:<drones>[,passing|overhead|head-on|ground|craft[,<s>[,<m/s>[,<m>[,<deg/s spin>[,burn]]]]]]]|mirv[:<lat>,<lon>[,<km>][;<lat>,<lon>...]]}" \
+        echo "usage: $0 {head-on|overhead|passing[:<m>[,<s>[,<m/s>[,<deg/s>[,burn]]]]]|drop[:<m>[,<deg>[,guided|dumb[,<s>[,<warp>|auto[,<s>@<m>|<s>@clear]]]]]]|gunnery[:<drones>[,passing|overhead|head-on|ground|craft[,<s>[,<m/s>[,<m>[,<deg/s spin>[,burn]]]]]]]|mirv[:<lat>,<lon>[,<km>][;<lat>,<lon>...]]}" \
              "[--keep] [--shots] [--no-deploy]" >&2
         exit 2
         ;;
