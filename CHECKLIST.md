@@ -182,9 +182,10 @@ contract in the upgrade skill reads the same.
       `MaxAngleOfAttackDeg`), 2026-11-23, A/B on one build against the three zeroed in the deployed
       `Pantsir.xml`, `GUIDED MISSILE TEST`, two reps a cell: `overhead:7500,40,500` and `overhead:16000,60,500`
       (`ThreatRadius` raised to 20 km for the second, first pair away at a 20 km slant). 96 of 96 rounds burst,
-      12-21 m from the drone in both arms -- **no difference**. A Gemini drone flies a straight line and slows,
-      so nothing it does asks the dart for its limit; the model decides only against a target that manoeuvres,
-      which no scenario flies yet (`AirframeTests` has the headless break). `head-on:1,90,400`, `drop` and
+      12-21 m from the drone in both arms -- **no difference**. Again with the drone tumbling at 20 deg/s and
+      its engine lit (`overhead:7500,40,500,20,burn`, and the 16 km pass the same way): 96 of 96, 12-21 m, no
+      difference. Nothing a Gemini does asks the dart for its limit; the model decides only against a target
+      that breaks hard, which no KSA craft can fly (`AirframeTests` has the headless break). `head-on:1,90,400`, `drop` and
       `drop:6000,30,guided,,,20@800` PASS on it too.
 - [x] **Controllability changes nothing the mod commands** (read from the source): only the player's keys and
       gauges ask it, and `AttitudeHook` writes the attitude again the frame KSA releases it. The flights above
