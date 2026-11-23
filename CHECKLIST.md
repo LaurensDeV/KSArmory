@@ -178,6 +178,14 @@ contract in the upgrade skill reads the same.
       `tools/make-rocket.py` to fly it.
 - [x] **Saves made on 5801 have landed craft under the ground** -- 5901's terrain stands about 50 m higher, 75 m
       at LC-39A. The bridge's `reseat` set them down; 30 of 36 saves had craft 42-58 m down.
+- [x] **Fin authority, airframe lag and turn drag on the 57E6** (`LateralGPerKpa`, `AirframeLagSeconds`,
+      `MaxAngleOfAttackDeg`), 2026-11-23, A/B on one build against the three zeroed in the deployed
+      `Pantsir.xml`, `GUIDED MISSILE TEST`, two reps a cell: `overhead:7500,40,500` and `overhead:16000,60,500`
+      (`ThreatRadius` raised to 20 km for the second, first pair away at a 20 km slant). 96 of 96 rounds burst,
+      12-21 m from the drone in both arms -- **no difference**. A Gemini drone flies a straight line and slows,
+      so nothing it does asks the dart for its limit; the model decides only against a target that manoeuvres,
+      which no scenario flies yet (`AirframeTests` has the headless break). `head-on:1,90,400`, `drop` and
+      `drop:6000,30,guided,,,20@800` PASS on it too.
 - [x] **Controllability changes nothing the mod commands** (read from the source): only the player's keys and
       gauges ask it, and `AttitudeHook` writes the attitude again the frame KSA releases it. The flights above
       ran through it.
