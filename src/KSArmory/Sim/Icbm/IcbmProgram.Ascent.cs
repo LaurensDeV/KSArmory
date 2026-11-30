@@ -90,6 +90,12 @@ internal sealed partial class IcbmProgram
         {
             _handedOverInTheAir = (climbOver || complete || adding) && state.DynamicPressurePa > Config.HandoverPressurePa;
             OutranTheStack = adding && !climbOver && !complete;
+            if (_handedOverInTheAir && !_shortShot)
+            {
+                ShortShotLatchedWith = $"handed over in the air at {state.Altitude / 1000.0:F1} km, "
+                                       + (climbOver ? "the climb over" : complete ? "the stage within its reserve of finishing"
+                                                                                  : "the burn outrunning the stack");
+            }
             _shortShot |= _handedOverInTheAir;
             Phase = IcbmPhase.ClosedLoop;
             _lineCarriedOver = true;

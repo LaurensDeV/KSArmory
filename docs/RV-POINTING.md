@@ -164,9 +164,13 @@ point is taken at `ReleaseGate - T`, the instant the warheads actually go; the w
 
 ## When, and what holds the release
 
-**On every shot that splits out of the air.** A short shot splits at cutoff, in air (`IsShortShot`,
-`IcbmComputer.cs:995`), and a `ReleasesAtCutoff` shot never splits; in both the flag does nothing and the line stays
-the cutoff line. A walk from cutoff (`WalkStartsAtCutoff`) turns after its split at cutoff and holds the line through
+**On every shot that splits out of the air.** A `ReleasesAtCutoff` shot never splits, so the flag does nothing and the
+line stays the cutoff line. A short shot that cut off above the air splits at cutoff and turns there, nulled and pointed
+at once rather than at the gate (`IcbmComputer._splitOutOfTheAir`): left for the gate, the shove drifts the whole coast.
+Flown on SOLVER SCALE 1 at 7,053 km with no acceleration cap, which hands over in the air and latches a short shot:
+held for the gate, 1.25 km and 155.5 deg off the airflow; nulled and turned at cutoff, 5.3 mm and 0.1 deg. The same
+build's short shots, 1,000 and 500 km due south of the pad at the scenario's 8 g, also latch short and now turn: 2.5 and
+3.5 mm, 0.0 and 0.1 deg off the airflow, against 1.6 and 3.4 mm at 128.2 and 23.0 deg unturned -- one flight each. A walk from cutoff (`WalkStartsAtCutoff`) turns after its split at cutoff and holds the line through
 every stop -- in the rig, four stops 10 km apart at 6,181 km leave within 0.02 deg of their airflow, against 161 deg
 held on the cutoff line, for 2.8 m/s more of the walk's 46.
 

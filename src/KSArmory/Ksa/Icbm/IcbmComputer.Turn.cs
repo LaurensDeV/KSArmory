@@ -34,8 +34,8 @@ internal sealed partial class IcbmComputer
     // After the split's shove is nulled -- or the null is given up on, or there is no trim -- and before the
     // first post-boost pass, so every pass and every release sees the line the bus ends on.
     private bool TurnIsDue
-        => _didSplit && !_awaitingSplit && Command.ReadyToDeploy
-           && !Program.IsShortShot && !Program.ReleasesAtCutoff && WarheadsAway == 0
+        => _didSplit && !_awaitingSplit && (Command.ReadyToDeploy || _splitOutOfTheAir)
+           && !Program.ReleasesAtCutoff && WarheadsAway == 0
            && _postBoost.Cycles == 0
            && (_trim.Done || _trimAbandoned || !Config.TrimBeforeRelease);
 

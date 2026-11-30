@@ -79,6 +79,11 @@ internal sealed partial class IcbmProgram
         {
             _absorbing = (_unavoidable > 0.0 || (Config.FlyAnyRange && !state.RunningStageCanStop))
                          && command.VelocityToGain <= _unavoidable * 1.01 + BusTrim.MaxMetresPerSecond;
+            if (_absorbing && !_shortShot)
+            {
+                ShortShotLatchedWith = $"absorbing: {command.VelocityToGain:F0} m/s to gain against {_unavoidable:F0} the "
+                                       + $"stage that cannot stop will deliver, at {state.Altitude / 1000.0:F1} km";
+            }
             _shortShot |= _absorbing;
         }
         CutoffPositionCci = command.CutoffPositionCci;
