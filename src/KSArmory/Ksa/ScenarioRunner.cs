@@ -199,7 +199,7 @@ internal sealed class ScenarioRunner
 
             _shooters.Add(computer.Craft);
             _flights.Add(new BallisticScenario(
-                _shot, line => Report($"{_name}: {line}"), computer, _shooters, _viewTaken, arm, _fuse));
+                _shot, line => Report($"{_name}: {line}"), computer, _shooters, _viewTaken, arm, _fuse, _uncapped));
             _outcomes.Add(null);
         }
 
@@ -444,6 +444,7 @@ internal sealed class ScenarioRunner
         // "fuse=<m>" and "chute=<m/s>": the store bursts that far over the ground, under a chute that
         // brings it down that fast -- an air burst dropped for real rather than set off by the bridge.
         _fuse = OptionNumber(options, "fuse=");
+        _uncapped = options.Contains("uncapped");
         _chute = OptionNumber(options, "chute=");
 
         foreach (string option in options)
@@ -603,6 +604,7 @@ internal sealed class ScenarioRunner
     }
 
     private double _fuse;
+    private bool _uncapped;
     private double _chute;
     private double _passMetres = 1500.0;
     private double _passSeconds = 30.0;
