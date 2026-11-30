@@ -1058,7 +1058,7 @@ internal static class CloudPass
     private struct RingPush
     {
         public float4x4 InvViewProj;
-        public float4 CentreRadius;    // the centre, camera-relative, and the radius
+        public float4 CentreRadius;    // the centre, camera-relative, and the radius -- negative on the screen, in pixels, gaps in z
         public float4 UpInner;         // the local vertical, and a second ring's radius or zero
         public float4 Colour;          // the ink, and the brightness it keeps over dark ground
         public float4 TileWidth;       // the tile's first pixel, the line's half-width in pixels, dashes or zero -- or minus an ellipse's short radius
@@ -1085,7 +1085,9 @@ internal static class CloudPass
         bool skipSplats = !splatsOnly && main && _splatsPaintedEarly;
         if (main) _splatsPaintedEarly = splatsOnly;
 
-        if (GroundRings.Count == 0 || !GroundRings.Fresh) return;
+        bool ground = GroundRings.Count > 0 && GroundRings.Fresh;
+        bool screen = main && !splatsOnly && ScreenRings.Count > 0 && ScreenRings.Fresh;
+        if (!ground && !screen) return;
 
         // A splat paints the ground and nothing standing on it. KSA's pre-pass says which pixels are the
         // ground, for the main view alone; a window, or a frame it is not valid, has the shader's
@@ -1098,7 +1100,7 @@ internal static class CloudPass
         _rings.Clear();
         int left = int.MaxValue, top = int.MaxValue, right = 0, bottom = 0;
 
-        for (int i = 0; i < GroundRings.Count; i++)
+        for (int i = 0; ground && i < GroundRings.Count; i++)
         {
             if (!GroundRings.TryAt(i, out double3 centreEcl, out double3 up, out double radius,
                                    out double inner, out float4 colour, out int dashes,
@@ -1143,6 +1145,9 @@ internal static class CloudPass
             bottom = Math.Max(bottom, tile.OriginY + (tile.GroupsY * Group));
         }
 
+        int groundRings = _rings.Count;
+        if (screen) AddScreenRings(width, height, ref left, ref top, ref right, ref bottom);
+
         if (_rings.Count == 0) return;
 
         Span<VkImageMemoryBarrier2> one = stackalloc VkImageMemoryBarrier2[1];
@@ -1171,6 +1176,8 @@ internal static class CloudPass
                 marks++;
             }
 
+            if (_rings.Count > groundRings) ScreenRings.MarkPainted();
+
             // The same splats into every sample, reading the ground off the copy taken before any.
             if (msaa is not null && splatsOnly)
             {
@@ -1182,7 +1189,7 @@ internal static class CloudPass
                 toStorage.Add(msaa, ImageBarrierInfo.Presets.StorageReadWriteC);
                 toStorage.SubmitAndFlush(commandBuffer);
 
-                for (int i = 0; i < _rings.Count; i++)
+                for (int i = 0; i < groundRings; i++)
                 {
                     Hazard(commandBuffer);
 
@@ -1200,6 +1207,46 @@ internal static class CloudPass
     }
 
     private static readonly List<(RingPush Push, Tile Tile)> _rings = [];
+
+    // The main viewport's pixels, as the UI pass measured them, onto the scene image's.
+    private static void AddScreenRings(int width, int height, ref int left, ref int top, ref int right, ref int bottom)
+    {
+        if (Program.MainViewport is not { } main || main.Width <= 0 || main.Height <= 0) return;
+
+        float sx = width / (float)main.Width;
+        float sy = height / (float)main.Height;
+        float scale = 0.5f * (sx + sy);
+
+        for (int i = 0; i < ScreenRings.Count; i++)
+        {
+            ScreenRings.Ring ring = ScreenRings.At(i);
+            float cx = ring.Centre.X * sx;
+            float cy = ring.Centre.Y * sy;
+            float radius = ring.Radius * scale;
+            float halfWidth = ring.HalfWidth * scale;
+            float reach = Math.Max(radius, ring.Dot * scale) + halfWidth + 2f;
+
+            int x0 = Math.Max(0, (int)MathF.Floor(cx - reach));
+            int y0 = Math.Max(0, (int)MathF.Floor(cy - reach));
+            int x1 = Math.Min(width, (int)MathF.Ceiling(cx + reach));
+            int y1 = Math.Min(height, (int)MathF.Ceiling(cy + reach));
+            if (x1 <= x0 || y1 <= y0) continue;
+
+            Tile tile = new(x0, y0, (x1 - x0 + Group - 1) / Group, (y1 - y0 + Group - 1) / Group);
+            RingPush push = new()
+            {
+                CentreRadius = new float4(cx, cy, ring.Gaps, -radius),
+                Colour = ring.Colour,
+                TileWidth = new float4(tile.OriginX, tile.OriginY, halfWidth, ring.Dot * scale),
+            };
+
+            _rings.Add((push, tile));
+            left = Math.Min(left, tile.OriginX);
+            top = Math.Min(top, tile.OriginY);
+            right = Math.Max(right, tile.OriginX + (tile.GroupsX * Group));
+            bottom = Math.Max(bottom, tile.OriginY + (tile.GroupsY * Group));
+        }
+    }
 
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     private struct HolePush

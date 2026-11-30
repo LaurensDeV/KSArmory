@@ -182,8 +182,8 @@ Under auto engage, a weapon fires at a contact that will pass within its threat 
 ### Aiming
 
 - **Shift-click** a craft or a spot on the ground to designate it. The turret follows it. **FIRE** sends a missile at a designated craft if the radar can see it, a gun's burst goes where the gun is laid, and a guided bomb that is already falling steers onto it if it can still reach.
-- **Aim with the mouse** points the turret wherever the cursor is. It doesn't fire; auto engage or **FIRE** still does that.
-- **Fire at the mouse** makes a click on the ground fire a round at that spot. Tick it only when you want clicks to shoot.
+- **Mouse aim**, beside **Auto engage**, points the turret wherever the cursor is. It doesn't fire; auto engage or **FIRE** still does that. Over the world the pointer becomes an open white ring, and a yellow cross shows where the gun is aimed — over the ground, where a shell fired now would come down: dim while the turret is still settling, a red X where the gun can't follow (past its traverse or elevation, or out of the shell's reach). Once the gun has caught up, the ring disappears and only the cross is left. With a gun selected, an orange diamond marks the lead on the radar contact nearest the cursor (or a craft you shift-clicked), with a line back to the target and an arc round it that empties as the target closes, full at the shell's longest reach. Put the cross on the diamond; it turns green and fills, and fire. Shift-clicking a craft while the gun is on the mouse keeps the mouse in charge; shift-clicking the ground hands the turret to the designation and switches the mouse off.
+- **Fire at the mouse**, next to it, makes a click on the ground fire a round at that spot, and a click on the sky fire a gun's burst wherever the barrels point. With a gun, holding the button keeps it firing. Tick it only when you want clicks to shoot.
 
 A gun-only mount (the Phalanx, the 5"/54, the M197) is aimed to land where you point, allowing for the drop. If a spot is too far for the gun, the line next to **FIRE** says so.
 

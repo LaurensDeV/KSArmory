@@ -7,6 +7,13 @@ namespace KSArmory;
 /// <summary>Something worth telling the operator about, surfaced in the panel.</summary>
 internal readonly record struct SystemEvent(double AtSeconds, string Message);
 
+/// <param name="Target">Null with nothing to lead; <paramref name="LeadEcl"/> is then unset.</param>
+/// <param name="Settling">The drives have not yet held the gun on the cursor long enough to fire.</param>
+/// <param name="CannotReach">The travel or the shell's reach stops the gun short of the cursor.</param>
+/// <param name="RangeFraction">The target's range over the shell's longest, for the range arc.</param>
+internal readonly record struct MouseAimSight(Track? Target, double3 LeadEcl, double3 BoreEcl, double FlightSeconds,
+                                              bool Settling, bool CannotReach, double RangeFraction);
+
 /// <summary>
 /// One weapons system: its launcher, its sensor and its fire control. Pinned to the craft carrying
 /// the launcher part, so the site keeps defending itself after the player switches away.
@@ -211,10 +218,15 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         _whyNotDesignated = "";
 
         // The cursor wins the branch order, so a designation with mouse aim on would never drive.
-        // Switched off, so the tick boxes say the order was replaced.
-        bool wasOnCursor = _policy.MouseAim || _policy.MouseFire;
-        _policy.MouseAim = false;
-        _policy.MouseFire = false;
+        // Switched off, so the tick boxes say the order was replaced -- except a craft named for a gun
+        // the mouse is laying, which is what the lead circle is drawn on.
+        bool leadTarget = aim.Kind == AimpointKind.Vehicle && TriggerArmament == ArmamentKind.Belt;
+        bool wasOnCursor = !leadTarget && (_policy.MouseAim || _policy.MouseFire);
+        if (wasOnCursor)
+        {
+            _policy.MouseAim = false;
+            _policy.MouseFire = false;
+        }
 
         if (log)
         {
@@ -1058,6 +1070,156 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                && LauncherPart.TryDirectionToPartFrame(Platform, Launcher, dirEcl, out partFrame);
     }
 
+    // Solved beside a cursor lay and never laid on: over sky the operator is the solution, and this
+    // is what they lay onto.
+    private void SolveCursorLead()
+    {
+        if (TriggerArmament != ArmamentKind.Belt || Profile.GunMunition is null || Platform is null) return;
+        _cursorSight = true;
+
+        Track? aim = (Designation.Kind == AimpointKind.Vehicle ? Radar.TrackFor(Designation.Handle) : null)
+                     ?? TrackNearestCursor() ?? Radar.Locked;
+        if (aim is null || !aim.Contact.IsAlive || !GunsHaveTheEngagement(aim)) return;
+
+        MunitionProfile shell = Catalogue.MunitionNamed(Profile.GunMunition);
+        if (!SolveGunLead(aim, shell, _cursorLeadDirection, out double3 lead, out double flightTime)
+            && (Vec.Len2(_cursorLeadDirection) == 0.0
+                || !SolveGunLead(aim, shell, Vec.Zero, out lead, out flightTime)))
+        {
+            _cursorLeadDirection = Vec.Zero;
+            return;
+        }
+
+        _cursorLeadDirection = lead - MountEcl;
+        _cursorLead = new CursorLead(aim, lead, flightTime);
+    }
+
+    // Off the cursor's ray by angle, so pointing near a contact is choosing it; a shift-click still wins.
+    private Track? TrackNearestCursor()
+    {
+        if (!KsaWorld.TryCursorRayEcl(out double3 eye, out double3 ray)) return null;
+
+        Track? nearest = null, held = null;
+        double best = CursorPickRad, heldOff = double.PositiveInfinity;
+        foreach (Track track in Radar.Tracks)
+        {
+            if (!track.Contact.IsAlive || !GunsHaveTheEngagement(track)) continue;
+
+            double off = Vec.AngleBetween(ray, track.PositionEcl - eye);
+            if (ReferenceEquals(track.Contact.Handle, _cursorPick)) (held, heldOff) = (track, off);
+            if (off < best)
+            {
+                best = off;
+                nearest = track;
+            }
+        }
+
+        // Held until another is clearly nearer, or two contacts side by side swap on every twitch of the mouse.
+        Track? pick = held is not null && heldOff < CursorPickRad * CursorKeepFactor
+                      && (nearest is null || best > heldOff * CursorSwitchFactor)
+                          ? held
+                          : nearest;
+        _cursorPick = pick?.Contact.Handle;
+        return pick;
+    }
+
+    private object? _cursorPick;
+
+    private static readonly double CursorPickRad = double.DegreesToRadians(15.0);
+    private const double CursorKeepFactor = 1.5;
+    private const double CursorSwitchFactor = 0.6;
+
+    // The bomb sight's flight, of a copy of the shell the ground stops: the 20 mm rounds fly through it.
+    private bool TryShellImpact(Vehicle platform, double3 muzzle, double3 axis, out double3 impact)
+    {
+        if (_impactShell is null || _impactShell.Name != Shell.Name)
+        {
+            _impactShell = Shell.Copy();
+            _impactShell.HitsTerrain = true;
+        }
+
+        double3 groundVelocity = KsaWorld.GroundVelocityAt(platform, PlatformEcl);
+        double3 platformVelocity = KsaWorld.VelocityEcl(platform);
+        _impactGround.Reset();
+
+        return BombSight.TryPredict(muzzle, platformVelocity + (axis * Shell.LaunchSpeed) - groundVelocity,
+                                    groundVelocity, KsaWorld.GroundAccelerationAt(platform, PlatformEcl),
+                                    KsaWorld.BodyVelocityAt(platform),
+                                    at => KsaWorld.GroundVelocityAt(platform, at),
+                                    _impactShell,
+                                    _leadGravityAt ??= LeadGravityAt, _leadDensityAt ??= LeadDensityAt,
+                                    _impactGround, ImpactStepSeconds, _impactPath, out impact,
+                                    inheritedOverGround: platformVelocity - groundVelocity);
+    }
+
+    private MunitionProfile? _impactShell;
+    private readonly CoarseGroundTest _impactGround = new(GroundTest.Shared);
+    private readonly List<double3> _impactPath = [];
+    private const double ImpactStepSeconds = 0.05;
+
+    // Said once per change: the gun's ring is the only sign mouse aim is working.
+    private bool SightRefused(string why)
+    {
+        if (why != _sightRefusal) Log.Info($"{Profile.DisplayName}: no gun ring under mouse aim - {why}");
+        _sightRefusal = why;
+        return false;
+    }
+
+    private string _sightRefusal = "";
+
+    private readonly record struct CursorLead(Track Target, double3 LeadEcl, double FlightSeconds);
+
+    private bool _cursorSight;
+    private CursorLead? _cursorLead;
+    private double3 _cursorLeadDirection;
+
+    /// <summary>
+    /// Under mouse aim with a gun on the trigger: where the barrels point now, carried out to the range
+    /// of the lead on its target — a designated craft, the contact nearest the cursor or the lock — so the
+    /// two coincide when the gun is laid on the lead. With none, over ground, where a shell fired now
+    /// lands; over sky, half the shell's reach along the barrel.
+    /// </summary>
+    public bool TryMouseAimSight(out MouseAimSight sight)
+    {
+        sight = default;
+
+        if (!_cursorSight) return SightRefused("the cursor is not laying a gun this frame");
+        if (Platform is not { } platform || Launcher is null) return SightRefused("no platform");
+        if (GunsPart is not { } guns) return SightRefused("no gun subpart resolved");
+        if (!LauncherPart.TryGetGunMuzzleEcl(platform, Launcher, guns, Profile, 0, PlatformEcl,
+                                             out double3 muzzle, out double3 axis))
+        {
+            return SightRefused("the muzzle would not resolve");
+        }
+
+        _sightRefusal = "";
+
+        bool settling = !GunsAreLaid;
+        bool cannotReach = Turret.CommandClamped || _gunLayShortMetres > 1.0;
+
+        if (_cursorLead is { } solved && solved.Target.Contact.IsAlive)
+        {
+            sight = new MouseAimSight(solved.Target, solved.LeadEcl,
+                                      MountEcl + (axis * Vec.Len(solved.LeadEcl - MountEcl)),
+                                      solved.FlightSeconds, settling, cannotReach,
+                                      solved.Target.Range / Math.Max(Shell.MaxRange, 1.0));
+            return true;
+        }
+
+        // Over ground, where a shell fired now comes down: the barrel is laid above it by the drop.
+        bool overGround = KsaWorld.TryCursorGroundEcl(out double3 ground);
+        if (overGround && TryShellImpact(platform, muzzle, axis, out double3 impact))
+        {
+            sight = new MouseAimSight(null, Vec.Zero, impact, 0.0, settling, cannotReach, 0.0);
+            return true;
+        }
+
+        double range = overGround ? Math.Min(Vec.Len(ground - MountEcl), Shell.MaxRange) : 0.5 * Shell.MaxRange;
+        sight = new MouseAimSight(null, Vec.Zero, MountEcl + (axis * Math.Max(range, 50.0)), 0.0,
+                                  settling, cannotReach, 0.0);
+        return true;
+    }
+
     // Laid so the shell lands where it is sent, flown as a tracked lead is: along the line of sight a
     // craft 9.7 km off drew a shell that came down halfway. False with tubes, whose rounds steer.
     // From the muzzle: a metre of launch height is over ten metres of range on this landing.
@@ -1550,6 +1712,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         _ringAimValid = false;
         _gunLayRangeMetres = 0.0;
         _gunLayShortMetres = 0.0;
+        _cursorLead = null;
+        _cursorSight = false;
         bool watchedLay = false;
         TurretRung rung;
 
@@ -1581,6 +1745,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             {
                 Turret.Track(cursorFrame);
             }
+
+            SolveCursorLead();
         }
         else if (Designation.Kind != AimpointKind.None && TryDesignatedAim(out double3 designated))
         {
@@ -2508,6 +2674,16 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         _guns.NextBurstRounds = Math.Max(rounds, 0);
         _manualTrigger = true;
         return true;
+    }
+
+    /// <summary>
+    /// The trigger held down after <see cref="FireBurst"/> took the press: bursts keep starting, each after
+    /// the gun's gap, and a refusal is not said again every frame.
+    /// </summary>
+    public void HoldGunTrigger()
+    {
+        if (Profile.HasCannon && Platform is not null && IsOperational && _policy.GunsEnabled && !_guns.IsEmpty)
+            _manualTrigger = true;
     }
 
     /// <summary>Of the armament the trigger fires: a gun reads zero from the magazine forever.</summary>

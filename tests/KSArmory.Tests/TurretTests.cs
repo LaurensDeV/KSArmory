@@ -93,6 +93,22 @@ public class TurretTests
     }
 
     [Fact]
+    public void Track_SaysWhenTheDirectionIsOutsideTheTravel()
+    {
+        var turret = new Turret();
+
+        turret.Track(new double3(-1, 0, 1));
+        Assert.True(turret.CommandClamped);
+
+        turret.Track(new double3(0.5, 0, 1));
+        Assert.False(turret.CommandClamped);
+
+        turret.Track(new double3(-1, 0, 1));
+        turret.Stow();
+        Assert.False(turret.CommandClamped);
+    }
+
+    [Fact]
     public void Track_ClampsElevationToTheDrivesTravel()
     {
         var turret = new Turret();

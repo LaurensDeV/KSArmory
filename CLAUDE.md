@@ -649,8 +649,8 @@ because null paints a green "clear to fire" over a launcher that is holding.
 **Auto-engage and FIRE are on that strip too, and belong there by the same test.**
 Whether the installation is shooting is about the whole system and no part of it, so the
 fire-control component row is the wrong home for it however sensible the part sounds — that row is
-for what fire control *decides*: rounds per target, what it will not shoot at, and the mouse
-controls.
+for what fire control *decides*: rounds per target and what it will not shoot at. The mouse
+controls are on the strip beside auto-engage, since they are reached for mid-engagement.
 
 **There is no master arm, and FIRE works on a system nobody has touched.** A safety in front of a
 trigger guards an input that can fire by accident, and FIRE is a labelled button pressed on purpose
@@ -1873,6 +1873,10 @@ ahead of the radar *and* ahead of the tracking
 switch — with it on the operator is the sensor, so needing to enable radar tracking first would be
 surprising. Auto-engage still decides when to shoot, and `Aiming` counts mouse aim so `IsLaid`
 still makes the drives settle: without that, rounds leave along a tube that is still swinging.
+Over sky the operator is the gun's solution, so a gun on mouse aim still solves the lead on a designated
+craft, else the radar contact nearest the cursor -- held until another is clearly nearer -- else the lock, and `Ksa/MouseAimOverlay.cs` draws it beside where the barrels point, never laying on it.
+So shift-clicking a craft for a gun leaves the mouse controls on; any other designation switches them off,
+since the cursor outranks a designation and it would never drive.
 
 **A gun-only mount over the ground is laid to land there, not along the line to it.** A shell only
 goes where it is thrown, and the cursor cannot be put above a point on flat ground — so the line of

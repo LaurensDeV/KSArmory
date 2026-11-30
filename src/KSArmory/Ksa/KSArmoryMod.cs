@@ -552,6 +552,7 @@ public sealed class KSArmoryMod
 
             // Outside the overlay switch: a sight the operator aims with, not a diagnostic.
             GroundRings.BeginFrame();
+            ScreenRings.BeginFrame();
             GroundSplats.Paint();
             BulletHoles.Enabled = _config.BulletHoles;
             Leaks.Enabled = _config.TankLeaks;
@@ -607,6 +608,9 @@ public sealed class KSArmoryMod
             {
                 LockCueOverlay.Draw(engaging);
             }
+
+            if (KsaWorld.InFlight && _roster.For(_ui.Focused) is { } mouseAimed)
+                MouseAimOverlay.Draw(mouseAimed.Weapon, mouseAimed.Policy);
 
             // Only the brackets; the cameras were driven from StepOnce.
             if (KsaWorld.InFlight) ChaseHud.Draw(_chase);

@@ -148,13 +148,23 @@ public sealed class Turret
         if (!Vec.IsFinite(directionPartFrame)) return;
         if (Vec.Len2(directionPartFrame) < 1e-12) return;
 
-        CommandRad = ClampBearing(BearingTo(directionPartFrame));
-        CommandElevationRad = ClampElevation(ElevationTo(directionPartFrame), CommandRad.Value);
+        double bearing = BearingTo(directionPartFrame);
+        double elevation = ElevationTo(directionPartFrame);
+        CommandRad = ClampBearing(bearing);
+        CommandElevationRad = ClampElevation(elevation, CommandRad.Value);
+
+        // A command the travel cannot meet is held at the edge without a word: this is the word.
+        CommandClamped = Math.Abs(WrapPi(bearing - CommandRad.Value)) > OnTargetToleranceRad
+                         || Math.Abs(elevation - CommandElevationRad.Value) > OnTargetToleranceRad;
     }
+
+    /// <summary>Whether the last <see cref="Track"/> asked for a direction outside the travel.</summary>
+    public bool CommandClamped { get; private set; }
 
     /// <summary>Orders both axes directly, bypassing the radar: the manual and spin modes.</summary>
     public void Point(double bearingRad, double? elevationRad = null)
     {
+        CommandClamped = false;
         if (double.IsFinite(bearingRad)) CommandRad = ClampBearing(WrapPi(bearingRad));
         if (elevationRad is { } elevation && double.IsFinite(elevation))
         {
@@ -186,6 +196,7 @@ public sealed class Turret
     /// <summary>Stows to a given elevation rather than this launcher's own rest pose.</summary>
     public void Stow(double restElevationRad)
     {
+        CommandClamped = false;
         CommandRad = 0.0;
         CommandElevationRad = ClampElevation(restElevationRad, 0.0);
     }
@@ -193,6 +204,7 @@ public sealed class Turret
     /// <summary>Drops the order and leaves the launcher where it is.</summary>
     public void Hold()
     {
+        CommandClamped = false;
         CommandRad = null;
         CommandElevationRad = null;
     }
@@ -290,6 +302,7 @@ public sealed class Turret
         Map = null;
         CommandRad = null;
         CommandElevationRad = null;
+        CommandClamped = false;
         SecondsOnTarget = 0.0;
     }
 }

@@ -469,19 +469,6 @@ internal sealed partial class Ui
                 + "this weapon's own included, still damages it.");
         }
 
-        if (_fit.Aims)
-        {
-            ImGui.Checkbox("Aim with the mouse", ref _policy.MouseAim);
-            Tip("The launcher follows the cursor instead of what the radar is holding. Auto-engage "
-                + "still decides when to fire, and the drives still have to settle first. An optical "
-                + "head has its own Mouse aim, on its director's row.");
-        }
-
-        ImGui.Checkbox("Fire at the mouse", ref _policy.MouseFire);
-        Tip("Click the ground to send a round there. No target and no lock are needed: the ring "
-            + "shows where, and turns red when the weapon is empty or not laid, the point is out of "
-            + "reach, or the round could not be guided there.");
-
         // Alone below a rule: it discards the stored settings.
         ImGui.Separator();
         if (ImGui.Button("Reset settings") && _system.Platform is { } craft)
@@ -568,6 +555,27 @@ internal sealed partial class Ui
                 + "Off: it fires only when you press FIRE.");
             anotherLine = true;
         }
+
+        // Here rather than on the fire-control row: both are reached for in the middle of an engagement.
+        if (fit.Aims)
+        {
+            if (anotherLine) ImGui.SameLine(0f, ImGui.GetFrameHeight());
+            ImGui.Checkbox("Mouse aim", ref _policy.MouseAim);
+            Tip("The launcher follows the cursor instead of what the radar is holding. With a gun on the "
+                + "trigger and a craft designated or locked, an orange circle marks the lead and a white one "
+                + "where the barrels point: put the white one inside the orange, which turns green, and fire. "
+                + "Auto-engage still decides when to fire on its own, and the drives still have to settle "
+                + "first. An optical head has its own Mouse aim, on its director's row.");
+            anotherLine = true;
+        }
+
+        if (anotherLine) ImGui.SameLine(0f, ImGui.GetFrameHeight());
+        ImGui.Checkbox("Fire at the mouse", ref _policy.MouseFire);
+        Tip("Click the ground to send a round there. No target and no lock are needed: the ring "
+            + "shows where, and turns red when the weapon is empty or not laid, the point is out of "
+            + "reach, or the round could not be guided there. With a gun, a click on the sky fires a "
+            + "burst wherever the barrels point.");
+        anotherLine = true;
 
         _roster.AllOn(Focused, _weaponScratch);
         if (_weaponScratch.Count > 0)
