@@ -354,11 +354,10 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 
 ## 3D model pipeline
 
-**New art is authored in Blender over MCP, in a live session** — not written as a headless script
-and not driven through the CLI. `.claude/skills/ksa-blender/SKILL.md` is the whole procedure; the
-short version is that the addon drives the *open* document — screenshots of the viewport, scene
-summaries, the bundled Blender docs, and Python execution as the last resort rather than the
-interface — so the loop is build, look, adjust rather than emit and hope. **A human signs off on
+**New art is authored in Blender over MCP, in a live session** — a build script exec'd in the open
+document, never a headless or CLI run nobody is watching. `.claude/skills/ksa-blender/SKILL.md` is
+the whole procedure; the short version is that the `.blend` stays the source and the loop is build,
+look, adjust rather than emit and hope, with renders from fixed views sent at every round. **A human signs off on
 the geometry before anything is unwrapped, baked or exported**, because everything past that point
 is welded to the shape.
 

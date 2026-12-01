@@ -5,22 +5,25 @@ description: Build a 3D asset for Kitten Space Agency by authoring it in Blender
 
 # Making art for KSA
 
-**New assets are authored in Blender, over MCP, in a live session.** Not written as a headless
-Python script, not driven through the Blender CLI. If the MCP connection is down, the answer is to
-fix the connection — not to fall back to batch scripting.
+**New assets are authored in Blender, over MCP, in a live session.** A build script exec'd inside
+that session is the normal way to model — every shipped authored part was made that way — and the
+`.blend` it builds is still the source. What is ruled out is Blender with no session: a headless or
+CLI run nobody is watching. If the MCP connection is down, the answer is to fix the connection, not
+to fall back to batch Blender.
 
 The headless generator under `tools/model/` still builds three existing parts and still has to keep
 working — §8 says what to know if you touch it. It is **not** the path for anything new.
 
 > ## Stop before you bake
 >
-> **Ask the human to look at the geometry in Blender, and wait for a yes, before unwrapping,
-> baking or exporting.** Frame it for them with `jump_to_view3d_object_by_name`, say what you have
-> built and what is next, then stop.
+> **Ask the human to look at the geometry, and wait for a yes, before unwrapping, baking or
+> exporting.** Frame it in their viewport with `jump_to_view3d_object_by_name`, send renders of it,
+> say what you have built and what is next, then stop.
 >
-> Ask them to *look*, do not send them pictures. They have the document open, so the model is
-> right there: orbitable, at any angle, lit however they like, and their view of it beats any
-> render you could hand over. Framing it in their viewport is the whole of your job here.
+> Send the renders from fixed views — front, side, top, **underside** and a three-quarter — so one
+> version compares with the next, and so the face nobody orbits to is seen: an IRST came back with a
+> concave keel nobody could mount, because no view showed the bottom. Expect annotated screenshots
+> back; they are the clearest instruction you will get.
 >
 > The gate is not politeness. Everything downstream of the unwrap is welded to the geometry:
 > bodies sharing an atlas pack together, so changing one body afterwards forces a re-unwrap and a
@@ -29,6 +32,30 @@ working — §8 says what to know if you touch it. It is **not** the path for an
 >
 > It is also the last cheap moment to judge the shape. Whether a silhouette reads as the right
 > weapon is a matter of taste, and taste is not yours to sign off.
+
+## Taking an instruction
+
+Most of the time an asset costs goes into rounds of correction before the gate, not into tooling,
+and most rounds are an instruction misread or exceeded. These rules are cheaper than the rounds.
+
+- **Reference before blockout.** Say which real part this is and gather photos — an orthographic
+  sheet if one exists — before the first primitive. Scale off the sheet, not by eye, and check
+  whether a side view is mirrored. A shape invented first and justified later gets rebuilt.
+- **Check a reviewer's claim against the photos before building it.** A subagent's "low-medium
+  confidence" width is a lead, not a measurement.
+- **Restate any instruction about direction before rebuilding.** Indent or stand proud? Which way
+  does it rotate? Which end is the front? One line back to the person costs less than a round built
+  the wrong way round, which is the commonest correction there is.
+- **Do what was asked and nothing else.** Never rescale, re-proportion or "fix" a model somebody
+  else authored to match research numbers. "Start from X" means copy X and change what was named.
+  Anything else worth changing is a question, not an edit.
+- **Offer variants when the shape is a choice.** Two or three side by side, labelled, beat one
+  guess defended.
+- **Settle what moves before the gate.** Hinged fins, a stow pose, a folding wing: if it articulates,
+  pose it at sign-off. A hinge added after the bake re-bakes the AO.
+- **For anything a kitten holds, sits in or walks through, bring the kitten in first.** Size the
+  model to the reference kitten — `Documents\KSACars\KSACars_F2004_modelling.blend` has one rigged
+  and seated, to `libraries.load` without opening — not to the real-world object.
 
 ---
 
@@ -58,6 +85,12 @@ minute ago.
 - **Read the scene back rather than assuming.** `execute_blender_code` returns stdout, and can set
   a `result` dict, so measuring is one call: bounds, vertex counts, whether a modifier is still on
   the stack, what a UV island actually covers. Never assume a number you could ask for.
+- **`result` must be a dict.** A list, bool or string fails the call after the code has run, so
+  whatever it changed is changed. Wrap it: `result = {"faces": faces}`.
+- **The viewport screenshot often comes back black.** Do not retry it or re-time it. Render
+  instead: `render_viewport_to_path` needs a scene camera, so add a temporary one and a sun, render
+  Workbench, and put the scene's camera, engine and shading back afterwards — an error halfway leaves
+  them swapped.
 - **It is somebody's open document.** Say what you are about to change before changing it, and do
   not silently delete objects they made. `bpy.data.libraries.load(path, link=True)` reads another
   `.blend` without opening it, which is how to check a file without disturbing their session.
@@ -66,8 +99,7 @@ minute ago.
 
 `tools/model/preview-glb.py` renders an *exported* `.glb` from four angles without touching the
 live session — the check on what actually left Blender, which is not always what you think you
-built. That is a different question from looking at the model, and the only one renders are still
-the right tool for.
+built. That is a different question from looking at the model in the session.
 
 **Importing one of the mod's own `.glb`s turns it over.** Blender's glTF importer converts Y-up to
 Z-up in the vertex data, and the mod's atlases are not Y-up, so an imported body lies on its side
@@ -86,13 +118,26 @@ mast passing through a radar's sweep has none in the sweep's height band and a v
 clear. Sample points along every edge.
 
 A long build script is easier to iterate on as a file than as one `execute_blender_code` payload:
-Blender runs on Windows and reads a WSL path as `\\wsl.localhost\<distro>\...`, so keep the script
-in the scratchpad and `exec(open(path).read(), ns)` it, editing between runs.
+`exec(open(path).read(), ns)` it and edit between runs. **Keep it in the art folder, never the
+scratchpad**, which a crash or a reboot clears:
+
+```
+Documents\KSArmory-art\<Name>.blend      the source
+                       <Name>_scripts\    build, unwrap, bake, compose, export, look
+                       <Name>_review\     renders sent for sign-off
+                       <Name>_bake\       each pass as it finishes
+                       <Name>_export\     the .glb and maps, then copied into src/KSArmory/
+```
+
+The last part's `_scripts` folder is the best template for the next one. Blender reads a WSL path as
+`\\wsl.localhost\<distro>\...` and WSL reads that folder as `/mnt/c/Users/<user>/Documents/...`.
 
 ### When the connection is down
 
 The addon listens on **127.0.0.1:9876** inside Blender's own process, and only once **Start MCP
-Server** has been pressed in its sidebar. Two things reliably go wrong:
+Server** has been pressed in its sidebar. **Nearly always, that is the whole problem**: Blender is
+not open, or the server was not started after it opened. Ask the person to do both before looking
+further. Only if it is running and still unreachable, two things go wrong:
 
 - **WSL cannot reach Windows loopback.** Across the default NAT boundary `127.0.0.1` is not shared.
   Either run the MCP server on the Windows side so the socket is local to it, or give WSL
@@ -371,11 +416,10 @@ Writing a subpart's transform each frame moves it. Confirmed in game.
 - **Model a body at its working pose**, and apply motion as a rotation away from that reference. A
   refused write then leaves the part looking right rather than inside-out.
 
-**A shipped part's subpart list is append-only.** KSA pairs a saved part with its definition
-positionally, so removing a `<SubPart>` throws `IndexOutOfRangeException` from inside
-`Popup.DrawAll` and **terminates the game** on every save holding that part. Adding is free. A save
-also names each subpart's template, so treat a rename as unsafe until one has been loaded (CLAUDE.md,
-*Adding a weapon system*).
+**A shipped part's subpart list is append-only, and a subpart is not renameable.** KSA pairs a
+saved part with its definition positionally, so removing a middle `<SubPart>` puts every later one
+on the wrong subpart. Adding at the end is free. CLAUDE.md, *Adding a weapon system*, has the engine
+behaviour and the repair.
 
 ### Three editor gates that fail silently
 
@@ -451,8 +495,8 @@ If you do have to touch it:
 ## 9. Checklist for a new asset
 
 1. **Model it in Blender over MCP**, in part space (§4), to the export contract (§3).
-2. **Ask the human to look at it in Blender, and wait.** The geometry is signed off or it is not
-   finished. Nothing below this line is cheap to redo — see *Stop before you bake* above.
+2. **Frame it in their viewport, send the fixed views, and wait.** The geometry is signed off or
+   it is not finished. Nothing below this line is cheap to redo — see *Stop before you bake* above.
 3. **Unwrap the whole part into one atlas** and bake Diffuse / Normal / ORM (§5).
 4. **Export** with +Y Up off, all transforms applied, orphans purged, moving bodies recentred on
    their pivots and rounds centred on their own.
