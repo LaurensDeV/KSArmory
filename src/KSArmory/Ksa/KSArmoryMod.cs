@@ -190,6 +190,7 @@ public sealed class KSArmoryMod
         // Puts a hidden-UI frame's step before the render; refused, the frame postfix steps it a
         // frame late.
         PreRenderHook.Install(StepOnce);
+        AlwaysDrawnHook.Install(DrawCockpitHud);
         CloudPassHook.Install(() => _config.ShaderPass);
 
         // The only way to see a save load: StarMap has no hook for one, and the mod never leaves
@@ -360,6 +361,14 @@ public sealed class KSArmoryMod
             // for the session.
             _frame.EndFrame();
         }
+    }
+
+    // From AlwaysDrawnHook, so the HUD stays up with F2: it is the jet's, not the game's interface.
+    private void DrawCockpitHud()
+    {
+        if (!KsaWorld.InFlight || KsaWorld.ControlledVehicle is not { } cockpit || _roster is not { } roster) return;
+        WeaponSystem? cannon = roster.All.FirstOrDefault(e => ReferenceEquals(e.Craft, cockpit) && e.Weapon.Profile.HasCannon)?.Weapon;
+        F16Hud.Draw(cockpit, cannon, KsaWorld.SimClockSeconds);
     }
 
     // From whichever hook reaches it first: F2 skips the GUI pass, which is still preferred because
@@ -1360,6 +1369,7 @@ public sealed class KSArmoryMod
         KsaWorld.Wreckage.Clear();
         AttitudeHook.Remove();
         PreRenderHook.Remove();
+        AlwaysDrawnHook.Remove();
         CloudPassHook.Remove();
         WorldReloadHook.Remove();
         DoseRateHook.Remove();

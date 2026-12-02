@@ -1246,7 +1246,7 @@ the decisions not to re-open; the section named in each has the evidence.
 - **One computer per craft**, not per launcher, and **a shot short of propellant is flown, reported and
   holds its warheads** rather than refused at launch, since KSA reports only the running stage.
 
-**Attitude is written from a Harmony prefix, and it is one of sixteen patches.** KSA
+**Attitude is written from a Harmony prefix, and it is one of seventeen patches.** KSA
 double-buffers a vehicle's flight computer: `ApplyVehicleSolvers` writes the worker's result over
 it, `ExecuteNextVehicleSolvers` snapshots it for the next worker, and *then* the GUI pass runs — so
 a command written from any StarMap hook is not in the snapshot and is overwritten before anything
@@ -2617,9 +2617,9 @@ mis-tagged guard is found before a merge rather than never — what is lost is *
 
   **Driving a camera is not drawing, so it goes with the step and not with the panel.** F2 is
   supposed to take the HUD away, and the overlay, the brackets and the sight's painting run from the
-  UI pass, so they go with it. (They need not: KSA calls `Program.DrawFps` outside the `DrawUI` gate
-  and inside the ImGui frame, so a postfix there could keep the sight up with the UI hidden. Not
-  built; `docs/KSA-MODDING-NOTES.md` has it.) A view the mod has *borrowed* is not in that category: left
+  UI pass, so they go with it. (The F-16's HUD is the exception: `Ksa/AlwaysDrawnHook.cs` postfixes `Program.DrawFps`, which KSA
+  calls outside the `DrawUI` gate and inside the ImGui frame, because a HUD is the jet's and not the
+  game's interface. The sight could be drawn the same way; it is not.) A view the mod has *borrowed* is not in that category: left
   unrestated it freezes at whatever offset it last had — no closing, no transition, no aim — while
   the world it is pointed at carries on, and the player cannot take it back by hand because
   `FixedController` reads no input. So `KSArmoryMod.DriveCameras` runs from `StepOnce` rather than

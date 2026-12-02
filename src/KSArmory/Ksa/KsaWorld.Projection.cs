@@ -72,6 +72,25 @@ internal static partial class KsaWorld
     }
 
     /// <summary>
+    /// Where a craft is drawn in the Ego frame of the camera the main view renders with, whose origin is that
+    /// camera: in the cockpit that is the IVA camera, not the orbit camera <see cref="TryMainCameraPose"/> reads.
+    /// </summary>
+    public static bool TryVehicleEgoInMainView(Vehicle v, out double3 posEgo)
+    {
+        posEgo = Vec.Zero;
+        try
+        {
+            if (!IsAlive(v) || Program.MainViewport?.GetCamera() is not { } camera) return false;
+            posEgo = camera.GetPositionEgo(v);
+            return Vec.IsFinite(posEgo);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// An Ego point on the main viewport, off screen or not; false only behind the camera. For a
     /// line drawn through the world, which ImGui clips to the screen itself.
     /// </summary>

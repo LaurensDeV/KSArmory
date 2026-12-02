@@ -551,12 +551,13 @@ TOOLS = {
     "ksa_fly_aircraft": ("Fly an aircraft by numbers for a test: hold its stick (pitch, roll, yaw, each -1 to 1) until "
                          "changed or release=true hands it back to the keys; set throttle (0-1) and gear (up/down); ignite=true "
                          "switches its engines on, as a freshly spawned jet needs, and refill=true fills its tanks, which a parked "
-                         "spawn leaves empty; "
+                         "spawn leaves empty; view=cockpit puts the main view in the cockpit (KSA's IVA), view=outside back; "
                          "reads back speed, alpha, sideslip, pitch and bank against the horizon, body rates and the "
                          "fly-by-wire's commands. Craft defaults to the one flown.",
                          {"craft": {"type": "string"}, "pitch": _num("pitch"), "roll": _num("roll"), "yaw": _num("yaw"),
                           "throttle": _num("throttle"), "gear": {"type": "string"}, "release": {"type": "boolean"},
-                          "ignite": {"type": "boolean"}, "refill": {"type": "boolean"}},
+                          "ignite": {"type": "boolean"}, "refill": {"type": "boolean"},
+                          "view": {"type": "string", "enum": ["cockpit", "outside"]}},
                          [], lambda a: [_text(json.dumps(send("fly_aircraft", **a)))]),
     "ksa_ground": ("The ground's height against sea level at lat/lon (negative is seabed depth), or along a line "
                    "to to_lat/to_lon in steps. Reads the height field; places nothing.",

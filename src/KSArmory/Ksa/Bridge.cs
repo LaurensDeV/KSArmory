@@ -886,6 +886,8 @@ internal sealed class Bridge : IViewPose
             VehicleCommand.SetEngine(craft, running: true);
         }
         if (command.Has("gear")) Airframes.SetGear(craft, command.String("gear") == "up");
+        if (command.Has("view"))
+            Program.MainViewport?.SetCameraMode(command.String("view") == "cockpit" ? CameraMode.IVA : CameraMode.Orbit);
         if (command.Has("throttle") && KsaWorld.TryReadThrottle(craft, out double now))
             KsaWorld.TryNudgeThrottle(craft, Math.Clamp(command.Number("throttle", now), 0, 1) - now);
 

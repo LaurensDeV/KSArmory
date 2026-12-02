@@ -7,7 +7,7 @@ This is the checklist for a KSA update: anything here that changed shape in the 
 build is a breaking change for this mod, and anything not here cannot be. See the
 `upgrade-ksa` skill, which diffs the decompiled sources against exactly this list.
 
-419 types and 1095 members across 12 assemblies.
+419 types and 1096 members across 12 assemblies.
 
 ## BepuUtilities
 
@@ -510,6 +510,7 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `Brutal.Numerics.float2 get_Zero()`
 - `Brutal.Numerics.float2 op_Addition(Brutal.Numerics.float2, Brutal.Numerics.float2)`
 - `Brutal.Numerics.float2 op_Division(Brutal.Numerics.float2, Brutal.Numerics.float2)`
+- `Brutal.Numerics.float2 op_Division(Brutal.Numerics.float2, float)`
 - `Brutal.Numerics.float2 op_Multiply(Brutal.Numerics.float2, float)`
 - `Brutal.Numerics.float2 op_Subtraction(Brutal.Numerics.float2, Brutal.Numerics.float2)`
 - `Brutal.Numerics.float2 op_UnaryNegation(Brutal.Numerics.float2)`

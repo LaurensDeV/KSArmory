@@ -448,7 +448,8 @@ void Separator();  void SameLine(float offsetFromStartX = 0, float spacing = -1)
 ### Your own UI: overlays, fonts, windows and the HUD
 
 Read from the source of the Webcast Telemetry Overlay mod (`elevatorctln/KSA-Public-Telemetry`,
-commit `fb4c595`) and checked against the decompiled `Program.cs`. **None of it is built here.**
+commit `fb4c595`) and checked against the decompiled `Program.cs`. **Only the `DrawFps` postfix below is
+built here**, as `Ksa/AlwaysDrawnHook.cs`, which draws the F-16's HUD with the UI hidden.
 
 **Something can still be drawn with the UI hidden.** `Program.OnFrame` runs `OnDrawUiFrame`,
 `OnDrawUiViewports` and `OnDrawUiThreadSafe` inside `if (DrawUI)`, then calls `DrawFps()` outside
