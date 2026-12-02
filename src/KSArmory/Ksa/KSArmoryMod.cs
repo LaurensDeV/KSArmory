@@ -390,6 +390,7 @@ public sealed class KSArmoryMod
         {
             using (_budget.Measure("sim", top: true)) StepSimulation(dtPlayer);
             using (_budget.Measure("aero tables")) AeroTables.Step();
+            using (_budget.Measure("dogfight")) Dogfight.Current?.Update(_lastSimStep);
             using (_budget.Measure("airframes")) Airframes.Step(_lastSimStep);
         }
 

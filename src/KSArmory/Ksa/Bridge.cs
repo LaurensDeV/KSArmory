@@ -278,6 +278,7 @@ internal sealed class Bridge : IViewPose
             "crew" => CrewCraft(command),
             "aero_dump" => AeroDump(command),
             "fly_aircraft" => FlyAircraft(command),
+            "dogfight" => DogfightCommand(command),
             "orbit" => PutInOrbit(command),
             "attitude" => Attitude(command),
             _ => Failed($"no command '{command.Name}'"),
@@ -909,6 +910,33 @@ internal sealed class Bridge : IViewPose
             reply["wire"] = s.WireEngaged ? new[] { Math.Round(s.WirePitch, 2), Math.Round(s.WireRoll, 2), Math.Round(s.WireYaw, 2) } : null;
         }
         return Done(reply);
+    }
+
+    // Two F-16s flown against each other with gun and rail missiles under paintball: action=start (setup merge, offensive or
+    // abreast; seconds, alt_m, speed_ms, craft, and lat and lon, else wherever the sun is up), stop, or status, which also gives the last result.
+    private Reply DogfightCommand(BridgeCommand command)
+    {
+        switch (command.String("action"))
+        {
+            case "start":
+                var setup = new Dogfight.Setup(command.String("setup") is { Length: > 0 } kind ? kind : "merge",
+                                               command.Number("seconds", 120.0), command.Number("alt_m", 4000.0),
+                                               command.Number("speed_ms", 250.0), command.Number("lat", double.NaN),
+                                               command.Number("lon", double.NaN),
+                                               command.String("craft") is { Length: > 0 } craft ? craft : "F-16");
+                return Dogfight.TryStart(setup, _config, _systems, out string trouble)
+                    ? Done(new() { ["started"] = setup.Kind })
+                    : Failed(trouble);
+            case "stop":
+                Dogfight.Current?.Stop("stopped from the bridge");
+                return Done(new() { ["result"] = Dogfight.LastResult });
+            default:
+                return Done(new()
+                {
+                    ["running"] = Dogfight.Current?.Status(),
+                    ["last"] = Dogfight.LastResult,
+                });
+        }
     }
 
     // A free kitten seated in a named craft's first empty seat: a craft with a seat needs one aboard to be flown.

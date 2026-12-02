@@ -3793,6 +3793,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     private readonly List<(int Index, double Share)> _roundShares = [];
 
     // The shooter's paint: its team's colour, or its own craft's where it is on none.
+    private string ShooterName => Platform is { } shooter ? KsaWorld.DisplayName(shooter) : Profile.DisplayName;
+
     private float PaintHue => Paintball.HueFor(Team ?? (Platform is { } craft ? KsaWorld.DisplayName(craft) : Profile.DisplayName));
 
     // A paintball burst: a splat on every craft inside its lethal reach, where its spray first meets
@@ -3815,10 +3817,15 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             if (gap > reach) continue;
 
             BulletHoles.Splat(v, burst, elapsed, radius, hue);
+            PaintTally.Session.Record(ShooterName, KsaWorld.DisplayName(v));
             Announce($"paint on {KsaWorld.DisplayName(v)} at {Math.Max(gap, 0.0):F0} m");
         }
 
-        if (round.StruckBody is Vehicle struck) Announce($"paint on {KsaWorld.DisplayName(struck)}");
+        if (round.StruckBody is Vehicle struck)
+        {
+            PaintTally.Session.Record(ShooterName, KsaWorld.DisplayName(struck));
+            Announce($"paint on {KsaWorld.DisplayName(struck)}");
+        }
 
         // On the ground under it, where it went off on or near it: a nuclear charge's hundreds of metres,
         // a shell's few. The rays reach 1.6 times the blob.
@@ -3855,7 +3862,11 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         if (round.StruckBody is not Vehicle struck || !KsaWorld.IsAlive(struck)) return;
 
         BulletHoles.Penetration hit = BulletHoles.Strike(struck, round, _config.Paintball ? PaintHue : -1f, inert: true);
-        if (_config.Paintball) return;
+        if (_config.Paintball)
+        {
+            PaintTally.Session.Record(ShooterName, KsaWorld.DisplayName(struck));
+            return;
+        }
 
         StrikeInert(struck, round.PositionEcl, round.DetonationElapsedInFrame, round.Munition,
                     Vec.Len(round.VelocityEcl - KsaWorld.VelocityEcl(struck)), hit);

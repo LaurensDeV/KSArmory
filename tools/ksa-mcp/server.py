@@ -559,6 +559,13 @@ TOOLS = {
                           "ignite": {"type": "boolean"}, "refill": {"type": "boolean"},
                           "view": {"type": "string", "enum": ["cockpit", "outside"]}},
                          [], lambda a: [_text(json.dumps(send("fly_aircraft", **a)))]),
+    "ksa_dogfight": ("Two F-16s flown against each other by the mod's pilot, gun and rail missiles, under paintball, hits "
+                     "counted per jet. action=start spawns Blue and Red (setup merge, offensive or abreast; seconds, "
+                     "alt_m, speed_ms, and lat and lon, which default to late morning under the sun); status reads the score, modes and flight state, and the last "
+                     "result; stop ends it. The score is logged every 5 s.",
+                     {"action": {"type": "string"}, "setup": {"type": "string"}, "seconds": _num("s"),
+                      "alt_m": _num("m"), "speed_ms": _num("m/s"), "lat": _num("deg"), "lon": _num("deg")},
+                     ["action"], lambda a: [_text(json.dumps(send("dogfight", **a)))]),
     "ksa_ground": ("The ground's height against sea level at lat/lon (negative is seabed depth), or along a line "
                    "to to_lat/to_lon in steps. Reads the height field; places nothing.",
                    {"lat": _num("deg"), "lon": _num("deg"), "to_lat": _num("deg"), "to_lon": _num("deg"),
