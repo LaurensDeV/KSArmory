@@ -105,7 +105,8 @@ public static class Program
         app.UseForwardedHeaders();
         app.UseRateLimiter();
 
-        app.MapGet("/health", () => Results.Ok(new { ok = true }));
+        // Exempt: the health probe always comes from 127.0.0.1, and a 429 there has Swarm replace the container.
+        app.MapGet("/health", () => Results.Ok(new { ok = true })).DisableRateLimiting();
 
         app.MapPost("/feedback", async (
             Report report,
