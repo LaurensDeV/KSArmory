@@ -386,10 +386,12 @@ public static class TubeGeometry
     /// platform's analytic orbit position, while a subpart is placed against the vehicle's physics
     /// origin, and the two differ by metres on a landed craft.
     /// </summary>
+    /// <param name="pivotPartFrame">The craft's centre of mass in the launcher part's frame, which is what it
+    /// turns about.</param>
     public static double3 BodyPositionPartFrame(double3 anchorPartFrame, double3 travelEcl,
                                                 doubleQuat ecl2Asmb, doubleQuat asmb2Part,
-                                                doubleQuat sinceLaunchAsmb)
-        => CarryAnchor(anchorPartFrame, sinceLaunchAsmb, asmb2Part)
+                                                doubleQuat sinceLaunchAsmb, double3 pivotPartFrame)
+        => CarryAnchor(anchorPartFrame, sinceLaunchAsmb, asmb2Part, pivotPartFrame)
            + asmb2Part * (ecl2Asmb * travelEcl);
 
     /// <summary>
@@ -401,13 +403,17 @@ public static class TubeGeometry
     /// <para><paramref name="sinceLaunchAsmb"/> is <c>Conjugate(attitude now) * attitude at
     /// launch</c>: identity while the craft holds still, so a launcher that never turns is
     /// untouched by this.</para>
+    ///
+    /// <para>It turns about the craft's centre of mass, as the craft does: turned about the part's own
+    /// origin, a rail 4 m out under a wing swings its released round about that origin on every bank.</para>
     /// </summary>
     public static double3 CarryAnchor(double3 anchorPartFrame, doubleQuat sinceLaunchAsmb,
-                                      doubleQuat asmb2Part)
+                                      doubleQuat asmb2Part, double3 pivotPartFrame)
     {
-        if (!IsRotation(sinceLaunchAsmb)) return anchorPartFrame;
+        if (!IsRotation(sinceLaunchAsmb) || !Vec.IsFinite(pivotPartFrame)) return anchorPartFrame;
 
-        double3 carried = asmb2Part * (sinceLaunchAsmb * (doubleQuat.Conjugate(asmb2Part) * anchorPartFrame));
+        double3 fromPivot = doubleQuat.Conjugate(asmb2Part) * (anchorPartFrame - pivotPartFrame);
+        double3 carried = pivotPartFrame + asmb2Part * (sinceLaunchAsmb * fromPivot);
         return Vec.IsFinite(carried) ? carried : anchorPartFrame;
     }
 

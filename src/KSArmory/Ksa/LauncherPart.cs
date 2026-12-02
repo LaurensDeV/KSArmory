@@ -345,7 +345,7 @@ internal static class LauncherPart
 
             double3 partFrame = TubeGeometry.BodyPositionPartFrame(
                 launchAnchorPartFrame, travelEcl, ecl2Asmb, asmb2Part,
-                doubleQuat.Concatenate(launchAttitude, ecl2Asmb));
+                doubleQuat.Concatenate(launchAttitude, ecl2Asmb), PivotPartFrame(platform, launcher, asmb2Part));
             if (!Vec.IsFinite(partFrame)) return false;
 
             double3 inVehicle = launcher.PositionVehicleAsmb + (launcher.Asmb2VehicleAsmb * partFrame);
@@ -577,6 +577,10 @@ internal static class LauncherPart
     /// part's own mounting — because <c>PositionParentAsmb</c> is measured in the parent part's
     /// frame, not the vehicle's.</para>
     /// </summary>
+    // The craft's centre of mass in the launcher part's frame: what a craft turns about.
+    private static double3 PivotPartFrame(Vehicle platform, Part launcher, doubleQuat asmb2Part)
+        => asmb2Part * (platform.CenterOfMassAsmb - launcher.PositionVehicleAsmb);
+
     public static bool TryPlaceMissile(
         Vehicle platform, Part launcher, Part missile,
         double3 launchAnchorPartFrame, double3 travelEcl, doubleQuat attitudeEcl,
@@ -610,7 +614,8 @@ internal static class LauncherPart
             doubleQuat sinceLaunch = doubleQuat.Concatenate(launchAttitude, ecl2Asmb);
 
             position = TubeGeometry.BodyPositionPartFrame(launchAnchorPartFrame, travelEcl,
-                                                          ecl2Asmb, asmb2Part, sinceLaunch);
+                                                          ecl2Asmb, asmb2Part, sinceLaunch,
+                                                          PivotPartFrame(platform, launcher, asmb2Part));
             if (!Vec.IsFinite(position)) return false;
 
             rotation = TubeGeometry.BodyRotationPartFrame(attitudeEcl, ecl2Asmb, asmb2Part);
