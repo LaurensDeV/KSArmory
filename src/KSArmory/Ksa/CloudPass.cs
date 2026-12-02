@@ -175,8 +175,13 @@ internal static class CloudPass
     private static readonly Dictionary<int, View> _views = [];
     private const int MostPipelines = 2;
 
-    // Images dropped while a frame in flight may still read them, disposed once none can.
+    // Images and pipelines dropped while a frame in flight may still read them, destroyed once none can.
     private static readonly List<(RenderImage Image, long DueAt)> _graveyard = [];
+    private static readonly List<(ComputePipelineWrapper Pipeline, long DueAt)> _deadPipelines = [];
+
+    // Set when the pass throws, and cleared only by a release asked for, such as a shader reload: a
+    // pass that throws every frame rebuilt itself every frame, 60 pipelines a second.
+    private static bool _threw;
     private static long _recorded;
     private const long GraveFrames = 16;
 
@@ -234,13 +239,14 @@ internal static class CloudPass
     /// </summary>
     public static bool BuildFailed { get; private set; }
 
-    /// <summary>Drops the pipeline, so the next frame builds it again.</summary>
+    /// <summary>Drops the pipelines, destroyed once no frame in flight can read them, so the next frame builds them again.</summary>
     public static void Release()
     {
         _pipeline = null;
         foreach (View view in _views.Values) Bury(view);
         _views.Clear();
         BuildFailed = false;
+        _threw = false;
         LastMarkTile = 1.0;
     }
 
@@ -251,6 +257,19 @@ internal static class CloudPass
         _graveyard.Add((view.History[0], _recorded + GraveFrames));
         _graveyard.Add((view.History[1], _recorded + GraveFrames));
         _graveyard.Add((view.SceneCopy, _recorded + GraveFrames));
+
+        foreach (ComputePipelineWrapper? p in new[] { view.Shock, view.Rings, view.RingsMsaa, view.Holes, view.Leaks,
+                                                      view.Tracers, view.FireLight, view.Resolve[0], view.Resolve[1] })
+        {
+            BuryPipeline(p);
+        }
+        foreach (var beam in view.Beams) BuryPipeline(beam.Pipeline);
+        foreach (var cloud in view.Clouds) BuryPipeline(cloud.Pipeline);
+    }
+
+    private static void BuryPipeline(ComputePipelineWrapper? pipeline)
+    {
+        if (pipeline is not null) _deadPipelines.Add((pipeline, _recorded + GraveFrames));
     }
 
     private static void DisposeTheDue()
@@ -263,6 +282,16 @@ internal static class CloudPass
             catch { /* Already gone with the device. */ }
 
             _graveyard.RemoveAt(i);
+        }
+
+        for (int i = _deadPipelines.Count - 1; i >= 0; i--)
+        {
+            if (_deadPipelines[i].DueAt > _recorded) continue;
+
+            try { _deadPipelines[i].Pipeline.Destroy(Program.GetRenderer().Device); }
+            catch { /* Already gone with the device. */ }
+
+            _deadPipelines.RemoveAt(i);
         }
     }
 
@@ -383,6 +412,8 @@ internal static class CloudPass
     /// </summary>
     public static void RecordEarly(CommandBuffer commandBuffer, IViewport viewport, int frameIndex)
     {
+        if (_threw) return;
+
         try
         {
             if (!ReferenceEquals(viewport, Program.MainViewport)) return;
@@ -465,6 +496,7 @@ internal static class CloudPass
                 Release();
                 _tunedGeneration = ShaderTunables.Generation;
             }
+            if (_threw) return;
 
             View view = ViewFor(viewport, colour, width, height);
             view.Frames++;
@@ -510,7 +542,11 @@ internal static class CloudPass
             {
                 if (!Build(colour, depth, view, weatherColour, weatherDistance, shadowFixed, shadowFrame)) return;
 
-                if (view.Clouds.Count >= MostPipelines) view.Clouds.RemoveAt(0);
+                if (view.Clouds.Count >= MostPipelines)
+                {
+                    BuryPipeline(view.Clouds[0].Pipeline);
+                    view.Clouds.RemoveAt(0);
+                }
                 view.Clouds.Add((weatherColour, weatherDistance, shadows, _pipeline!));
             }
 
@@ -858,8 +894,9 @@ internal static class CloudPass
             Warn($"the pass threw and is standing down: {e.Message}");
             Release();
 
-            // After Release, which clears it: KSA compiles the shader at load, so a GLSL fault arrives here.
+            // After Release, which clears both: KSA compiles the shader at load, so a GLSL fault arrives here.
             BuildFailed = true;
+            _threw = true;
         }
     }
 
@@ -1892,7 +1929,11 @@ internal static class CloudPass
         if (pipeline is null)
         {
             if (!BuildBeams(view, depth, weatherColour, weatherDistance, out pipeline)) return false;
-            if (view.Beams.Count >= MostPipelines) view.Beams.RemoveAt(0);
+            if (view.Beams.Count >= MostPipelines)
+            {
+                BuryPipeline(view.Beams[0].Pipeline);
+                view.Beams.RemoveAt(0);
+            }
             view.Beams.Add((weatherColour, weatherDistance, pipeline));
         }
 
