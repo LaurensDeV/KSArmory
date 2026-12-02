@@ -2553,4 +2553,615 @@
       </Connector>
     </Connectors>
   </Part>
+  <!--
+    F-16 Fighting Falcon: one atlas for the airframe, a swatch each for the canopy glass and the
+    displays, which keep their own 0-1 UVs for a picture drawn onto them later. Authored by script in
+    Blender (f16_build.py and f16_export.py beside the .blend, not in this repository).
+  -->
+  <MeshAtlas Id="KSArmory_F16_Atlas" Path="Meshes/KSArmory_F16.glb" />
+  <Texture Id="KSArmory_F16_Diffuse" Path="Textures/KSArmory_F16_Diffuse.png" Category="Vessel" />
+  <Texture Id="KSArmory_F16_Normal" Path="Textures/KSArmory_F16_Normal.png" Category="Vessel" />
+  <Texture Id="KSArmory_F16_PBR" Path="Textures/KSArmory_F16_PBR.png" Category="Vessel" />
+  <PbrMaterial Id="KSArmory_F16_Material">
+    <Diffuse Ref="KSArmory_F16_Diffuse" />
+    <Normal Ref="KSArmory_F16_Normal" />
+    <AoRoughMetal Ref="KSArmory_F16_PBR" />
+  </PbrMaterial>
+  <Texture Id="KSArmory_F16Glass_Diffuse" Path="Textures/KSArmory_F16Glass_Diffuse.png" Category="Vessel" />
+  <Texture Id="KSArmory_F16Screen_Diffuse" Path="Textures/KSArmory_F16Screen_Diffuse.png" Category="Vessel" />
+  <Texture Id="KSArmory_F16Trim_Normal" Path="Textures/KSArmory_F16Trim_Normal.png" Category="Vessel" />
+  <Texture Id="KSArmory_F16Trim_PBR" Path="Textures/KSArmory_F16Trim_PBR.png" Category="Vessel" />
+  <PbrMaterial Id="KSArmory_F16Glass_Material">
+    <Diffuse Ref="KSArmory_F16Glass_Diffuse" />
+    <Normal Ref="KSArmory_F16Trim_Normal" />
+    <AoRoughMetal Ref="KSArmory_F16Trim_PBR" />
+  </PbrMaterial>
+  <PbrMaterial Id="KSArmory_F16Screen_Material">
+    <Diffuse Ref="KSArmory_F16Screen_Diffuse" />
+    <Normal Ref="KSArmory_F16Trim_Normal" />
+    <AoRoughMetal Ref="KSArmory_F16Trim_PBR" />
+  </PbrMaterial>
+  <SubPart Id="KSArmory_F16Body_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16Body_Model">
+        <Mesh Ref="KSArmory_Subpart_F16Body" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16Body_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16Canopy_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16Canopy_Model">
+        <Mesh Ref="KSArmory_Subpart_F16Canopy" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16Canopy_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16CanopyGlass_SubPart">
+    <Components>
+      <PartModelGlass Key="KSArmory_Subpart_F16CanopyGlass_Model">
+        <Mesh Ref="KSArmory_Subpart_F16CanopyGlass" />
+        <Material Ref="KSArmory_F16Glass_Material" />
+      </PartModelGlass>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16HUDGlass_SubPart">
+    <Components>
+      <PartModelGlass Key="KSArmory_Subpart_F16HUDGlass_Model">
+        <Mesh Ref="KSArmory_Subpart_F16HUDGlass" />
+        <Material Ref="KSArmory_F16Glass_Material" />
+      </PartModelGlass>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16MFDL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16MFDL_Model">
+        <Mesh Ref="KSArmory_Subpart_F16MFDL" />
+        <Material Ref="KSArmory_F16Screen_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16MFDL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16MFDR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16MFDR_Model">
+        <Mesh Ref="KSArmory_Subpart_F16MFDR" />
+        <Material Ref="KSArmory_F16Screen_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16MFDR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16DED_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16DED_Model">
+        <Mesh Ref="KSArmory_Subpart_F16DED" />
+        <Material Ref="KSArmory_F16Screen_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16DED_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16StabL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16StabL_Model">
+        <Mesh Ref="KSArmory_Subpart_F16StabL" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16StabL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16StabR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16StabR_Model">
+        <Mesh Ref="KSArmory_Subpart_F16StabR" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16StabR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16FlaperonL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16FlaperonL_Model">
+        <Mesh Ref="KSArmory_Subpart_F16FlaperonL" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16FlaperonL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16FlaperonR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16FlaperonR_Model">
+        <Mesh Ref="KSArmory_Subpart_F16FlaperonR" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16FlaperonR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16LEFL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16LEFL_Model">
+        <Mesh Ref="KSArmory_Subpart_F16LEFL" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16LEFL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16LEFR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16LEFR_Model">
+        <Mesh Ref="KSArmory_Subpart_F16LEFR" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16LEFR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16Rudder_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16Rudder_Model">
+        <Mesh Ref="KSArmory_Subpart_F16Rudder" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16Rudder_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16SpeedBrakeLUpper_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16SpeedBrakeLUpper_Model">
+        <Mesh Ref="KSArmory_Subpart_F16SpeedBrakeLUpper" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16SpeedBrakeLUpper_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16SpeedBrakeLLower_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16SpeedBrakeLLower_Model">
+        <Mesh Ref="KSArmory_Subpart_F16SpeedBrakeLLower" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16SpeedBrakeLLower_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16SpeedBrakeRUpper_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16SpeedBrakeRUpper_Model">
+        <Mesh Ref="KSArmory_Subpart_F16SpeedBrakeRUpper" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16SpeedBrakeRUpper_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16SpeedBrakeRLower_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16SpeedBrakeRLower_Model">
+        <Mesh Ref="KSArmory_Subpart_F16SpeedBrakeRLower" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16SpeedBrakeRLower_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16NoseGearStrut_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16NoseGearStrut_Model">
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearStrut" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearStrut_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16NoseGearFork_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16NoseGearFork_Model">
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearFork" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearFork_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16NoseGearWheel_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16NoseGearWheel_Model">
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearWheel" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearWheel_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16MainGearLStrut_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16MainGearLStrut_Model">
+        <Mesh Ref="KSArmory_Subpart_F16MainGearLStrut" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16MainGearLStrut_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16MainGearLWheel_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16MainGearLWheel_Model">
+        <Mesh Ref="KSArmory_Subpart_F16MainGearLWheel" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16MainGearLWheel_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16MainGearRStrut_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16MainGearRStrut_Model">
+        <Mesh Ref="KSArmory_Subpart_F16MainGearRStrut" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16MainGearRStrut_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16MainGearRWheel_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16MainGearRWheel_Model">
+        <Mesh Ref="KSArmory_Subpart_F16MainGearRWheel" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16MainGearRWheel_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16NoseGearDoorL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16NoseGearDoorL_Model">
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearDoorL" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearDoorL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16NoseGearDoorR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16NoseGearDoorR_Model">
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearDoorR" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearDoorR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16MainGearLDoor_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16MainGearLDoor_Model">
+        <Mesh Ref="KSArmory_Subpart_F16MainGearLDoor" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16MainGearLDoor_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16MainGearRDoor_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16MainGearRDoor_Model">
+        <Mesh Ref="KSArmory_Subpart_F16MainGearRDoor" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16MainGearRDoor_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16NoseGearCapL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16NoseGearCapL_Model">
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearCapL" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearCapL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16NoseGearCapR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16NoseGearCapR_Model">
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearCapR" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16NoseGearCapR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16MainGearLCap_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16MainGearLCap_Model">
+        <Mesh Ref="KSArmory_Subpart_F16MainGearLCap" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16MainGearLCap_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F16MainGearRCap_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F16MainGearRCap_Model">
+        <Mesh Ref="KSArmory_Subpart_F16MainGearRCap" />
+        <Material Ref="KSArmory_F16_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F16MainGearRCap_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <!-- The F-16's control point, engine and four empty placeholders: nothing drawn, so no model. -->
+  <SubPart Id="KSArmory_F16Helm_SubPart">
+    <Components />
+  </SubPart>
+  <SubPart Id="KSArmory_F16Engine_SubPart">
+    <Components />
+  </SubPart>
+  <SubPart Id="KSArmory_F16Rcs_SubPart">
+    <Components />
+  </SubPart>
+  <SubPart Id="KSArmory_F16Gun_SubPart">
+    <Components />
+  </SubPart>
+  <!--
+    F-16, 15.1 m, a craft's root: +X up, +Y the nose, origin on the ground under the centreline at
+    mid-length, the plane its tyres stand on. Every moving body is exported recentred on its hinge, so its
+    offset comes back here, at the modelled pose: gear down, doors shut, surfaces neutral, canopy
+    closed. Ksa/Airframes.cs moves them. Append only: a save pairs subparts by position.
+  -->
+  <!-- 20 MPa, authored: derived from its mass over its hulls' volume it is about 8, and a single part
+       that breaks breaks the whole jet. -->
+  <Part Id="KSArmory_Prefab_F16" CrashTolerance="2e7">
+    <SubParts>
+      <SubPart Key="KSArmory_F16_Body" Ref="KSArmory_F16Body_SubPart" />
+      <SubPart Key="KSArmory_F16_Canopy" Ref="KSArmory_F16Canopy_SubPart">
+        <Transform>
+          <Position X="2.95784" Y="1.22800" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_CanopyGlass" Ref="KSArmory_F16CanopyGlass_SubPart">
+        <Transform>
+          <Position X="2.95784" Y="1.22800" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_HUDGlass" Ref="KSArmory_F16HUDGlass_SubPart" />
+      <SubPart Key="KSArmory_F16_MFDL" Ref="KSArmory_F16MFDL_SubPart" />
+      <SubPart Key="KSArmory_F16_MFDR" Ref="KSArmory_F16MFDR_SubPart" />
+      <SubPart Key="KSArmory_F16_DED" Ref="KSArmory_F16DED_SubPart" />
+      <SubPart Key="KSArmory_F16_StabL" Ref="KSArmory_F16StabL_SubPart">
+        <Transform>
+          <Position X="2.05594" Y="-5.82800" Z="1.04000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_StabR" Ref="KSArmory_F16StabR_SubPart">
+        <Transform>
+          <Position X="2.05594" Y="-5.82800" Z="-1.04000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_FlaperonL" Ref="KSArmory_F16FlaperonL_SubPart">
+        <Transform>
+          <Position X="2.13000" Y="-3.36820" Z="0.97000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_FlaperonR" Ref="KSArmory_F16FlaperonR_SubPart">
+        <Transform>
+          <Position X="2.13000" Y="-3.36820" Z="-0.97000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_LEFL" Ref="KSArmory_F16LEFL_SubPart">
+        <Transform>
+          <Position X="2.09053" Y="-0.52023" Z="1.25000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_LEFR" Ref="KSArmory_F16LEFR_SubPart">
+        <Transform>
+          <Position X="2.09053" Y="-0.52023" Z="-1.25000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_Rudder" Ref="KSArmory_F16Rudder_SubPart">
+        <Transform>
+          <Position X="2.90000" Y="-5.39345" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_SpeedBrakeLUpper" Ref="KSArmory_F16SpeedBrakeLUpper_SubPart">
+        <Transform>
+          <Position X="2.28000" Y="-5.97500" Z="0.64000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_SpeedBrakeLLower" Ref="KSArmory_F16SpeedBrakeLLower_SubPart">
+        <Transform>
+          <Position X="1.98000" Y="-5.97500" Z="0.64000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_SpeedBrakeRUpper" Ref="KSArmory_F16SpeedBrakeRUpper_SubPart">
+        <Transform>
+          <Position X="2.28000" Y="-5.97500" Z="-0.64000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_SpeedBrakeRLower" Ref="KSArmory_F16SpeedBrakeRLower_SubPart">
+        <Transform>
+          <Position X="1.98000" Y="-5.97500" Z="-0.64000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_NoseGearStrut" Ref="KSArmory_F16NoseGearStrut_SubPart">
+        <Transform>
+          <Position X="1.17000" Y="1.92380" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_NoseGearFork" Ref="KSArmory_F16NoseGearFork_SubPart">
+        <Transform>
+          <Position X="0.23000" Y="1.82580" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_NoseGearWheel" Ref="KSArmory_F16NoseGearWheel_SubPart">
+        <Transform>
+          <Position X="0.23000" Y="1.82580" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_MainGearLStrut" Ref="KSArmory_F16MainGearLStrut_SubPart">
+        <Transform>
+          <Position X="1.97000" Y="-2.17260" Z="0.92000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_MainGearLWheel" Ref="KSArmory_F16MainGearLWheel_SubPart">
+        <Transform>
+          <Position X="0.35000" Y="-2.17260" Z="0.96000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_MainGearRStrut" Ref="KSArmory_F16MainGearRStrut_SubPart">
+        <Transform>
+          <Position X="1.97000" Y="-2.17260" Z="-0.92000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_MainGearRWheel" Ref="KSArmory_F16MainGearRWheel_SubPart">
+        <Transform>
+          <Position X="0.35000" Y="-2.17260" Z="-0.96000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_NoseGearDoorL" Ref="KSArmory_F16NoseGearDoorL_SubPart">
+        <Transform>
+          <Position X="0.88100" Y="1.21115" Z="0.28000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_NoseGearDoorR" Ref="KSArmory_F16NoseGearDoorR_SubPart">
+        <Transform>
+          <Position X="0.88100" Y="1.21115" Z="-0.28000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_MainGearLDoor" Ref="KSArmory_F16MainGearLDoor_SubPart">
+        <Transform>
+          <Position X="1.73058" Y="-0.54529" Z="1.20926" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_MainGearRDoor" Ref="KSArmory_F16MainGearRDoor_SubPart">
+        <Transform>
+          <Position X="1.73058" Y="-0.54529" Z="-1.20926" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_NoseGearCapL" Ref="KSArmory_F16NoseGearCapL_SubPart">
+        <Transform>
+          <Position X="0.87501" Y="1.87235" Z="0.28000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_NoseGearCapR" Ref="KSArmory_F16NoseGearCapR_SubPart">
+        <Transform>
+          <Position X="0.87501" Y="1.87235" Z="-0.28000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_MainGearLCap" Ref="KSArmory_F16MainGearLCap_SubPart">
+        <Transform>
+          <Position X="1.54042" Y="-2.27550" Z="0.87000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_MainGearRCap" Ref="KSArmory_F16MainGearRCap_SubPart">
+        <Transform>
+          <Position X="1.54042" Y="-2.27550" Z="-0.87000" />
+        </Transform>
+      </SubPart>
+      <!-- The control point at the pilot's eye; the mod turns it nose-forward, and KSA steers from it. -->
+      <SubPart Key="KSArmory_F16_Helm" Ref="KSArmory_F16Helm_SubPart">
+        <Transform>
+          <Position X="2.72000" Y="3.17800" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <!-- At the nozzle exit, its exhaust axis (-X) turned aft. -->
+      <SubPart Key="KSArmory_F16_Engine" Ref="KSArmory_F16Engine_SubPart">
+        <Transform>
+          <Position X="2.17000" Y="-7.27000" Z="0.00000" />
+          <Rotation Z="1.57080" />
+        </Transform>
+      </SubPart>
+      <!-- Four empty bodies where roll jets were, kept only so a saved craft's subparts still pair. -->
+      <SubPart Key="KSArmory_F16_RcsLeftLift" Ref="KSArmory_F16Rcs_SubPart">
+        <Transform>
+          <Position X="1.95000" Y="-1.93400" Z="4.40000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_RcsLeftDrop" Ref="KSArmory_F16Rcs_SubPart">
+        <Transform>
+          <Position X="1.95000" Y="-1.93400" Z="4.40000" />
+          <Rotation Y="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_RcsRightLift" Ref="KSArmory_F16Rcs_SubPart">
+        <Transform>
+          <Position X="1.95000" Y="-1.93400" Z="-4.40000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F16_RcsRightDrop" Ref="KSArmory_F16Rcs_SubPart">
+        <Transform>
+          <Position X="1.95000" Y="-1.93400" Z="-4.40000" />
+          <Rotation Y="3.14159" />
+        </Transform>
+      </SubPart>
+      <!-- The M61A1's breech; Guns.xml puts its muzzle a metre ahead, on the axis of the port modelled on the
+           fuselage's left side between the wing root and the canopy sill. -->
+      <SubPart Key="KSArmory_F16_Gun" Ref="KSArmory_F16Gun_SubPart">
+        <Transform>
+          <Position X="2.25500" Y="1.60000" Z="0.71500" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+    <Connectors>
+      <!--
+      The centreline station under the belly, pointing down. A craft's root needs a connector, and a
+      surface one would bar it; the stores face-snap onto the wings and belly anyway.
+    -->
+      <Connector Key="_f16ConnectorCentreline">
+        <Transform>
+          <Position X="1.06000" Y="-0.93000" Z="0.00000" />
+          <Rotation X="3.14159" Z="3.14159" />
+          <Scale X="1.00000" Y="1.00000" Z="1.00000" />
+        </Transform>
+      </Connector>
+    </Connectors>
+  </Part>
 </Assets>

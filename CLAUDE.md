@@ -20,6 +20,11 @@ same instrument on different mechanisms: an **EO director** on a mast, a **Rafae
 pod**, whose whole nose rolls about the pod's centreline while the sight nods within it, and the
 **YAL-1 nose turret**, that same roll-nod head scaled to a 1.5 m telescope and stacked on a 3 m node —
 and the one sight that is also a weapon, burning through the part its megawatt beam is held on.
+And an **F-16**, which is a craft rather than a weapon: a root part with a cockpit and a seat that
+the stores face-snap onto, an M61A1 in its wing root that is aimed by pointing the jet, a rocket for an engine since KSA has no other kind, burning as a turbofan
+because the mod replaces its thrust and fuel flow, and wheels that are the mod's springs. Its whole airframe is flown by the mod inside KSA's integrator, as Rhen's
+Procedural Aeronautics flies its wings, and like the real jet it is unstable in pitch: its fly-by-wire
+commands g with the gear up and a pitch rate with it down, short of a 25° angle of attack.
 
 ## Read this first
 
@@ -1241,7 +1246,7 @@ the decisions not to re-open; the section named in each has the evidence.
 - **One computer per craft**, not per launcher, and **a shot short of propellant is flown, reported and
   holds its warheads** rather than refused at launch, since KSA reports only the running stage.
 
-**Attitude is written from a Harmony prefix, and it is one of thirteen patches.** KSA
+**Attitude is written from a Harmony prefix, and it is one of sixteen patches.** KSA
 double-buffers a vehicle's flight computer: `ApplyVehicleSolvers` writes the worker's result over
 it, `ExecuteNextVehicleSolvers` snapshots it for the next worker, and *then* the GUI pass runs — so
 a command written from any StarMap hook is not in the snapshot and is overwritten before anything

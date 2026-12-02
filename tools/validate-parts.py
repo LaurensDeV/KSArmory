@@ -962,6 +962,7 @@ LAUNCHER_GEOMETRY = {
     "Mk42": (None, "Mk 42 mount"),            # authored gun -- AUTHORED_GUNS below
     "M197": (None, "M197 chin turret"),       # authored gun -- AUTHORED_GUNS below
     "Yal1Beam": (None, "YAL-1 laser"),        # fires the director on its part; nothing of its own
+    "F16Gun": (None, "F-16 M61A1"),           # internal: an empty subpart places the muzzle, no mesh
     "Aim9J": (None, "AIM-9J on the ejector"),   # authored carriage -- AUTHORED_LAUNCHERS
     "Aim120C": (None, "AIM-120C on the ejector"),
     "Agm88": (None, "AGM-88 on the ejector"),
@@ -1553,6 +1554,7 @@ _CSHARP_NAME = {
     ("Launcher", "KSArmory_Prefab_Mk42"): "Mk42",
     ("Launcher", "KSArmory_Prefab_M197"): "M197",
     ("Launcher", "KSArmory_Prefab_Yal1Turret"): "Yal1Beam",
+    ("Launcher", "KSArmory_Prefab_F16"): "F16Gun",
     ("Optic", "KSArmory_Prefab_Optic"): "EoDirector",
     ("Optic", "KSArmory_Prefab_Launcher6"): "PantsirDirector",
     ("Optic", "KSArmory_Prefab_Litening"): "Litening",

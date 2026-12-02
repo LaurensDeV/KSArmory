@@ -576,8 +576,8 @@ def check_atlas(path, only, header=False):
         name = mesh.get("name", "?")
         if name.endswith("_VM"):
             continue                        # same geometry as its parent; nothing new to say
-        if name.startswith("_ColPrim"):
-            # A collider primitive: never rendered, so it has no UVs and every check would fail it.
+        if name.startswith("_Col"):
+            # A collider, primitive or hull: never rendered, so it has no UVs and every check would fail it.
             continue
         if only and name != only:
             continue

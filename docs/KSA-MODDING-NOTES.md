@@ -1139,6 +1139,37 @@ once both pitch and yaw errors are under 0.001° and their drift allows, and abo
 switched off as the old 600 s long-burn hold did. Every `Custom` attitude the ballistic computer
 commands goes through this law; the flown effect on the burn's pointing is unmeasured.
 
+## A craft steers forward-right-down from its control part, which defaults to none
+
+The helm frame is **+X forward, +Y right, +Z down**: `ThrusterController` (`:174-196`) maps +X torque to
+RollRight, +Y to PitchUp and +Z to YawRight, and thrust along -Z to TranslateUp. `Vehicle.Helm2Body`
+(`Vehicle.cs:678`) is the control connector's or the `ControlPart`'s `Asmb2VehicleAsmb`, else identity,
+and `ControlPart` is null until a player picks one: so a rocket, whose part +X is up the stack, steers
+nose-first for free, and an aircraft modelled +X up steers as if up were forward. `SetControlPart`
+(`:2481`) takes any part whose subtree has a `Control`, a subpart included, so the F-16 carries an
+undrawn subpart with a `<Control/>` that `Ksa/Airframes.cs` turns onto the nose and hands to KSA. Read
+from the source, not yet flown.
+
+## The aerodynamics are the colliders, and a moved subpart is not one
+
+Since 5901 `AeroMeshSource.Gather` builds a craft's aero mesh from its Box, Sphere, Capsule, Cylinder
+and ConvexHull colliders alone (`KSA.Aero/AeroMeshSource.cs:30-55`), subparts' at their live pose, and
+thin ones become lifting sheets. It is rebuilt only when `DerivedData.AeroMesh` is marked dirty, which
+`ResetCachedPosMatrixValues` does not do for a subpart (`Part.cs:1416-1422`); a rebuild nulls the
+published mesh and the physics step waits on it (`PartTree.cs:745-757`). So a control surface moved
+every frame is drawn only, and there is no per-panel deflection to set instead. Read from the source.
+So the F-16's lifting surfaces are left out of it and flown by the mod instead, in a postfix on
+`PhysicsStates.ComputeDerivatives` (`Ksa/WingLoadsHook.cs`), which is handed the vehicle's own `PartTree`.
+With every collider out of the mesh KSA falls back to a bounding-box drag (`VehicleProperties.RecomputeAerodynamicProperties`),
+so the F-16 leaves one collider in the mesh, a sphere on its centre of mass where it has no arm to turn the craft by: with no stores aboard it would otherwise pay that drag too.
+
+A craft spawned in flight comes in with its engine off twice over: the part's Active box and the vehicle's
+`ManualControlInputs.EngineOn`. `VehicleCommand.SetEnginesActive` and `SetEngine` are the two switches; a
+throttle alone moves nothing.
+
+Ground clutter collides. The green of KSA's Earth is forest 20 to 30 m tall, so a low pass over the Chaco or the
+Pampas ends in the treetops, and a landing test needs a site where the clutter is clear.
+
 ## Under gimbaled thrust the control frame is the thrust line, not the helm
 
 Since 2026.10.13.5602 `FlightComputer.ComputeControl` picks `Ctrl2Asmb` each control step: `Helm2Asmb`

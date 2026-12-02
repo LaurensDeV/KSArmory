@@ -76,6 +76,10 @@ Two parts protect a craft from missiles:
 
 **AN/ALE-47 flare and chaff dispensers.** Two dispenser parts on the same 30-cell body. The flare dispenser holds fifteen MJU-7 flares, and the chaff dispenser holds thirty RR-170 chaff cartridges. Each attaches to any surface and fires out of its face, so you choose the loadout by which dispensers you fit. Flares decoy heat-seeking missiles. Chaff decoys radar-guided missiles, but a Doppler-radar seeker such as the AMRAAM's is only fooled while the target flies across its line of sight. Fire them by hand from the craft's countermeasures row, or let them fire automatically when a missile comes for the craft. See [Countermeasures](#countermeasures).
 
+And one aircraft to carry them:
+
+**F-16 Fighting Falcon.** A flyable F-16, started as a craft of its own: a cockpit and seat, landing gear on **G** with wheel brakes on **B**, and the stores above snap onto its wings and belly. Its engine burns as an afterburning turbofan, with the real jet's thrust and fuel use. Its wings and tail are flown by the mod, and like the real aircraft it is unstable in pitch and kept flying by its fly-by-wire: with the gear up the stick asks for a g load, nine at full back stick, and the computer will not let the nose pass 25° angle of attack. It carries the real jet's M61A1 20 mm cannon in its wing root, 511 rounds at 6,000 a minute, aimed by pointing the aircraft.
+
 To add a weapon of your own, see [Adding a weapon system](CONTRIBUTING.md#adding-a-weapon-system).
 
 You can also add weapons without changing this mod. A *weapon pack* is an ordinary KSA mod with a `KSArmory/` folder of definition files and no code. KSArmory reads that folder in every installed mod. `KSArmory-example-mod` (installed as `KSArmoryExamplePack`) is a complete example: it contains a Mk 82 bomb rack and a working copy of every weapon in KSArmory. `docs/WEAPON-PACKS.md` is the reference.

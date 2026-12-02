@@ -536,9 +536,28 @@ TOOLS = {
                    "for a save written against older terrain; ksa_save keeps it.",
                    {}, [], lambda a: [_text(json.dumps(send("reseat", **a)))]),
     "ksa_spawn": ("Park a craft (craft, default Rocket) on the ground at lat/lon, named name: one of KSA's stock "
-                  "designs, or one from the player's own design library.",
-                  {"craft": {"type": "string"}, "name": {"type": "string"}, "lat": _num("deg"), "lon": _num("deg")},
+                  "designs, or one from the player's own design library. Given alt_m it flies level that high over "
+                  "the ground or sea instead, at speed_ms on heading_deg (default 90, east), nose along the heading.",
+                  {"craft": {"type": "string"}, "name": {"type": "string"}, "lat": _num("deg"), "lon": _num("deg"),
+                   "alt_m": _num("m above the ground"), "speed_ms": _num("m/s over the ground"),
+                   "heading_deg": _num("deg, 0 north 90 east")},
                   ["lat", "lon"], lambda a: [_text(json.dumps(send("spawn", **a)))]),
+    "ksa_aero_dump": ("Write a craft's aero shapes and the mesh KSA built from them (craft, default the one flown) to "
+                      "<user dir>/exports/aero, as KSA's console dumpaero does: <name>_<time>.shapes.json and .obj.",
+                      {"craft": {"type": "string"}}, [], lambda a: [_text(json.dumps(send("aero_dump", **a)))]),
+    "ksa_crew": ("Seat a free kitten from the roster in the named craft's first empty seat: a craft with a seat "
+                 "is a command pod to KSA, and cannot be flown with nobody in it.",
+                 {"craft": {"type": "string"}}, ["craft"], lambda a: [_text(json.dumps(send("crew", **a)))]),
+    "ksa_fly_aircraft": ("Fly an aircraft by numbers for a test: hold its stick (pitch, roll, yaw, each -1 to 1) until "
+                         "changed or release=true hands it back to the keys; set throttle (0-1) and gear (up/down); ignite=true "
+                         "switches its engines on, as a freshly spawned jet needs, and refill=true fills its tanks, which a parked "
+                         "spawn leaves empty; "
+                         "reads back speed, alpha, sideslip, pitch and bank against the horizon, body rates and the "
+                         "fly-by-wire's commands. Craft defaults to the one flown.",
+                         {"craft": {"type": "string"}, "pitch": _num("pitch"), "roll": _num("roll"), "yaw": _num("yaw"),
+                          "throttle": _num("throttle"), "gear": {"type": "string"}, "release": {"type": "boolean"},
+                          "ignite": {"type": "boolean"}, "refill": {"type": "boolean"}},
+                         [], lambda a: [_text(json.dumps(send("fly_aircraft", **a)))]),
     "ksa_ground": ("The ground's height against sea level at lat/lon (negative is seabed depth), or along a line "
                    "to to_lat/to_lon in steps. Reads the height field; places nothing.",
                    {"lat": _num("deg"), "lon": _num("deg"), "to_lat": _num("deg"), "to_lon": _num("deg"),

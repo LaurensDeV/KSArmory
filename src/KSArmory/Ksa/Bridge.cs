@@ -275,6 +275,9 @@ internal sealed class Bridge : IViewPose
             "icbm_set" => IcbmSet(command),
             "remove" => RemoveCraft(command),
             "reseat" => Reseat(),
+            "crew" => CrewCraft(command),
+            "aero_dump" => AeroDump(command),
+            "fly_aircraft" => FlyAircraft(command),
             "orbit" => PutInOrbit(command),
             "attitude" => Attitude(command),
             _ => Failed($"no command '{command.Name}'"),
@@ -662,7 +665,8 @@ internal sealed class Bridge : IViewPose
         return seen;
     }
 
-    // A stock craft parked on the ground at lat/lon, as a target: craft is the stock save's name.
+    // A stock or library craft parked on the ground at lat/lon, or given alt_m, flying level that high at
+    // speed_ms on heading_deg.
     private static Reply Spawn(BridgeCommand command)
     {
         if (KsaWorld.ControlledVehicle is not { } flown) return Failed("no craft is being flown");
@@ -673,7 +677,17 @@ internal sealed class Bridge : IViewPose
         string name = command.String("name");
         if (name.Length == 0) name = $"Target {stock}";
 
-        return TestTarget.SpawnParked(flown, stock, name, body, command.Number("lat", 0.0), command.Number("lon", 0.0)) is { }
+        double lat = command.Number("lat", 0.0), lon = command.Number("lon", 0.0);
+        double alt = command.Number("alt_m", 0.0);
+        if (alt > 0.0)
+        {
+            return TestTarget.SpawnFlying(flown, stock, name, body, lat, lon, alt, command.Number("speed_ms", 0.0),
+                                          command.Number("heading_deg", 90.0)) is { }
+                ? Done(new() { ["name"] = name })
+                : Failed($"could not fly a {stock}");
+        }
+
+        return TestTarget.SpawnParked(flown, stock, name, body, lat, lon) is { }
             ? Done(new() { ["name"] = name })
             : Failed($"could not park a {stock}");
     }
@@ -837,6 +851,72 @@ internal sealed class Bridge : IViewPose
         => CraftNamed(command.String("craft")) is { } craft && KsaWorld.GoTo(craft)
                ? Done(new() { ["craft"] = KsaWorld.DisplayName(craft) })
                : Failed("no such craft, or the engine would not hand it over");
+
+    // A craft's aero shapes and the mesh KSA built from them, written to <user dir>/exports/aero by KSA's own
+    // dumpaero: queued as the console queues it, so it is written on the engine's next input pass.
+    private static Reply AeroDump(BridgeCommand command)
+    {
+        string name = command.String("craft");
+        Vehicle? craft = name.Length > 0 ? CraftNamed(name) : KsaWorld.ControlledVehicle;
+        if (craft is null) return Failed("no such craft");
+        InputEvents.AeroDumpBuffer.Add(new InputEvents.AeroDumpData { Tree = craft.Parts });
+        return Done(new() { ["craft"] = KsaWorld.DisplayName(craft) });
+    }
+
+    // An aircraft flown by numbers for a test: the stick held where asked (-1 to 1, or release=true to hand it
+    // back to the keys), the throttle and the gear set, its tanks filled with refill, its engines switched on with ignite, and its flight state read back.
+    private static Reply FlyAircraft(BridgeCommand command)
+    {
+        string name = command.String("craft");
+        Vehicle? craft = name.Length > 0 ? CraftNamed(name) : KsaWorld.ControlledVehicle;
+        if (craft is null || !Airframes.IsAircraft(craft)) return Failed("no such aircraft");
+
+        if (command.Flag("release", false)) Airframes.Drive(craft, null);
+        else if (command.Has("pitch") || command.Has("roll") || command.Has("yaw"))
+            Airframes.Drive(craft, (Math.Clamp(command.Number("pitch", 0.0), -1, 1), Math.Clamp(command.Number("roll", 0.0), -1, 1),
+                                    Math.Clamp(command.Number("yaw", 0.0), -1, 1)));
+        if (command.Flag("refill", false))
+        {
+            craft.Parts.ResourceGroupList.CalculateStages(reconfigureTankContents: true);
+            craft.RefillConsumables();
+        }
+        if (command.Flag("ignite", false))
+        {
+            VehicleCommand.SetEnginesActive(craft, true);
+            VehicleCommand.SetEngine(craft, running: true);
+        }
+        if (command.Has("gear")) Airframes.SetGear(craft, command.String("gear") == "up");
+        if (command.Has("throttle") && KsaWorld.TryReadThrottle(craft, out double now))
+            KsaWorld.TryNudgeThrottle(craft, Math.Clamp(command.Number("throttle", now), 0, 1) - now);
+
+        var reply = new Dictionary<string, object?> { ["craft"] = KsaWorld.DisplayName(craft) };
+        if (KsaWorld.TryReadThrottle(craft, out double throttle)) reply["throttle"] = Math.Round(throttle, 2);
+        if (Airframes.StateOf(craft) is { } s)
+        {
+            reply["speed_ms"] = Math.Round(s.Speed, 1);
+            reply["alpha_deg"] = Math.Round(s.AlphaDeg, 1);
+            reply["beta_deg"] = Math.Round(s.BetaDeg, 1);
+            reply["pitch_deg"] = Math.Round(s.PitchDeg, 1);
+            reply["bank_deg"] = Math.Round(s.BankDeg, 1);
+            reply["rates_dps"] = new[] { Math.Round(s.PitchRate, 1), Math.Round(s.RollRate, 1), Math.Round(s.YawRate, 1) };
+            reply["load_g"] = Math.Round(s.LoadG, 2);
+            reply["load_cmd_g"] = Math.Round(s.CommandedLoadG, 2);
+            reply["gear"] = Math.Round(s.Gear, 2);
+            reply["on_ground"] = s.OnGround;
+            if (Airframes.TryJet(craft, out double thrust)) reply["thrust_kn"] = Math.Round(thrust / 1000.0, 1);
+            reply["wire"] = s.WireEngaged ? new[] { Math.Round(s.WirePitch, 2), Math.Round(s.WireRoll, 2), Math.Round(s.WireYaw, 2) } : null;
+        }
+        return Done(reply);
+    }
+
+    // A free kitten seated in a named craft's first empty seat: a craft with a seat needs one aboard to be flown.
+    private static Reply CrewCraft(BridgeCommand command)
+    {
+        if (CraftNamed(command.String("craft")) is not { } craft) return Failed("no such craft");
+        return TestTarget.Crew(craft) is { } kitten
+            ? Done(new() { ["craft"] = KsaWorld.DisplayName(craft), ["kitten"] = kitten })
+            : Failed("no empty seat, or no kitten free to fill it");
+    }
 
     // Every landed craft whose origin is under the ground set down on it where it stands: KSA 5901's
     // terrain stands up to 75 m higher round LC-39A than 5801's, and a save keeps the old height.

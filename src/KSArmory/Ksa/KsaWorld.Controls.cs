@@ -250,6 +250,25 @@ internal static partial class KsaWorld
         }
     }
 
+    /// <summary>A craft's throttle as its own keys have set it, 0 to 1; false where the private field cannot be reached.</summary>
+    public static bool TryReadThrottle(Vehicle craft, out double throttle)
+    {
+        throttle = 0.0;
+        try
+        {
+            _manualInputs ??= typeof(Vehicle).GetField("_manualControlInputs", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (_manualInputs?.GetValue(craft) is not { } inputs) return false;
+            _engineThrottle ??= inputs.GetType().GetField("EngineThrottle", BindingFlags.Public | BindingFlags.Instance);
+            if (_engineThrottle is null) return false;
+            throttle = (float)_engineThrottle.GetValue(inputs)!;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private static FieldInfo? _workerState;
 
     private static FieldInfo? _workerInputs;

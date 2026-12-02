@@ -1412,4 +1412,300 @@
       </Collider>
     </Components>
   </Part>
+  <!-- Craft that carry the weapons rather than being one: the same three flags as Weapons. -->
+  <EditorTagDef Id="Aircraft" RootPartWhitelist="true" FaceSnapTargetWhitelist="true" DiameterFilterlist="true" />
+  <SubPart Id="KSArmory_F16Helm_SubPart" Modify="Patch">
+    <Components Modify="Extend">
+      <!-- What lets KSA take this subpart as the craft's control point. -->
+      <Control />
+    </Components>
+  </SubPart>
+  <!--
+    KSA burns only rockets, so the F100 is one: MMH/NTO from the internal tank. Its thrust and fuel flow
+    are replaced in flight with an F100-PW-229's (Ksa/JetEngineHook.cs), so this nozzle sets only the
+    plume, and what it would give were the hook missing.
+  -->
+  <SubPart Id="KSArmory_F16Engine_SubPart" Modify="Patch">
+    <Rockets Modify="Extend">
+      <Rocket Key="Engine">
+        <Core KeyRef="ThrustChamber" />
+        <Nozzles>
+          <Nozzle KeyRef="Nozzle" />
+        </Nozzles>
+        <MinimumThrottle Value="0.05" />
+      </Rocket>
+    </Rockets>
+    <RocketCores Modify="Extend">
+      <Combustor Key="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom FromParent="true" />
+        </FeedsFroms>
+        <Reaction Ref="MMH_NTO">
+          <MixtureRatio>1.6</MixtureRatio>
+        </Reaction>
+        <MaxPressure Bar="70" />
+        <ThermalEfficiency Value="0.95" />
+      </Combustor>
+    </RocketCores>
+    <RocketNozzles Modify="Extend">
+      <DeLavalNozzle Key="Nozzle">
+        <ExitDiameter M="0.32" />
+        <FxExitDiameter M="0.90" />
+        <AreaRatio Value="8" />
+        <FlowEfficiency Value="1" />
+        <ExpansionEfficiency Value="1" />
+        <ExhaustLocation X="0.0" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1" Y="0" Z="0" />
+        <ReactionPlumes>
+          <ReactionPlume Default="true">
+            <VolumetricExhaust Ref="EngineACompact" />
+          </ReactionPlume>
+        </ReactionPlumes>
+        <SoundEvent Ref="DefaultEngineSoundBehavior" Action="On" />
+      </DeLavalNozzle>
+    </RocketNozzles>
+  </SubPart>
+  <Part Id="KSArmory_Prefab_F16" Modify="Patch" DisplayName="F-16 Fighting Falcon">
+    <EditorTags Modify="Extend">
+      <EditorTag Ref="Aircraft" />
+      <!-- +X is up on this hull, and face snapping would lay it on its side. -->
+      <EditorTag Ref="NoFaceSnapping" />
+    </EditorTags>
+    <Diameters Modify="Extend">
+      <Diameter M="1" />
+    </Diameters>
+    <Connectors Modify="Extend">
+      <Connector Key="_f16ConnectorCentreline" Modify="Patch" />
+    </Connectors>
+    <ConsumerFeedWirings Modify="Extend">
+      <ConsumerFeedWiring SubPart="KSArmory_F16_Engine" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F16Fuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+    </ConsumerFeedWirings>
+    <RocketEngineControllers Modify="Extend">
+      <RocketEngineController Key="F100">
+        <Rockets>
+          <Rocket SubPart="KSArmory_F16_Engine" KeyRef="Engine" />
+        </Rockets>
+      </RocketEngineController>
+    </RocketEngineControllers>
+    <InertMasses Modify="Extend">
+      <!-- An F-16C empty is about 8,570 kg; the propellant is the tank's. Both sit where the centre of mass
+           is 4% of a chord behind the neutral point of F16Rig.Panels: unstable, as the real jet is. -->
+      <SolidCuboidMass>
+        <Mass Kg="8570" />
+        <LocationAsmb X="1.95" Y="-1.934" />
+        <LengthX M="2.0" />
+        <LengthY M="14.5" />
+        <LengthZ M="3.0" />
+      </SolidCuboidMass>
+    </InertMasses>
+    <Components Modify="Extend">
+      <!-- A command source, so a craft that is only this has something to control it. -->
+      <Control />
+      <Battery>
+        <MaximumCapacity J="20000" />
+      </Battery>
+      <!-- A cabin, so a kitten can get out where the air is too thin to breathe: KSA fills an EVA suit
+           from the cabin it sits in. -->
+      <Habitat Key="Cockpit">
+        <HabitableVolume M3="1.5" />
+        <StorageVolume M3="0.042" />
+        <LocationAsmb X="2.15" Y="3.18" />
+      </Habitat>
+      <Tank Key="OxygenBottle">
+        <SphericalTank>
+          <LocationAsmb X="1.55" Y="2.6" />
+          <Material Ref="Aluminum.2014" Phase="Solid" />
+          <OuterRadius M="0.1750" />
+          <WallThickness Mm="8.3" />
+          <RoleAffinity>Air</RoleAffinity>
+        </SphericalTank>
+      </Tank>
+      <Tank Key="WaterTank">
+        <SphericalTank>
+          <LocationAsmb X="1.55" Y="2.2" />
+          <Material Ref="Aluminum.2014" Phase="Solid" />
+          <OuterRadius M="0.1672" />
+          <WallThickness Mm="1" />
+          <RoleAffinity>Water</RoleAffinity>
+        </SphericalTank>
+      </Tank>
+      <!-- Not drawn: 2.66 m3 of MMH/NTO, 3,100 kg full, an F-16C's internal fuel, at the centre of mass.
+           Both roles, or the engine draws nothing: a tank feeds only the roles it names. -->
+      <Tank Key="F16Fuel">
+        <SphericalTank>
+          <LocationAsmb X="2.00" Y="-1.934" Z="0.00" />
+          <Material Ref="Aluminum.2014" Phase="Solid" />
+          <OuterRadius M="0.860" />
+          <WallThickness Mm="4" />
+          <RoleAffinity>Engine Thruster</RoleAffinity>
+        </SphericalTank>
+      </Tank>
+      <!-- Position is the camera, 0.63 m over the seated kitten's origin. Here the kitten's head clears the canopy's
+           inside by 2.6 cm at its nearest, an ear's outer edge 0.31 m off the centreline, measured on the posed model;
+           the canopy falls towards the windscreen. 0.76 m behind the HUD's combiner, so it spans 16.5 degrees. -->
+      <IVASeat Key="KSArmory_F16_SeatPilot">
+        <Position X="2.73" Y="3.40" Z="0" />
+        <ForwardAxis Y="1" />
+        <UpAxis X="1" />
+      </IVASeat>
+      <!-- KSA's aerodynamics are built from the colliders, so the airframe is its own surface in convex
+           pieces (f16_export.py build_hulls), the lifting surfaces as thin plates. The wheels are the mod's
+           springs (Ksa/Airframes.cs), and the pads round the axles stand 0.2 m clear of the ground, so they
+           touch only under warp, where the wheels are not stepped; the mod stows them with the gear. -->
+      <Collider Key="KSArmory_F16Collider">
+        <Colliders>
+          <ConvexHull Key="KSArmory_F16Fuselage1Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16Fuselage1" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16Fuselage2Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16Fuselage2" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16Fuselage3Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16Fuselage3" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16Fuselage4Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16Fuselage4" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16Fuselage5Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16Fuselage5" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16Fuselage6Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16Fuselage6" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16Fuselage7Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16Fuselage7" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16Fuselage8Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16Fuselage8" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16CanopyHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16Canopy" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16WingLHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16WingL" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16WingRHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16WingR" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16LerxLHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16LerxL" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16LerxRHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16LerxR" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16StabLHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16StabL" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16StabRHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16StabR" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F16FinHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F16Fin" />
+          </ConvexHull>
+          <!-- Inside the fuselage on the centre of mass, for KSA's aero mesh alone: the mod flies everything
+               else, and an empty mesh is charged a bounding-box drag. Here it has no arm to yaw the craft by. -->
+          <Sphere Key="KSArmory_F16AeroAnchor">
+            <LocationAsmb X="2.00" Y="-1.934" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Radius M="0.30" />
+          </Sphere>
+          <!-- What it rests on when the wheels are not stepped: 0.4 m up, clear of the oleos' whole travel, so the
+               wheels take the ground and only a warped or railed craft sits on these, and 0.2 m2 each so it
+               does not break itself doing so. -->
+          <Box Key="KSArmory_F16NoseTyreCollider">
+            <LocationAsmb X="0.45" Y="1.83" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="0.10" />
+            <LengthY M="0.50" />
+            <LengthZ M="0.40" />
+          </Box>
+          <Box Key="KSArmory_F16MainTyreLCollider">
+            <LocationAsmb X="0.45" Y="-2.17" Z="0.96" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="0.10" />
+            <LengthY M="0.50" />
+            <LengthZ M="0.40" />
+          </Box>
+          <Box Key="KSArmory_F16MainTyreRCollider">
+            <LocationAsmb X="0.45" Y="-2.17" Z="-0.96" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="0.10" />
+            <LengthY M="0.50" />
+            <LengthZ M="0.40" />
+          </Box>
+        </Colliders>
+      </Collider>
+    </Components>
+    <!-- The boarding ladder's line, up the left side behind the cockpit to the sill, ending within a
+         metre of the canopy hinge, which is the hatch: a kitten walks only on the ground. -->
+    <Grabs Modify="Extend">
+      <Grab Key="ladder1">
+        <Position X="1.00" Y="1.375" Z="0.49" />
+        <Normal X="0" Y="0" Z="1" />
+      </Grab>
+      <Grab Key="ladder2">
+        <Position X="1.30" Y="1.375" Z="0.53" />
+        <Normal X="0" Y="0" Z="1" />
+      </Grab>
+      <Grab Key="ladder3">
+        <Position X="1.60" Y="1.375" Z="0.56" />
+        <Normal X="0" Y="0" Z="1" />
+      </Grab>
+      <Grab Key="ladder4">
+        <Position X="1.90" Y="1.375" Z="0.60" />
+        <Normal X="0" Y="0" Z="1" />
+      </Grab>
+      <Grab Key="ladder5">
+        <Position X="2.20" Y="1.375" Z="0.77" />
+        <Normal X="0" Y="0" Z="1" />
+      </Grab>
+      <Grab Key="ladder6">
+        <Position X="2.57" Y="1.375" Z="0.62" />
+        <Normal X="0.96" Y="0" Z="0.29" />
+      </Grab>
+    </Grabs>
+  </Part>
+  <SubPart Id="KSArmory_F16Canopy_SubPart" Modify="Patch">
+    <Components Modify="Extend">
+      <EVADoor SeatId="KSArmory_F16_SeatPilot" />
+    </Components>
+  </SubPart>
 </Assets>

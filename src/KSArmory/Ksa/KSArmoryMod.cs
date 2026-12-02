@@ -197,6 +197,8 @@ public sealed class KSArmoryMod
         WorldReloadHook.Install();
 
         DoseRateHook.Install();
+        WingLoadsHook.Install();
+        JetEngineHook.Install();
 
         PlanetMapHook.Install(() => _ui?.PlanetMap);
 
@@ -379,6 +381,7 @@ public sealed class KSArmoryMod
         {
             using (_budget.Measure("sim", top: true)) StepSimulation(dtPlayer);
             using (_budget.Measure("aero tables")) AeroTables.Step();
+            using (_budget.Measure("airframes")) Airframes.Step(_lastSimStep);
         }
 
         // Not in the GUI hook, which F2 skips: a borrowed view left unrestated freezes. Outside the
@@ -417,6 +420,7 @@ public sealed class KSArmoryMod
         DamagedEngines.Clear();
         BusEngineHold.Clear();
         StageModel.Clear();
+        Airframes.Clear();
 
         // Keyed on craft DeserializeSave has destroyed; CollectTeams rebuilds it, but not while paused.
         KsaWorld.TeamRoster.Clear();
@@ -1359,6 +1363,8 @@ public sealed class KSArmoryMod
         CloudPassHook.Remove();
         WorldReloadHook.Remove();
         DoseRateHook.Remove();
+        WingLoadsHook.Remove();
+        JetEngineHook.Remove();
         Radioactivity.Clear();
         GroundTrackHook.Remove();
         PlanetMapHook.Remove();
