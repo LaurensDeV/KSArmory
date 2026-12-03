@@ -479,6 +479,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `tests/Feedback.Tests/` | its text rules and the log gate, needing neither the game nor the model |
 | `tools/apidump/` | reflection dumper for the game assemblies |
 | `tools/apisurface/` | reads the KSA API this mod binds to out of its own metadata |
+| `docs/RHEN-MODELLING-WORKFLOW.md` | another KSA modder's agent workflow for modelling, UVs and baking, kept as a reference; its head says what not to follow here, and `ksa-blender` holds what was taken from it |
 | `docs/KSA-CAMERAS.md` | what the engine does with cameras and viewports, from the decompiled source |
 | `docs/KSA-FRAME-ORDER.md` | **the engine's own frame order and what instant each sample belongs to**, from that same source — the evidence under `FRAMES-AND-EPOCHS.md`'s rules |
 | `docs/KSA-TERRAIN.md` | **where the engine thinks the ground is** — the height field's resolution, what `accurate` buys, and the one place three surfaces disagree |

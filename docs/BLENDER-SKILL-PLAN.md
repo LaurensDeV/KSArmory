@@ -79,7 +79,7 @@ Other sessions show the same pattern:
   - `material_index` set through bmesh can silently come back all zero.
   - A coordinate-rule mask needs a bound on every side.
   - KSA glass (`<PartModelGlass>`, about 75% opacity).
-  - Inside-out bodies: `checkmesh.py` does not catch them (AMRAAM, KSACars wheels).
+  - Inside-out bodies: `checkmesh.py` now fails a nearly closed shell wound inward (AMRAAM, KSACars wheels).
 - **Frames**
   - The mesh frame against the part frame: briefs say "nose +X", while §4 says the nose is +Y.
 - **Two recurring jobs with no recipe**
@@ -188,8 +188,7 @@ touches.
 | `export_part.py` | purge with fake users kept, name the mesh after its object, `_VM` twins, the contract settings read from the exporter's own RNA, then `checkmesh.py` |
 | `audit.py` | inside-out pieces by signed volume, non-manifold edges, material-index counts, sliver edges after a boolean |
 
-Two further changes:
-- **Add the inside-out check to `checkmesh.py` as well,** so it gates authored exports.
+A further change:
 - **Add `glbinfo.py`**: nodes, transforms, materials and bounds, and `--diff` against the shipped
   file.
 

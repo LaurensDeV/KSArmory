@@ -96,6 +96,13 @@ minute ago.
   `.blend` without opening it, which is how to check a file without disturbing their session.
 - **Prefer `bpy.ops` for standard actions** inside the code you do run: it handles defaults and
   context. Reach into `bpy.data` for precise control or to avoid side effects.
+- **Check `bpy.context.mode == 'OBJECT'` before any call that changes something.** If the owner is
+  in Edit Mode on a mesh, Blender writes its own edit copy back over the script's change when they
+  leave it, and the change silently reverts. Run nothing in that window until they are out.
+- **End a changing call with `bpy.ops.ed.undo_push(message="...")`.** What `bpy.data.*.new` makes
+  takes no undo step, so the owner's next Ctrl+Z throws it away while keeping what operators did.
+- **Know which Blender the MCP holds.** With several open, it talks to whichever has its port. Ask
+  `bpy.data.filepath`, `os.getpid()` and `bpy.app.background` before the first change.
 
 `tools/model/preview-glb.py` renders an *exported* `.glb` from four angles without touching the
 live session — the check on what actually left Blender, which is not always what you think you
@@ -112,6 +119,14 @@ every cut edge, which triangulate into slivers of zero UV area. Reset the slots 
 triangulate the n-gons with `ngon_method="BEAUTY"` before unwrapping. **Not `beautify_fill`** on the
 result: it flips edges as if the faces were flat, and across a sharp cut rim it builds faces that
 bridge the wall — on the YAL-1 shell, four square notches in the slot edge that every checker passed.
+
+**And check what a boolean returns.** The EXACT solver can hand back a solid inside out or nearly
+empty without a word, and an operand wound inward hollows a union: the F-16's intake did, and showed
+the nose gear through its own skin in game while every Blender render looked right. Recalculate each
+operand's normals and check its signed volume is positive before it goes in; after each operation
+check the result is closed, its volume positive and within what the operation can give. Fall back to
+the MANIFOLD solver, and cut one cutter at a time: overlapping cutters joined into one leave a mesh
+the next boolean cannot read.
 
 **Check clearance against edges, never vertices.** A cylinder has vertices only at its ends, so a
 mast passing through a radar's sweep has none in the sweep's height band and a vertex test calls it
@@ -275,7 +290,22 @@ sharing texels and one will bake over the other.
 The AMRAAM's rail and round pack to 95% coverage of a 1024² this way, which is the argument
 against a set per body.
 
+**Then measure every island's stretch.** The angle-based unwrap has returned one strip of a cylinder
+sheared to twice its length while its mirror came out true. Per island, take the ratio of greatest to
+least scale from 3D to UV; over about 1.25, unwrap that island again, conformal. Cut long strips
+before packing — the longest island sets the scale of the whole sheet, and a missile body is one.
+
+**Density is a choice to make, not to inherit.** Stock KSA runs about 350 px per metre on a 2048 sheet
+at most (Rhen's measure over the stock atlases). Ours span 140 (the CIWS) to 1,267 (the IRST), and the
+F-16 is a 4096 sheet at 539. State the density beside a new sheet and agree anything past 2048 with the
+owner. A face nobody sees, the inside of a bay, can take less.
+
 ### Baking, and the four traps in it
+
+This is a self-bake: each body's own procedural material onto its own surface. Baking a detailed
+source onto a simpler game mesh (cages, ray reach, a coverage pass) is not done here yet;
+`docs/RHEN-MODELLING-WORKFLOW.md` §4, §5 and §12 is the method, and before using it, find out whether
+KSA's tangents match the frame Blender bakes a normal map in.
 
 Build the material out of **object-space coordinates** rather than painting in UV space. A
 `ColorRamp` on constant interpolation, driven by the object's own X, gives every band on a missile
@@ -286,7 +316,10 @@ relative to the geometry, so a recentre means a rebake.
 Then, in order:
 
 1. **`DIFFUSE` with `pass_filter={'COLOR'}`** — no lighting baked in.
-2. **`ROUGHNESS`** and **`AO`** into scratch images. AO at ~64 samples; the rest need one.
+2. **`ROUGHNESS`** and **`AO`** into scratch images. AO at ~64 samples; the rest need one. **Set
+   `world.light_settings.distance` to about 0.25 m first.** Left at Blender's 10 m, AO reads the
+   inside of every casing as enclosed: the F-16's intake, wells and cockpit came out under a quarter
+   brightness, and in game a part is that dark wherever the sun does not reach.
 3. **Metalness has no bake pass.** Route whatever feeds Principled's Metallic into an `Emission`
    shader, point the material output at it, bake `EMIT`, then put the BSDF back.
 4. **Compose ORM yourself**: R = AO, G = roughness, B = metalness. Fill the background with
@@ -324,6 +357,21 @@ The traps, all of which fail quietly:
   (zeroing any display offset for the export), and make only the `_VM` twins as copies.
 - **A scaled copy shares the atlas.** Scaling a body's mesh keeps its UVs, so a part at another
   size needs a new `.glb` and no new bake or textures.
+- **A line under about 2.5 texels does not survive.** Bake at twice the size and scale down
+  (`image.scale`), and size painted lines and seams from the texel, not from the real thing: the
+  YAL-1's seam baked at final size came out stair-stepped.
+- **Maps are 8-bit, and only the diffuse is sRGB.** Make images with `float_buffer=False` (a float
+  image saved as PNG is 32-bit per channel), set the colour space before writing pixels — changing it
+  on an image with no file wipes them — and set Non-Color on normal and ORM by the shader socket they
+  feed, not by file name.
+- **A bake belongs to one unwrap.** Any geometry change re-unwraps, and maps baked on the old one
+  then land on the wrong islands with nothing to say so. Rebake every map after a re-unwrap, and
+  never export or compose from an output folder another run is still writing.
+- **Traps paid for elsewhere:** a new UV map starts with every face laid over the whole square, so
+  zero it before unwrapping what is not unwrapped; `mesh.materials.clear()` puts every face in slot
+  0, so swap slot by slot; just-appended objects take `matrix_basis`, since `matrix_world` is identity
+  until the scene is evaluated; a hidden object cannot be selected to bake; and a GPU bake while the
+  game launches crashes the bake.
 
 ### The background of the atlas is not empty, it is a colour you are choosing
 
@@ -369,9 +417,10 @@ entirely false "491 of 916 triangles sample black" here before the orientation w
 
 ## 6. The defects that are invisible outside the game
 
-Both read as flickering white speckle crawling over the part, and **Blender's preview reproduces
-neither**, because the preview material has no normal map wired in. Diagnose with the checker, not
-by eye: the symptom is identical whichever cause it is.
+**Blender's preview reproduces none of the three.** Zero UV area and coplanar faces both read as
+flickering white speckle crawling over the part, because the preview material has no normal map
+wired in; an inside-out shell reads as a hole, because Blender draws both sides of a face and KSA
+culls the back. Diagnose with the checker, not by eye.
 
 ```bash
 ./tools/model/checkmesh.py <atlas.glb>                    # exits non-zero
@@ -387,6 +436,13 @@ zero-length, `normalize()` gives NaN, and NaN survives being multiplied by zero 
 cannot rescue it. Watch for collapsed faces from a UV sphere's poles, from booleans and from
 decimation. A face with no area in 3D has none in UV either, so the fix is to delete it: no
 amount of re-unwrapping gives a degenerate triangle a derivative.
+
+**Inside-out shells.** A shell wound inward draws as nothing from outside, and the whole of its bake
+is wrong with it: AO baked inside out read 30/255 on the AIM-120C, which shipped inside out once, and
+the F-16's intake made its nose see-through. `checkmesh.py` welds each mesh into shells and fails any
+nearly closed one whose signed volume is negative. A shell more than a tenth open is not judged, since
+a sheet has no inside, so for an open body render the export with back-face culling on, as the F-16's
+`render_glb_culled.py` does.
 
 **Coplanar faces.** Two surfaces on one plane make the depth buffer pick a winner per pixel per
 frame. In authored work this is a modelling habit rather than a script bug: sink one surface into
@@ -500,7 +556,8 @@ If you do have to touch it:
 3. **Unwrap the whole part into one atlas** and bake Diffuse / Normal / ORM (§5).
 4. **Export** with +Y Up off, all transforms applied, orphans purged, moving bodies recentred on
    their pivots and rounds centred on their own.
-5. **`checkmesh.py --near-max 0`** — node/mesh names, zero-UV-area triangles, coplanar overlaps.
+5. **`checkmesh.py --near-max 0`** — node/mesh names, zero-UV-area triangles, inside-out shells,
+   coplanar overlaps.
 6. **`preview-glb.py`** — look at what actually left Blender. It renders the file *naively*, node
    transforms and all, so a multi-body atlas shows each body in its own frame: a rail along +Y and
    its round along +X will cross each other, and that is correct rather than a fault.
