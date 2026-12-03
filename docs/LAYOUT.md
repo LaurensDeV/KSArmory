@@ -431,7 +431,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `Ksa/Markers.cs` | on-screen brackets over every weapons system, labelled on hover or when pinned |
 | `Ksa/PartHealthBars.cs` | a health bar over each part near the camera, and over any damaged one — on `Config.DrawPartHealth`, the switch under the damage slider in Settings |
 | `Ksa/LockCueOverlay.cs` | brackets on **what the selected weapon is engaging**, closing as the lock matures |
-| `Ksa/MouseAimOverlay.cs` | mouse aim's marks in place of the pointer — **an open ring on the cursor that goes once the gun is laid inside it, a cross where the gun points -- over ground, where a shell fired now lands, flown as the bomb sight flies a store --, dim while settling and a red X where it cannot follow, and a diamond on the lead** with a range arc, green when the cross is on it; the ring painted by the ring pass |
+| `Ksa/MouseAimOverlay.cs` | mouse aim's marks in place of the pointer — **a crosshair on the cursor, a circle where the gun is aimed** -- over ground the cursor's place turned by what the barrel still lacks of the lay that lands a shell there, so on the crosshair once laid, with a faint mark where the barrel itself points above it -- dim while settling and red where it cannot follow, **and a diamond on the lead** with a range arc, green when the circle is on it; the circle painted by the ring pass |
 | `Ksa/RoundFollowable.cs` | a round, presented to the engine as something a camera can follow |
 | `Ksa/ChaseHud.cs` | brackets around what a chased round is flying at |
 | `Ksa/ChaseCamera.cs` | rides the main view behind a round, and gives it back |

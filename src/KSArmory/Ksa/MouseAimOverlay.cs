@@ -4,30 +4,33 @@ using Brutal.Numerics;
 namespace KSArmory;
 
 /// <summary>
-/// Mouse aim's marks on the main view, in place of the pointer: an open ring on the cursor, a cross
-/// where the gun points, and with a target a diamond on the lead. The cross on the diamond is the shot.
-/// <para>The cursor's ring goes once the gun is laid inside it, so one mark means on and two mean still
-/// slewing. The cross is dim while the drives settle and a red X where the gun cannot follow.</para>
+/// Mouse aim's marks on the main view, in place of the pointer: a crosshair on the cursor, a circle where the
+/// gun is aimed, dim while the drives settle and red where it cannot follow, over ground a faint mark where the
+/// barrel itself points, and with a target a diamond on the lead. The circle on the diamond is the shot.
 /// </summary>
 internal static class MouseAimOverlay
 {
-    private static readonly ImColor8 Cursor = new(235, 235, 235, 210);
+    private static readonly ImColor8 Cursor = new(235, 235, 235, 230);
     private static readonly ImColor8 Gun = new(255, 200, 60, 240);
     private static readonly ImColor8 GunSettling = new(255, 200, 60, 110);
     private static readonly ImColor8 Blocked = new(255, 70, 60, 240);
     private static readonly ImColor8 Lead = new(255, 120, 80, 235);
     private static readonly ImColor8 OnLead = new(90, 255, 120, 245);
     private static readonly ImColor8 Outline = new(0, 0, 0, 150);
+    private static readonly ImColor8 Barrel = new(255, 200, 60, 120);
 
-    // The cursor ring's ink for the ring pass, with the brightness it keeps over the darkest sky.
-    private static readonly float4 CursorInk = new(0.92f, 0.92f, 0.92f, 0.25f);
+    // The ring pass's ink, with the brightness each keeps over the darkest sky.
+    private static readonly float4 GunInk = new(1.0f, 0.78f, 0.24f, 0.25f);
+    private static readonly float4 GunSettlingInk = new(0.5f, 0.39f, 0.12f, 0.12f);
+    private static readonly float4 BlockedInk = new(1.0f, 0.27f, 0.24f, 0.25f);
 
-    private const float CursorRadius = 18f;
-    private const int CursorGaps = 4;
-    private const float CursorHalfWidth = 1.25f;
+    private const float GunRadius = 14f;
+    private const float GunHalfWidth = 1.25f;
+    private const int Segments = 64;
+    private const float BarrelMark = 4f;
 
     private const float CrossGap = 4f;
-    private const float CrossArm = 7f;
+    private const float CrossArm = 9f;
     private const float DiamondHalf = 7f;
     private const float RangeArcRadius = 13f;
     private const float FireCueMinPx = 10f;
@@ -49,40 +52,20 @@ internal static class MouseAimOverlay
 
         ImDrawListPtr draw = ImGui.GetWindowDrawList();
 
-        // The ring stands in for the pointer over the world; over the panel the pointer is needed.
-        if (overWorld) ImGui.SetMouseCursor(ImGuiMouseCursor.None);
+        if (hasSight) DrawGun(draw, system, platform, sight, viewport);
 
-        float2 mouse = ImGui.GetMousePos();
-        float2? gunAt = hasSight ? DrawGun(draw, system, platform, sight, viewport) : null;
-
-        // Laid off the cursor over ground, which the shell's drop asks for, the cursor keeps its ring.
-        bool gunOn = gunAt is { } gun && !sight.Settling && !sight.CannotReach
-                     && Vec2Len(gun - mouse) <= CursorRadius;
-        if (overWorld && !gunOn) DrawCursor(draw, mouse);
+        // The crosshair stands in for the pointer over the world; over the panel the pointer is needed.
+        if (overWorld)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.None);
+            Cross(draw, ImGui.GetMousePos(), Cursor);
+        }
 
         ImGui.End();
     }
 
-    private static void DrawCursor(ImDrawListPtr draw, float2 at)
-    {
-        float2 origin = KSA.Program.MainViewport is { } view ? new float2(view.Position.X, view.Position.Y) : default;
-        ScreenRings.Add(at - origin, CursorRadius, CursorHalfWidth, CursorInk, gaps: CursorGaps);
-        if (ScreenRings.Painting) return;
-
-        // As the shader breaks it: a gap of a quarter of each arc's span, centred on the screen's axes.
-        const float span = MathF.Tau / CursorGaps;
-        const float gapHalf = span * 0.12f;
-        for (int i = 0; i < CursorGaps; i++)
-        {
-            float a0 = (i * span) + gapHalf, a1 = ((i + 1) * span) - gapHalf;
-            Arc(draw, at, CursorRadius, a0, a1, Outline, 3.5f);
-            Arc(draw, at, CursorRadius, a0, a1, Cursor, 2f);
-        }
-    }
-
-    // Where the gun's cross landed on the screen, or null where it is not in view.
-    private static float2? DrawGun(ImDrawListPtr draw, WeaponSystem system, KSA.Vehicle platform,
-                                   MouseAimSight sight, ImGuiViewportPtr viewport)
+    private static void DrawGun(ImDrawListPtr draw, WeaponSystem system, KSA.Vehicle platform,
+                                MouseAimSight sight, ImGuiViewportPtr viewport)
     {
         int main = KsaWorld.MainViewportIndex;
 
@@ -91,14 +74,14 @@ internal static class MouseAimOverlay
         double3 gunEgo, leadEgo = default, targetEgo = default;
         if (sight.Target is { } target)
         {
-            if (!target.Contact.TryDrawEgo(out targetEgo)) return null;
+            if (!target.Contact.TryDrawEgo(out targetEgo)) return;
             leadEgo = targetEgo + (sight.LeadEcl - target.PositionEcl);
             gunEgo = leadEgo + (sight.BoreEcl - sight.LeadEcl);
         }
         else if (!KsaWorld.BeginDraw(platform, system.PlatformEcl)
                  || !KsaWorld.TryAnchoredEgo(sight.BoreEcl, out gunEgo))
         {
-            return null;
+            return;
         }
 
         bool gunShown = KsaWorld.TryProjectEgoOrClamp(main, gunEgo, out float2 gunAt, out bool gunInView)
@@ -115,17 +98,17 @@ internal static class MouseAimOverlay
 
             bool cue = gunShown && !sight.Settling && !sight.CannotReach
                        && Vec2Len(gunAt - leadAt) <= tolerance;
-            ImColor8 colour = cue ? OnLead : Lead;
+            ImColor8 leadColour = cue ? OnLead : Lead;
 
             // Target to lead: the line is the lead being taken.
             if (KsaWorld.TryProjectEgoOrClamp(main, targetEgo, out float2 targetAt, out bool targetInView)
                 && targetInView)
             {
                 draw.AddLine(targetAt, leadAt, Outline, 2.5f);
-                draw.AddLine(targetAt, leadAt, colour, 1f);
+                draw.AddLine(targetAt, leadAt, leadColour, 1f);
             }
 
-            Diamond(draw, leadAt, colour, filled: cue);
+            Diamond(draw, leadAt, leadColour, filled: cue);
 
             // Full at the shell's longest reach, unwinding as the target closes.
             float share = (float)Math.Clamp(sight.RangeFraction, 0.0, 1.0);
@@ -133,24 +116,39 @@ internal static class MouseAimOverlay
             {
                 const float top = -MathF.PI / 2f;
                 Arc(draw, leadAt, RangeArcRadius, top, top + (share * MathF.Tau), Outline, 4f);
-                Arc(draw, leadAt, RangeArcRadius, top, top + (share * MathF.Tau), colour, 2f);
+                Arc(draw, leadAt, RangeArcRadius, top, top + (share * MathF.Tau), leadColour, 2f);
             }
         }
 
-        if (!gunShown) return null;
+        if (!gunShown) return;
 
-        if (sight.CannotReach) Cross(draw, gunAt, Blocked, diagonal: true);
-        else Cross(draw, gunAt, sight.Settling ? GunSettling : Gun, diagonal: false);
-        return gunAt;
+        // The aim-off: where the barrel itself points, above the landing by the drop.
+        if (sight.Target is null && !sight.BarrelEcl.Equals(default(double3))
+            && KsaWorld.TryAnchoredEgo(sight.BarrelEcl, out double3 barrelEgo)
+            && KsaWorld.TryProjectEgoOrClamp(main, barrelEgo, out float2 barrelAt, out bool barrelInView) && barrelInView
+            && Vec2Len(barrelAt - gunAt) > GunRadius + BarrelMark)
+        {
+            float2 towards = (barrelAt - gunAt) / Vec2Len(barrelAt - gunAt);
+            draw.AddLine(gunAt + (towards * GunRadius), barrelAt - (towards * BarrelMark), Barrel, 1f);
+            draw.AddCircle(barrelAt, BarrelMark, Barrel, 16, 1.5f);
+        }
+
+        (ImColor8 colour, float4 ink) = sight.CannotReach ? (Blocked, BlockedInk)
+                                      : sight.Settling ? (GunSettling, GunSettlingInk)
+                                      : (Gun, GunInk);
+
+        float2 origin = KSA.Program.MainViewport is { } view ? new float2(view.Position.X, view.Position.Y) : default;
+        ScreenRings.Add(gunAt - origin, GunRadius, GunHalfWidth, ink);
+        if (ScreenRings.Painting) return;
+
+        draw.AddCircle(gunAt, GunRadius, Outline, Segments, 4f);
+        draw.AddCircle(gunAt, GunRadius, colour, Segments, 2f);
     }
 
     // Four arms round an open middle, so the mark never covers what it is on.
-    private static void Cross(ImDrawListPtr draw, float2 at, ImColor8 colour, bool diagonal)
+    private static void Cross(ImDrawListPtr draw, float2 at, ImColor8 colour)
     {
-        float s = diagonal ? MathF.Sqrt(0.5f) : 1f;
-        Span<float2> dirs = diagonal
-            ? [new(s, s), new(-s, s), new(s, -s), new(-s, -s)]
-            : [new(1f, 0f), new(-1f, 0f), new(0f, 1f), new(0f, -1f)];
+        Span<float2> dirs = [new(1f, 0f), new(-1f, 0f), new(0f, 1f), new(0f, -1f)];
 
         foreach (float2 d in dirs)
         {
@@ -158,8 +156,7 @@ internal static class MouseAimOverlay
             draw.AddLine(a, b, Outline, 4f);
             draw.AddLine(a, b, colour, 2f);
         }
-
-        if (!diagonal) draw.AddCircleFilled(at, 1.5f, colour);
+        draw.AddCircleFilled(at, 1.5f, colour);
     }
 
     private static void Diamond(ImDrawListPtr draw, float2 at, ImColor8 colour, bool filled)

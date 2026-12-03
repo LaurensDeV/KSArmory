@@ -11,8 +11,12 @@ internal readonly record struct SystemEvent(double AtSeconds, string Message);
 /// <param name="Settling">The drives have not yet held the gun on the cursor long enough to fire.</param>
 /// <param name="CannotReach">The travel or the shell's reach stops the gun short of the cursor.</param>
 /// <param name="RangeFraction">The target's range over the shell's longest, for the range arc.</param>
+/// <param name="BarrelEcl">
+/// Over ground, where the barrel itself points at the landing's distance -- above it by the drop; zero otherwise.
+/// </param>
 internal readonly record struct MouseAimSight(Track? Target, double3 LeadEcl, double3 BoreEcl, double FlightSeconds,
-                                              bool Settling, bool CannotReach, double RangeFraction);
+                                              bool Settling, bool CannotReach, double RangeFraction,
+                                              double3 BarrelEcl = default);
 
 /// <summary>
 /// One weapons system: its launcher, its sensor and its fire control. Pinned to the craft carrying
@@ -1130,34 +1134,6 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     private const double CursorKeepFactor = 1.5;
     private const double CursorSwitchFactor = 0.6;
 
-    // The bomb sight's flight, of a copy of the shell the ground stops: the 20 mm rounds fly through it.
-    private bool TryShellImpact(Vehicle platform, double3 muzzle, double3 axis, out double3 impact)
-    {
-        if (_impactShell is null || _impactShell.Name != Shell.Name)
-        {
-            _impactShell = Shell.Copy();
-            _impactShell.HitsTerrain = true;
-        }
-
-        double3 groundVelocity = KsaWorld.GroundVelocityAt(platform, PlatformEcl);
-        double3 platformVelocity = KsaWorld.VelocityEcl(platform);
-        _impactGround.Reset();
-
-        return BombSight.TryPredict(muzzle, platformVelocity + (axis * Shell.LaunchSpeed) - groundVelocity,
-                                    groundVelocity, KsaWorld.GroundAccelerationAt(platform, PlatformEcl),
-                                    KsaWorld.BodyVelocityAt(platform),
-                                    at => KsaWorld.GroundVelocityAt(platform, at),
-                                    _impactShell,
-                                    _leadGravityAt ??= LeadGravityAt, _leadDensityAt ??= LeadDensityAt,
-                                    _impactGround, ImpactStepSeconds, _impactPath, out impact,
-                                    inheritedOverGround: platformVelocity - groundVelocity);
-    }
-
-    private MunitionProfile? _impactShell;
-    private readonly CoarseGroundTest _impactGround = new(GroundTest.Shared);
-    private readonly List<double3> _impactPath = [];
-    private const double ImpactStepSeconds = 0.05;
-
     // Said once per change: the gun's ring is the only sign mouse aim is working.
     private bool SightRefused(string why)
     {
@@ -1177,8 +1153,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     /// <summary>
     /// Under mouse aim with a gun on the trigger: where the barrels point now, carried out to the range
     /// of the lead on its target — a designated craft, the contact nearest the cursor or the lock — so the
-    /// two coincide when the gun is laid on the lead. With none, over ground, where a shell fired now
-    /// lands; over sky, half the shell's reach along the barrel.
+    /// two coincide when the gun is laid on the lead. With none, over ground, the cursor's place turned by what
+    /// the barrel lacks of the lay that lands a shell there; over sky, half the shell's reach along the barrel.
     /// </summary>
     public bool TryMouseAimSight(out MouseAimSight sight)
     {
@@ -1207,11 +1183,16 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             return true;
         }
 
-        // Over ground, where a shell fired now comes down: the barrel is laid above it by the drop.
+        // Over ground the lay is flown to land the shell on the cursor, so the gun's mark is that place turned by
+        // what the barrel still lacks of the lay: on it once laid, and never a second flight to disagree with.
         bool overGround = KsaWorld.TryCursorGroundEcl(out double3 ground);
-        if (overGround && TryShellImpact(platform, muzzle, axis, out double3 impact))
+        if (overGround && Vec.Len2(_groundLayDirection) > 0.0)
         {
-            sight = new MouseAimSight(null, Vec.Zero, impact, 0.0, settling, cannotReach, 0.0);
+            // Short of the cursor, where the lay at the longest reach comes down.
+            double3 landing = _gunLayShortMetres > 1.0 ? _gunLayReachedFromMuzzle : ground - muzzle;
+            double3 turned = muzzle + (Vec.RotationFromTo(Vec.Unit(_groundLayDirection), axis) * landing);
+            sight = new MouseAimSight(null, Vec.Zero, turned, 0.0, settling, cannotReach, 0.0,
+                                      muzzle + (axis * Vec.Len(landing)));
             return true;
         }
 
@@ -1285,6 +1266,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         _gunLayRangeMetres = Vec.Len(targetEcl - muzzle);
         _gunLayReachMetres = Vec.Len(reached - muzzle);
         _gunLayShortMetres = Math.Max(0.0, _gunLayRangeMetres - _gunLayReachMetres);
+        _gunLayReachedFromMuzzle = reached - muzzle;
         _groundLayDirection = lay - muzzle;
         return LauncherPart.TryDirectionToPartFrame(platform, Launcher, _groundLayDirection, out partFrame);
     }
@@ -1296,6 +1278,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     private double3 _gunLayFromMount;
     private double _gunLayRangeMetres;
     private double _gunLayShortMetres;
+    private double3 _gunLayReachedFromMuzzle;
 
     private const double ReachReuseSeconds = 0.5;
     private const double ReachReuseFraction = 0.002;
