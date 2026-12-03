@@ -9,10 +9,13 @@ Every triangle is reduced to its plane (unit normal, offset), sign-canonicalised
 back-to-back faces hash together, and quantised. Any plane holding triangles from more than one
 direction, with overlapping extents, is a candidate.
 
+It also fails a shell wound inside out, which Blender draws and KSA culls.
+
     ./tools/model/checkmesh.py src/KSArmory/Meshes/KSArmory_MeshAtlas.glb
     ./tools/model/checkmesh.py <atlas.glb> --mesh KSArmory_Subpart_Chassis
     ./tools/model/checkmesh.py <a.glb> --compare <b.glb>    # same model, or genuinely changed?
     ./tools/model/checkmesh.py <gun.glb> --units-per-metre 100   # a character attachment
+    ./tools/model/checkmesh.py --self-test                    # the winding check fails what it should
 
 Exits non-zero if it reports any problem.
 """
@@ -34,6 +37,15 @@ MIN_AREA = 2.5e-3
 # the 8 mm modelling skin; the lower keeps the two triangles of one quad from reporting themselves.
 NEAR_MIN = 3.0e-4
 NEAR_MAX = 4.0e-3
+
+# Vertices this close are one point when shells are found: the export splits them at UV seams.
+WELD = 1.0e-5
+
+# A shell is judged for winding only while at most this share of its edges is open, and fails when
+# its signed volume is below minus this share of its bounding box. The inside-out AIM-120C body read
+# -0.70 with 2% of its edges open; no correctly wound shell in the shipped parts reads below zero.
+SHELL_OPEN_SHARE = 0.10
+SHELL_INWARD = 0.05
 
 COMPONENT = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
 COUNT = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
@@ -394,6 +406,73 @@ def analyse(gltf, binary, mesh):
     return conflicts
 
 
+def inside_out_shells(gltf, binary, mesh):
+    """Shells of one mesh wound inward; see inward_shells."""
+    return inward_shells(triangles(gltf, binary, mesh))
+
+
+def inward_shells(tris_in):
+    """Shells wound inward, as (triangles, size, volume over bounding box, lo, hi), largest first.
+
+    KSA culls back faces and Blender draws both, so an inside-out shell looks right in every Blender
+    render and is drawn as nothing in game. Vertices are welded by position, since the export splits
+    them at every UV seam; each connected shell is judged by its signed volume about its own centre.
+    """
+    weld = {}
+    tris = []
+    for a, b, c in tris_in:
+        ids = []
+        for p in (a, b, c):
+            key = (round(p[0] / WELD), round(p[1] / WELD), round(p[2] / WELD))
+            ids.append(weld.setdefault(key, (len(weld), p))[0])
+        tris.append((ids, (a, b, c)))
+
+    parent = list(range(len(weld)))
+
+    def root(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for ids, _ in tris:
+        r0 = root(ids[0])
+        for i in ids[1:]:
+            parent[root(i)] = r0
+
+    groups = defaultdict(list)
+    for ids, pts in tris:
+        groups[root(ids[0])].append((ids, pts))
+
+    bad = []
+    for shell in groups.values():
+        edges = defaultdict(int)
+        for ids, _ in shell:
+            for i in range(3):
+                edges[(ids[i], ids[(i + 1) % 3])] += 1
+        open_edges = sum(1 for (u, v), n in edges.items() if edges.get((v, u), 0) != n)
+        if open_edges > SHELL_OPEN_SHARE * len(edges):
+            continue                        # a sheet or a cut-open body has no inside to face
+
+        points = [p for _, pts in shell for p in pts]
+        centre = [sum(p[i] for p in points) / len(points) for i in range(3)]
+        lo = [min(p[i] for p in points) for i in range(3)]
+        hi = [max(p[i] for p in points) for i in range(3)]
+        box = (hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2])
+        if box <= 0.0:
+            continue
+        volume = 0.0
+        for _, (a, b, c) in shell:
+            a, b, c = ([p[i] - centre[i] for i in range(3)] for p in (a, b, c))
+            volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
+                       + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
+        if volume < -SHELL_INWARD * box:
+            bad.append((len(shell), [hi[i] - lo[i] for i in range(3)], volume / box, lo, hi))
+
+    bad.sort(key=lambda t: -t[0])
+    return bad
+
+
 def fingerprint(gltf, binary, mesh):
     """One mesh's surface, independent of triangle order and starting vertex; winding is kept."""
     out = []
@@ -489,7 +568,10 @@ def node_transforms(ga, gb, path_a, path_b):
 
 
 def main():
-    global PLANE_QUANT, MIN_AREA, NEAR_MIN, NEAR_MAX
+    global PLANE_QUANT, MIN_AREA, NEAR_MIN, NEAR_MAX, WELD
+
+    if "--self-test" in sys.argv[1:]:
+        return self_test()
 
     # By position, not by matching the value: `--near-max 0` would otherwise leave "0" as a path.
     VALUED = ("--units-per-metre", "--near-max", "--mesh", "--compare")
@@ -515,6 +597,7 @@ def main():
         MIN_AREA *= upm * upm
         NEAR_MIN *= upm
         NEAR_MAX *= upm
+        WELD *= upm
     # NEAR_MAX is calibrated to box()'s 8 mm modelling skin. An authored mesh has none, so the band
     # reports every deliberate panel step; `--near-max 0` turns that advisory off and leaves the
     # zero-UV-area and exact coplanar checks on.
@@ -537,8 +620,24 @@ def main():
     if total:
         print(f"FOUND {total} problem(s) — these are what make the part render wrong in game")
         return 1
-    print("clean: names pair, every triangle has UV area, and no two faces share a plane")
+    print("clean: names pair, every triangle has UV area, no shell is inside out, and no two faces share a plane")
     return 0
+
+
+def self_test():
+    """The winding check against a cube both ways round: a check with no failing control proves nothing."""
+    corners = [(x, y, z) for x in (0.0, 1.0) for y in (0.0, 1.0) for z in (0.0, 1.0)]
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    out = [(corners[a], corners[b], corners[c]) for q in quads for a, b, c in ((q[0], q[1], q[2]), (q[0], q[2], q[3]))]
+    inverted = [(a, c, b) for a, b, c in out]
+    opened = out[1:]
+    results = {"outward cube": inward_shells(out), "inverted cube": inward_shells(inverted),
+               "inverted cube missing a triangle": inward_shells([(a, c, b) for a, b, c in opened])}
+    want = {"outward cube": 0, "inverted cube": 1, "inverted cube missing a triangle": 1}
+    failed = [name for name, got in results.items() if len(got) != want[name]]
+    for name in results:
+        print(f"{name}: {len(results[name])} inside-out shell(s), want {want[name]}")
+    return 1 if failed else 0
 
 
 def unpaired_names(gltf):
@@ -603,6 +702,18 @@ def check_atlas(path, only, header=False):
             if len(near) > 8:
                 print(f"    ... and {len(near) - 8} more")
             total += 1
+
+        inward = inside_out_shells(gltf, binary, mesh)
+        if inward:
+            print(f"  {len(inward)} shell(s) INSIDE OUT — KSA culls back faces, so these draw as "
+                  f"nothing however right they look in Blender:")
+            for count, size, ratio, lo, hi in inward[:8]:
+                print(f"    {count:6d} triangles, {size[0]:.3f} x {size[1]:.3f} x {size[2]:.3f}, "
+                      f"volume {ratio:+.2f} of its box  "
+                      f"x[{lo[0]:.2f},{hi[0]:.2f}] y[{lo[1]:.2f},{hi[1]:.2f}] z[{lo[2]:.2f},{hi[2]:.2f}]")
+            if len(inward) > 8:
+                print(f"    ... and {len(inward) - 8} more")
+            total += len(inward)
 
         overlaps = coplanar_overlaps(gltf, binary, mesh)
         if overlaps:
