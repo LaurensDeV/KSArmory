@@ -132,6 +132,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `Sim/FireGeometry.cs` | launch direction and round-body orientation |
 | `Sim/BodyAttitude.cs` | which way a round points, and how a released store noses over |
 | `Sim/RoundSpin.cs` | the roll a round's own spin motors give it as it leaves -- **drawn only**, a closed form of its age, on the launcher that seats the body carrying the motors |
+| `Sim/Retarder.cs` | a Snakeye-style tail that opens into an airbrake and a fuze's arming vane, as the pose of each body that rides the round -- **drawn only**, off the chute's open fraction, so the blades are out while the drag is on |
 | `Sim/BombSight.cs` | where a store released now would land, flown rather than solved |
 | `Sim/Lambert.cs` | the transfer between two points in a stated time — **the one thing solved rather than flown** |
 | `Sim/BallisticBody.cs` | the planet an arc is flown around, and how it carries a point on its surface |
@@ -355,6 +356,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `Ksa/SaveHook.cs` | **which save is open, and that the game just wrote one** — postfixes on `UncompressedSave.Load` and `Make`, because KSA keeps no record of the loaded save and `GameSaves.Selected` is only the row highlighted in its list, which a console load, a scenario and a save-as never set |
 | `Ksa/RoundBodyDrawHook.cs` | the fourth — **a launcher's rounds drawn after the engine has culled the launcher**, because a body is one of its parts and KSA draws none of a craft under a pixel across |
 | `Ksa/LooseBodyDrawHook.cs` | **a destroyed launcher's rounds drawn anyway** — each round's mesh, taken off its subpart at `GoLoose`, added as an instance of the engine's own part model every viewport, because a model outlives the craft its parts were on — **and every gun shell with a model, launcher alive or not**, so however many are in the air: one instanced draw, no subpart each — **and any round past 10 km of its launcher**, where a subpart's float placement shakes |
+| `Ksa/RoundFittings.cs` | the subparts a `<Retarder>` and an `<ArmingVane>` draw with, one set per tube, found by marker and placed through the round body's own pose on the rack, in flight and as instances once the round is far or loose |
 | `Ksa/VehicleCommand.cs` | **the only place this mod flies somebody else's rocket** — attitude, throttle, ignition, staging |
 | `Ksa/IcbmOverlay.cs` | the arc it is on, the rings it is aimed at and the ground the bus can still divert to — **painted by the ring pass, with no draped fallback** |
 | `Ksa/WarheadTrace.cs` | **one warhead against the prediction of it**, re-flown from where it has got to — measurement only, off by default, and the discriminator is whether the two part *smoothly* or in a *step* |
@@ -461,6 +463,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `src/KSArmory/KSArmory/Weapons.xml` | **empty on purpose** — where the Pantsir used to be, so an install unzipped over an older one does not keep the old file and register it twice |
 | `src/KSArmory/KSArmory/Rails.xml` | the AIM-9J, AIM-120C and AGM-88 as players fit them, each bringing an ejector and a slide-off launch rail and showing the one its `CarriageMarker` names, and the shipped LAU-7, LAU-128 and LAU-118 rails with their pylons built in (hidden, kept for saves); their rounds and their seekers, the same way |
 | `src/KSArmory/KSArmory/Rockets.xml` | the LAU-10 and the six-round pod, their Zuni and their sight |
+| `src/KSArmory/KSArmory/Bombs.xml` | the Mk 82 Snakeye on the ejector launcher it brings, its 14-inch hooks, its retarding tail and arming vane, and its sight |
 | `src/KSArmory/KSArmory/Guns.xml` | the Phalanx, the 5"/54 Mk 42 and the M197, their three rounds — the Phalanx's tungsten dart, the M197's incendiary shell, the 5"/54's — and their three sets |
 | `src/KSArmory/KSArmory/Sensors.xml` | the EO director, the LITENING pod and the IRST, with their three sensors |
 | `src/KSArmory/KSArmory/Armour.xml` | the armour materials — rolled steel, 7039 aluminium, titanium 6Al-4V, each number's source beside it — and the test plate, Core's 2 m structural plate scaled to 25 mm |

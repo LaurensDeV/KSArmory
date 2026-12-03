@@ -273,6 +273,40 @@ A motor with more than one stage lists the extra stages as `<Stage>` children. `
 | `PreferredStepSeconds` | number | `0` | Frame length time warp is held to while this round flies. `0` uses `MaxFaithfulStepSeconds`. |
 | `SubStepSeconds` | number | `0` | The round's own integration step. `0` means 5 ms. |
 
+### Retarding tails and arming vanes
+
+A `<Retarder>` child draws a tail that opens into an airbrake, as a Mk 82 Snakeye's does (visual
+only). Its blades open as the parachute does, off `ChuteSinkMetresPerSecond` and `ChuteOpensSeconds`,
+which is the drag that actually slows the store; a `<Retarder>` without a parachute is refused.
+Every body is modelled at roll zero with the tail closed, in the round's own frame (nose +X), and
+the numbers are the linkage it was modelled on, in metres.
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `BladeMarker` | text | required | Marks the blade subparts, `Blades` per round in tube order. A blade's mesh origin is on the round's axis at the hinge station. |
+| `StrutMarker`, `CollarMarker`, `SpringMarker` | text | none | Optional linkage. A strut's origin is its foot pin, the strut lying along +X; the collar's is its centre; the spring's its forward end, running aft at its closed length. |
+| `Blades` | whole number | `4` | Blades round the body, the first on +Y. |
+| `HingeStation`, `HingeRadius` | number | required | Where the blades hinge: along the body from its centre, and out from its axis. |
+| `OpenDeg` | number | required | How far a blade turns out, above 0 to 180. |
+| `StrutAnchor`, `StrutLength`, `FootRadius` | number | `0` | The strut's pin on the blade, measured along the closed blade from its hinge; its length; and how far both pins sit off the axis. A `StrutMarker` needs a `StrutLength`. |
+| `CollarHalfLength`, `SpringStop` | number | `0` | Half the collar's length, and the station the spring's aft end bears on. |
+
+An `<ArmingVane Marker="..." RevsPerSecond="..." />` child turns a fuze's propeller about the nose
+from release (visual only); its mesh is in the round's own frame. Both attributes are required.
+
+```xml
+<Munition Name="Snake" DisplayName="Retarded bomb" Guidance="None" HitsTerrain="true" FuseRadius="0"
+          ChuteSinkMetresPerSecond="85" ChuteOpensSeconds="0.3">
+  <Retarder BladeMarker="Snake_Blade" StrutMarker="Snake_Strut" CollarMarker="Snake_Collar"
+            SpringMarker="Snake_Spring" HingeStation="-1.045" HingeRadius="0.058" OpenDeg="85"
+            StrutAnchor="0.2" StrutLength="0.225" FootRadius="0.055"
+            CollarHalfLength="0.02" SpringStop="-1.015" />
+  <ArmingVane Marker="Snake_Vane" RevsPerSecond="6" />
+</Munition>
+```
+
+KSArmory's `KSArmory/Bombs.xml` is the worked example.
+
 ## `<Sensor>`: what a launcher or sight sees
 
 **Required:** `Name`, `DisplayName`.

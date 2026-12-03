@@ -967,6 +967,7 @@ LAUNCHER_GEOMETRY = {
     "Aim120C": (None, "AIM-120C on the ejector"),
     "Agm88": (None, "AGM-88 on the ejector"),
     "B61": (None, "B61 on the ejector"),
+    "Mk82": (None, "Mk 82 on the ejector"),
 }
 
 # Launchers whose art was authored AND whose weapon is a gun, so there is no tube and no seat to
@@ -1001,6 +1002,9 @@ AUTHORED_GUNS = {
 # exist three times over: in the mesh, in the seat position the part XML declares, and here.
 #
 #   profile -> (part Id, seated round's SubPart Id, round's mesh Id, munition profile, label)
+#
+# The mesh may be a tuple of meshes in the round's own frame, whose bounds are the round's: the Mk 82's
+# nose is its fuze vane, a body of its own.
 AUTHORED_LAUNCHERS = {
     "AmraamRail": ("KSArmory_Prefab_AmraamRail", "KSArmory_Amraam_Round00",
                    "KSArmory_Subpart_Amraam", "Missile120C", "AMRAAM rail"),
@@ -1012,6 +1016,8 @@ AUTHORED_LAUNCHERS = {
               "KSArmory_Subpart_Harm", "MissileAgm88", "AGM-88 on the ejector"),
     "B61": ("KSArmory_Prefab_B61", "KSArmory_Bomb_B6100",
             "KSArmory_Subpart_B61", "NukeB61", "B61 on the ejector"),
+    "Mk82": ("KSArmory_Prefab_Mk82", "KSArmory_Snakeye_Body00",
+             ("KSArmory_Subpart_Mk82", "KSArmory_Subpart_Mk82Vane"), "BombMk82", "Mk 82 on the ejector"),
     # Its beam is generated and its round is not, so only the round is checked here. The beam
     # carries no geometry its definition names -- the seat and the tube both come off the round.
     "NukeRack": ("KSArmory_Prefab_NukeRack", "KSArmory_NukeRack_B6100",
@@ -1147,6 +1153,8 @@ def check_authored_launcher_geometry(profile, part_id, seat_id, mesh_id, munitio
         print(f"  MISSING {profile}", file=sys.stderr)
         return 1, 1
     block = found.group(1)
+    mesh_ids = (mesh_id,) if isinstance(mesh_id, str) else tuple(mesh_id)
+    mesh_id = " + ".join(mesh_ids)
 
     seat = bounds = None
     for path in sorted(MOD.glob("KSArmory*.xml")):
@@ -1166,8 +1174,12 @@ def check_authored_launcher_geometry(profile, part_id, seat_id, mesh_id, munitio
                 continue
             gltf = meshinfo.read_glb_json(str(glb))
             for mesh in gltf.get("meshes", []):
-                if mesh.get("name") == mesh_id:
-                    bounds = meshinfo.mesh_bounds(gltf, mesh)
+                if mesh.get("name") in mesh_ids:
+                    lo, hi = meshinfo.mesh_bounds(gltf, mesh)
+                    if lo is None:
+                        continue
+                    bounds = (lo, hi) if bounds is None else ([min(a, b) for a, b in zip(bounds[0], lo)],
+                                                              [max(a, b) for a, b in zip(bounds[1], hi)])
 
     if seat is None:
         print(f"  MISSING <SubPart Key=\"{seat_id}\"> position in the part XML", file=sys.stderr)
@@ -1304,6 +1316,111 @@ def euler_forward(euler):
 
     inner = cross(q, tuple(cross(q, v)[i] + qw * v[i] for i in range(3)))
     return tuple(v[i] + 2.0 * inner[i] for i in range(3))
+
+
+def _qmul(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return (aw*bx + ax*bw + ay*bz - az*by, aw*by - ax*bz + ay*bw + az*bx,
+            aw*bz + ax*by - ay*bx + az*bw, aw*bw - ax*bx - ay*by - az*bz)
+
+
+def _qrot(q, v):
+    x, y, z, w = _qmul(_qmul(q, (v[0], v[1], v[2], 0.0)), (-q[0], -q[1], -q[2], q[3]))
+    return (x, y, z)
+
+
+def _qaxis(axis, angle):
+    s = math.sin(angle / 2.0)
+    return (axis[0] * s, axis[1] * s, axis[2] * s, math.cos(angle / 2.0))
+
+
+def retarder_closed_poses(t):
+    """Sim/Retarder.cs at open = 0, in the round's frame: marker -> [(position, quaternion)] per index."""
+    hx, hr, anchor, length, foot_r = (t["HingeStation"], t["HingeRadius"], t.get("StrutAnchor", 0.0),
+                                      t.get("StrutLength", 0.0), t.get("FootRadius", 0.0))
+    blades = int(t.get("Blades", 4))
+    pin = (hx + anchor, foot_r, 0.0)
+    foot = (pin[0] + length, foot_r, 0.0)
+    flip = _qaxis((0, 0, 1), math.pi)
+    poses = {t["BladeMarker"]: [], t.get("StrutMarker"): []}
+    for k in range(blades):
+        roll = _qaxis((1, 0, 0), 2.0 * math.pi * k / blades)
+        poses[t["BladeMarker"]].append((_qrot(roll, (hx, 0.0, 0.0)), roll))
+        poses[t.get("StrutMarker")].append((_qrot(roll, foot), _qmul(roll, flip)))
+    poses[t.get("CollarMarker")] = [((foot[0], 0.0, 0.0), (0.0, 0.0, 0.0, 1.0))]
+    poses[t.get("SpringMarker")] = [((foot[0] - t.get("CollarHalfLength", 0.0), 0.0, 0.0), (0.0, 0.0, 0.0, 1.0))]
+    poses.pop(None, None)
+    return poses
+
+
+def check_retarder_seats():
+    """Every retarding tail's subparts, as the part XML seats them, against the closed pose the mod writes.
+
+    The runtime places each fitting every frame, so the XML only decides how the store looks in the
+    editor and on the rack before its first update -- which is exactly why it drifts unnoticed. A strut
+    seated a few centimetres off reads as a tail that is broken on the ground and mended in the air.
+    """
+    checkmesh = import_module("checkmesh")
+    xml = (MOD / "KSArmoryAssets.xml").read_text()
+    problems = checked = 0
+
+    def transform(sub):
+        pos = re.search(r'<Position X="(-?[\d.]+)" Y="(-?[\d.]+)" Z="(-?[\d.]+)"', sub)
+        rot = re.search(r"<Rotation([^/]*)/>", sub)
+        angles = {a: float(v) for a, v in re.findall(r'([XYZ])="(-?[\d.]+)"', rot.group(1))} if rot else {}
+        p = tuple(float(g) for g in pos.groups()) if pos else (0.0, 0.0, 0.0)
+        return p, checkmesh.euler_quaternion((angles.get("X", 0.0), angles.get("Y", 0.0), angles.get("Z", 0.0)))
+
+    for path in sorted(DEFINITIONS.glob("*.xml")):
+        root = ET.parse(path).getroot()
+        for munition in root.iter("Munition"):
+            tail = munition.find("Retarder")
+            if tail is None:
+                continue
+            t = {k: (v if k.endswith("Marker") else float(v)) for k, v in tail.attrib.items()}
+            poses = retarder_closed_poses(t)
+            name, body_marker = munition.get("Name"), munition.get("BodyMarker") or ""
+            for launcher in root.iter("Launcher"):
+                if launcher.get("Munition") != name:
+                    continue
+                part_id = launcher.get("PartId")
+                part = re.search(rf'<Part Id="{part_id}">.*?</Part>', xml, re.S)
+                if not part:
+                    print(f"  UNRESOLVED {name}: no part {part_id} in the assets", file=sys.stderr)
+                    problems += 1
+                    continue
+                blocks = {m.group(1): m.group(0) for m in
+                          re.finditer(r'<SubPart Key="([^"]*)"[^>]*?(?:/>|>.*?</SubPart>)', part.group(0), re.S)}
+                subs = list(blocks)
+                bodies = [k for k in subs if body_marker.lower() in k.lower()]
+                if not body_marker or not bodies:
+                    print(f"  UNRESOLVED {name}: no body subpart carrying '{body_marker}' on {part_id}", file=sys.stderr)
+                    problems += 1
+                    continue
+                body_pos, body_rot = transform(blocks[bodies[0]])
+                for marker, wanted in poses.items():
+                    found = [k for k in subs if marker.lower() in k.lower()]
+                    checked += 1
+                    if len(found) != len(wanted):
+                        print(f"  UNRESOLVED {name}: {part_id} seats {len(found)} '{marker}' subparts, "
+                              f"the tail has {len(wanted)}", file=sys.stderr)
+                        problems += 1
+                        continue
+                    for key, (p, q) in zip(found, wanted):
+                        want_p = tuple(b + r for b, r in zip(body_pos, _qrot(body_rot, p)))
+                        want_q = _qmul(body_rot, q)
+                        got_p, got_q = transform(blocks[key])
+                        off = max(abs(a - b) for a, b in zip(want_p, got_p))
+                        turn = min(sum((a - b) ** 2 for a, b in zip(want_q, got_q)),
+                                   sum((a + b) ** 2 for a, b in zip(want_q, got_q)))
+                        if off > 1e-3 or turn > 1e-6:
+                            print(f"  UNRESOLVED {name}: {key} is seated at "
+                                  f"({got_p[0]:.5f},{got_p[1]:.5f},{got_p[2]:.5f}), but the closed tail puts it at "
+                                  f"({want_p[0]:.5f},{want_p[1]:.5f},{want_p[2]:.5f})"
+                                  + (" and turns it differently" if turn > 1e-6 else ""), file=sys.stderr)
+                            problems += 1
+    return problems, checked
 
 
 def check_hinged_blade_seats(munition, part_id, body_id, blade_prefix, label):
@@ -1528,7 +1645,7 @@ _CSHARP_NAME = {
     ("Munition", "AIM9J"): "Missile9J", ("Munition", "AIM120C"): "Missile120C",
     ("Munition", "AGM88"): "MissileAgm88", ("Munition", "20MM"): "Cannon20Mm",
     ("Munition", "MK244"): "CannonMk244",
-    ("Munition", "5IN54"): "Shell5In54", ("Munition", "B61"): "NukeB61",
+    ("Munition", "5IN54"): "Shell5In54", ("Munition", "B61"): "NukeB61", ("Munition", "MK82"): "BombMk82",
     ("Munition", "MK21"): "ReentryVehicleMk21", ("Munition", "ZUNI"): "RocketZuni",
     ("Munition", "57E6"): "Missile57E6", ("Munition", "30MM"): "Cannon30Mm",
     ("Sensor", "AIM9SEEK"): "SeekerHeadAim9", ("Sensor", "AIM120SEEK"): "SeekerHeadAim120",
@@ -1537,7 +1654,7 @@ _CSHARP_NAME = {
     ("Sensor", "TSU"): "TurretSight", ("Sensor", "BOMBSIGHT"): "BombSight",
     ("Sensor", "EO"): "EoSensor", ("Sensor", "Litening"): "PodSensor",
     ("Sensor", "Yal1BeamDirector"): "BeamDirectorSensor", ("Sensor", "Irst"): "InfraredSearchSet",
-    ("Sensor", "1RS1"): "SearchRadar1Rs1", ("Sensor", "ZUNISIGHT"): "RocketSight",
+    ("Sensor", "1RS1"): "SearchRadar1Rs1", ("Sensor", "ZUNISIGHT"): "RocketSight", ("Sensor", "MK82SIGHT"): "Mk82Sight",
     ("Launcher", "KSArmory_Prefab_Launcher6"): "PantsirS1",
     ("Launcher", "KSArmory_Prefab_MirvBus"): "MirvBus",
     ("Launcher", "KSArmory_Prefab_SidewinderRail"): "SidewinderRail",
@@ -1547,6 +1664,7 @@ _CSHARP_NAME = {
     ("Launcher", "KSArmory_Prefab_Aim120C"): "Aim120C",
     ("Launcher", "KSArmory_Prefab_Agm88"): "Agm88",
     ("Launcher", "KSArmory_Prefab_B61"): "B61",
+    ("Launcher", "KSArmory_Prefab_Mk82"): "Mk82",
     ("Launcher", "KSArmory_Prefab_NukeRack"): "NukeRack",
     ("Launcher", "KSArmory_Prefab_Lau10"): "Lau10",
     ("Launcher", "KSArmory_Prefab_ZuniPod6"): "ZuniPod6",
@@ -2369,6 +2487,11 @@ def main():
     p, c = check_hinged_blade_seats("NukeB61", "KSArmory_Prefab_NukeRack",
                                     "KSArmory_NukeRack_B6100", "KSArmory_NukeRack_Blade",
                                     "B61 tail kit")
+    problems += p
+    checked += c
+
+    print("checking every retarding tail's closed seat against Sim/Retarder.cs")
+    p, c = check_retarder_seats()
     problems += p
     checked += c
 

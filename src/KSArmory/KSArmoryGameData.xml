@@ -537,6 +537,44 @@
       </Collider>
     </Components>
   </Part>
+  <Part Id="KSArmory_Prefab_Mk82" Modify="Patch" DisplayName="Mk 82 Snakeye">
+    <EditorTags Modify="Extend">
+      <EditorTag Ref="Weapons" />
+      <EditorTag Ref="Radial" />
+      <EditorTag Ref="NoFaceSnapping" />
+    </EditorTags>
+    <Diameters Modify="Extend">
+      <Diameter M="0.4" />
+    </Diameters>
+    <Connectors Modify="Extend">
+      <!-- Sticks onto any surface, or clicks into the Weapon Mount's station. -->
+      <Connector Key="_mk82ConnectorBase" Modify="Patch">
+        <Flags>ToSurface</Flags>
+      </Connector>
+      <Connector Key="_mk82ConnectorPylon" Modify="Patch" />
+    </Connectors>
+    <InertMasses Modify="Extend">
+      <!-- The Mk 82 Snakeye at 241 kg on the ejector, whose 45 kg is an estimate, not a sourced figure. -->
+      <SolidSphereMass>
+        <Mass Kg="286" />
+        <Radius M="1.0" />
+      </SolidSphereMass>
+    </InertMasses>
+    <Components Modify="Extend">
+      <!-- The ejector's housing alone: fired, nothing of the store is left to collide with. -->
+      <Collider Key="KSArmory_Mk82Collider">
+        <Colliders>
+          <Box Key="KSArmory_Mk82CarriageCollider">
+            <LocationAsmb X="0.095" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="0.19" />
+            <LengthY M="2.25" />
+            <LengthZ M="0.17" />
+          </Box>
+        </Colliders>
+      </Collider>
+    </Components>
+  </Part>
   <Part Id="KSArmory_Prefab_B61" Modify="Patch" DisplayName="B61 Nuclear Bomb">
     <EditorTags Modify="Extend">
       <EditorTag Ref="Weapons" />

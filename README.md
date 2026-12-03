@@ -34,13 +34,13 @@ KSArmory adds eleven weapons, three sights (one of them, the YAL-1, also a laser
 
 **Pantsir-S1 Point Defence System.** A Russian short-range air-defence vehicle on an 8×8 truck chassis. It carries twelve 57E6 missiles in two pods of six, two twin-barrel 2A38M 30 mm cannon, a spinning 1RS1 search radar and a 1TPP1 electro-optical director on the turret roof that you can look through. The missiles reach from 1.2 km to 20 km. They are command-guided: the vehicle tracks the target and steers each missile, so a missile is lost if the vehicle loses the track. The cannon cover 200 m to 4 km. The pods refill 12 seconds after the last missile leaves, and the cannon 20 seconds after they run dry. The Pantsir stacks on a 3 m node and has its own command module, so a craft made of nothing but the Pantsir can be built and launched.
 
-**Weapon Mount.** An empty mount that attaches to any surface. Click any missile, the B61, a rocket pod or the LITENING pod onto it, and it becomes the launcher that store brings: an ejector rack or a launch rail. It fires nothing itself.
+**Weapon Mount.** An empty mount that attaches to any surface. Click any missile, a bomb, a rocket pod or the LITENING pod onto it, and it becomes the launcher that store brings: an ejector rack or a launch rail. It fires nothing itself.
 
-**Ejector Rack.** Not a part of its own: the rack the B61, the rocket pods and the LITENING pod hang from, and what an empty Weapon Mount looks like. When it releases the B61, two arms push the bomb down out of the rack. A rocket pod or the LITENING pod stays on the rack.
+**Ejector Rack.** Not a part of its own: the rack the bombs, the rocket pods and the LITENING pod hang from, and what an empty Weapon Mount looks like. When it releases a bomb, two arms push it down out of the rack. A rocket pod or the LITENING pod stays on the rack.
 
 **Launch Rail.** Not a part of its own: the rail every missile brings with it. It is the ejector rack's housing with a channel along its underside in place of hooks and arms, and the missile slides forward along it under its own motor.
 
-Every missile and the B61 shows on its own in the part list. Once attached, to a wing, a hull or a Weapon Mount, it brings its own launcher. The missiles slide forward off a launch rail under their own motor. The B61 hangs from an ejector: when it is released, two arms push it down out of the rack. The empty launcher stays on.
+Every missile and bomb shows on its own in the part list. Once attached, to a wing, a hull or a Weapon Mount, it brings its own launcher. The missiles slide forward off a launch rail under their own motor. The bombs hang from an ejector: when one is released, two arms push it down out of the rack. The empty launcher stays on.
 
 **AIM-9J Sidewinder.** One AIM-9J Sidewinder, an infrared-guided air-to-air missile. Nothing on its launcher moves, so you aim it by pointing the craft. The missile has its own heat-seeking head and keeps guiding after launch even if your craft loses the target. Range 400 m to 14 km. It does not reload on its own.
 
@@ -59,6 +59,8 @@ Every missile and the B61 shows on its own in the part list. Once attached, to a
 **M197 chin turret.** A three-barrel 20 mm rotary cannon in a turret that hangs under an aircraft's nose. It attaches to a surface. It holds 750 rounds and fires 730 a minute, with an effective range of about 1.5 km. The turret traverses 110° either side of straight ahead and depresses to 50°. It is aimed through a telescopic sight. Model and textures by **Mallikas**.
 
 **B61 bomb.** One B61-12 nuclear bomb, on the ejector rack it brings, its hooks set for the bomb's 30-inch lugs. The bomb has a guided tail kit: designate a point on the ground and it steers onto it as it falls, anywhere inside the reach ring the sight draws. Without a designation it falls like an ordinary bomb. The bombsight draws a ring on the ground where the bomb will land if you release now. The yield is set at the lowest real setting, 0.3 kt, and can be raised to 340 kt.
+
+**Mk 82 Snakeye.** A 500 lb general-purpose bomb with the Snakeye retarding tail, on the ejector rack it brings, its hooks set for the bomb's 14-inch lugs. It is unguided. Just after release the tail's four blades spring open into an airbrake, so the bomb falls slowly enough for an aircraft that released it low to get clear before it lands; the propeller on the nose turns as it falls. The sight draws a ring on the ground where it will land if you release now.
 
 **Heavy MIRV Bus.** The top stage of an ICBM: a post-boost vehicle carrying seven Mk 21 reentry vehicles. It stacks on a 3 m node and adds a ballistic computer to the craft. You choose the targets. The computer flies the whole rocket, cuts the engines at the right moment, corrects the bus's path with its own thrusters, and releases the warheads one at a time. See [`docs/ICBM-GUIDANCE.md`](docs/ICBM-GUIDANCE.md).
 
@@ -159,7 +161,7 @@ Windows and Linux use the same download.
 Weapons are on the **Weapons** tab in the editor. The EO director, the LITENING pod and the IRST are on the **Sensors** tab.
 
 - **Stack on a 3 m node:** the Pantsir, the Phalanx, the 5"/54, the YAL-1 turret and the MIRV bus.
-- **Attach to a surface:** the Weapon Mount, the missiles, the B61, the rocket pods, the M197 (under a nose), the EO director, the LITENING pod, the IRST and the flare and chaff dispensers.
+- **Attach to a surface:** the Weapon Mount, the missiles, the bombs, the rocket pods, the M197 (under a nose), the EO director, the LITENING pod, the IRST and the flare and chaff dispensers.
 
 The Pantsir can control itself, so a craft made of nothing but a Pantsir can be launched on its own.
 
@@ -439,7 +441,7 @@ API this is built on.
   [`docs/BLOCKED-ON-KSA.md`](docs/BLOCKED-ON-KSA.md) has the mechanism and what would change it.
 - The wheels are geometry. KSA has no wheel or suspension module, so the vehicle is placed rather
   than driven.
-- Every missile goes off on the ground it meets. Of the unguided rounds only the bomb, the reentry
+- Every missile goes off on the ground it meets. Of the unguided rounds only the two bombs, the reentry
   vehicle, the Zuni and the 5"/54 shell are stopped by terrain, because it costs a height sample per
   round per frame and a CIWS burst is 150 shells, so a 20 mm or 30 mm shell still passes through a
   hill. Structures are not collided with at all.

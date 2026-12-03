@@ -147,9 +147,13 @@ internal static class LauncherPart
 
     /// <summary>Collects this round's fin subparts, in tube order. Empty if it has none.</summary>
     public static void FindFins(Part launcher, MunitionProfile munition, List<Part> into)
+        => FindAllMarked(launcher, munition.FinMarker, into);
+
+    /// <summary>Every subpart whose Id carries <paramref name="marker"/>, in declaration order. Empty for none.</summary>
+    public static void FindAllMarked(Part launcher, string? marker, List<Part> into)
     {
         into.Clear();
-        if (munition.FinMarker is not { } marker) return;
+        if (marker is null) return;
 
         try
         {
@@ -165,7 +169,7 @@ internal static class LauncherPart
         }
         catch (Exception e)
         {
-            Log.Warn($"fin subparts: {e.Message}");
+            Log.Warn($"'{marker}' subparts: {e.Message}");
         }
     }
 
@@ -545,6 +549,28 @@ internal static class LauncherPart
             fin.Asmb2ParentAsmbSafe = rotation;
             fin.Scale = Shown;
             fin.ResetCachedPosMatrixValues();
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Places a body that rides a round, at a pose given in the round's own frame.</summary>
+    public static bool TryPlaceFitting(Part fitting, double3 bodyPos, doubleQuat bodyRot, in FittingPose pose)
+    {
+        try
+        {
+            double3 position = bodyPos + (bodyRot * pose.Position);
+            if (!Vec.IsFinite(position) || !Vec.IsFinite(pose.Scale)) return false;
+
+            fitting.PositionParentAsmb = position;
+            fitting.PositionParentAsmbSafe = position;
+            fitting.Asmb2ParentAsmb = bodyRot * pose.Rotation;
+            fitting.Asmb2ParentAsmbSafe = bodyRot * pose.Rotation;
+            fitting.Scale = pose.Scale;
+            fitting.ResetCachedPosMatrixValues();
             return true;
         }
         catch

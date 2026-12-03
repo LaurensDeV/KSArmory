@@ -230,7 +230,7 @@ public class ArsenalTests
     [Fact]
     public void EveryRoundsDragComesFromWhatItIsUnlessNamedHere()
     {
-        string[] byHand = ["AIM9J", "AIM120C", "AGM88", "57E6", "B61"];
+        string[] byHand = ["AIM9J", "AIM120C", "AGM88", "57E6", "B61", "MK82"];
 
         // The shipped rounds only: a pack's name is qualified, and a pack may type its drag by hand.
         foreach (MunitionProfile round in Catalogue.Munitions.Where(m => !m.Name.Contains(':')))

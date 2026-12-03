@@ -567,6 +567,16 @@ public sealed class MunitionProfile
     /// <summary>Whether this store carries a parachute.</summary>
     public bool HasChute => ChuteSinkMetresPerSecond > 0f;
 
+    /// <summary>How far open the chute is, from nothing before it opens to all of it once filled.</summary>
+    public double ChuteOpenFraction(double age) =>
+        HasChute ? Math.Clamp((age - ChuteOpensSeconds) / ChuteInflationSeconds, 0.0, 1.0) : 0.0;
+
+    /// <summary>A tail that opens as an airbrake, drawn off <see cref="ChuteOpenFraction"/>. Needs a chute.</summary>
+    public Retarder? Retarder { get; init; }
+
+    /// <summary>A propeller on the fuze that turns once the store is let go.</summary>
+    public ArmingVane? ArmingVane { get; init; }
+
     /// <summary>Radius inside which a detonation is unconditionally lethal (m).</summary>
     public float LethalRadius => (float)Warhead.LethalRadius(ChargeKg);
 

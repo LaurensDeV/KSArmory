@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Conventional bombs: the Mk 82 Snakeye on an ejector rack. Part definitions are in ../KSArmory*.xml,
+  which KSA reads and this does not.
+-->
+<WeaponPack Schema="1" Family="Bombs">
+
+  <!--
+    A 500 lb Mk 82 with the Mk 15 Snakeye tail: 241 kg, 2.23 m over a 273 mm body, 87 kg of Tritonal
+    (192 lb, the stencil's figure). Unguided; its sight is the pipper.
+
+    The Snakeye's four blades spring open just after release and turn it into a high-drag bomb, so an
+    aircraft releasing it low is clear before it lands. That drag is the chute's: ChuteSinkMetresPerSecond
+    is the retarded fall, 85 m/s at sea level, an estimate from about 0.4 m2 of open blade. The
+    <Retarder> is drawn only, off the same open fraction, so the blades are out while the drag is on. Its
+    numbers are the linkage the mesh was modelled on, in the round's frame: hinge, strut, collar, spring.
+
+    DragK is typed by hand, as the B61's is: a bomb's drag rises through the speed of sound, which no
+    constant coefficient follows, and 1.25e-4 gives the clean Mk 82's terminal velocity of about 280 m/s.
+
+    The arming vane is drawn only, and turns slower than a real one so it reads as turning at 60 fps.
+    Step sizes are 30 s for the B61's reason: the ground stops this store, not a proximity fuse.
+  -->
+  <Munition Name="MK82" DisplayName="Mk 82 Snakeye"
+            BodyMarker="Snakeye_Body" BodyLength="2.23"
+            Guidance="None"
+            LaunchSpeed="4" BoostSeconds="0" BoostAccel="0"
+            MinRange="0" MaxRange="20000" MaxFlightSeconds="300"
+            DragK="1.25e-4" FuseRadius="0" FuseArmSeconds="2.5"
+            ChargeKg="87" HitsTerrain="true"
+            ChuteSinkMetresPerSecond="85" ChuteOpensSeconds="0.3"
+            MaxFaithfulStepSeconds="30" PreferredStepSeconds="30">
+    <Retarder BladeMarker="Snakeye_Blade" StrutMarker="Snakeye_Strut" CollarMarker="Snakeye_Collar"
+              SpringMarker="Snakeye_Spring" Blades="4"
+              HingeStation="-1.045" HingeRadius="0.058" OpenDeg="85"
+              StrutAnchor="0.200" StrutLength="0.225" FootRadius="0.055"
+              CollarHalfLength="0.020" SpringStop="-1.015" />
+    <ArmingVane Marker="Snakeye_Vane" RevsPerSecond="6" />
+  </Munition>
+
+  <!-- The sight the bomb is released on: the bombsight's numbers, its own so this family stands alone. -->
+  <Sensor Name="MK82SIGHT" DisplayName="Bomb sight"
+          Range="8000" ConeDeg="60" BoresightSource="MountNormal"
+          ThreatRadius="3000" ThreatHorizonSeconds="20" LockSeconds="0.8" />
+
+  <!--
+    The Mk 82 on the ejector launcher it brings, its hooks at the 14-inch stations, thrown 6 m/s out of the
+    mounting face as the B61 is. The seat clears the hooks by the lugs' height over the body's axis.
+  -->
+  <Launcher PartId="KSArmory_Prefab_Mk82" DisplayName="Mk 82 Snakeye"
+            FireControlLabel="Mk 82 release"
+            Munition="MK82" Sensor="MK82SIGHT" StoreMassKg="241" TubeArmamentLabel="Bombs"
+            MuzzleForwardOffset="0.3505" LaunchAlongTube="true" LaunchLoft="0"
+            EjectSpeed="6" CarriageMarker="Carriage"
+            EjectorArmMarker="CarriageArm" EjectorStrokeMetres="0.10"
+            MuzzleOffset="2" ReloadSeconds="0" SettleSeconds="0">
+    <Tube Position="0.35050, 0.95500, 0.00000" Direction="0, 1, 0" />
+  </Launcher>
+
+</WeaponPack>

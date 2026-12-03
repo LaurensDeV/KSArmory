@@ -11,7 +11,7 @@ ignored.
 
 `docs/WEAPON-PACKS.md` is the same surface written for the author, with the reasons attached.
 
-**Definition schema 1.** 16 elements, 238 attributes, 15 entry-point lines.
+**Definition schema 1.** 18 elements, 253 attributes, 15 entry-point lines.
 
 ## Entry point
 
@@ -353,3 +353,28 @@ to build; widening it to take a profile type would put that back.
 | --- | --- | --- |
 | `Mouth` | three numbers | **required** |
 | `Exhaust` | three numbers | **required** |
+
+### `<Retarder>` - child of `<Munition>`
+
+| Attribute | Reads | Default |
+| --- | --- | --- |
+| `BladeMarker` | text | *none* |
+| `StrutMarker` | text | *none* |
+| `CollarMarker` | text | *none* |
+| `SpringMarker` | text | *none* |
+| `Blades` | whole number | `4` |
+| `HingeStation` | number | `0.0` |
+| `HingeRadius` | number | `0.0` |
+| `OpenDeg` | number | `0.0` |
+| `StrutAnchor` | number | `0.0` |
+| `StrutLength` | number | `0.0` |
+| `FootRadius` | number | `0.0` |
+| `CollarHalfLength` | number | `0.0` |
+| `SpringStop` | number | `0.0` |
+
+### `<ArmingVane>` - child of `<Munition>`
+
+| Attribute | Reads | Default |
+| --- | --- | --- |
+| `Marker` | text, required | **required** |
+| `RevsPerSecond` | number | `0.0` |

@@ -49,7 +49,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     private readonly HashSet<IProjectile> _inVacuum = new(ReferenceEqualityComparer.Instance);
 
     // The meshes a loose round is drawn with, taken off its subparts while the launcher was alive.
-    private sealed record LooseBody(PartModel? Body, PartModel?[] Blades, PartModel? FinSet);
+    private sealed record LooseBody(PartModel? Body, PartModel?[] Blades, PartModel? FinSet,
+                                    RoundFittings.Models? Fittings = null);
     private readonly Dictionary<IProjectile, LooseBody> _looseBodies = new(ReferenceEqualityComparer.Instance);
 
     // Rounds further from their launcher than FarBodyMetres, drawn as instances by DrawFarBodies.
@@ -380,6 +381,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     private readonly List<Part> _ejectorArms = [];
     private readonly Dictionary<Part, DrivePose> _ejectorArmRest = new(ReferenceEqualityComparer.Instance);
     private readonly List<Part> _finBodies = [];
+    private readonly RoundFittings _fittings = new();
 
     private readonly Magazine _magazine = new();
 
@@ -468,6 +470,17 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                                  : 0.0;
             LauncherPart.TryPlaceFin(part, seated, rotation, Munition.FinHingeStation, roll, deflect);
         }
+    }
+
+    // Closed and still, as they were modelled, but through the seat so they follow a tube that moves.
+    private void SeatFittingsFor(int tube)
+    {
+        if (!_fittings.Any) return;
+        if (!LauncherPart.TryGetSeatedPartFrame(PodsPart, Profile, tube, Munition.BodyLength,
+                                                out double3 seated)) return;
+        if (!LauncherPart.TryGetTubeAxisPartFrame(PodsPart, Profile, tube, out double3 axis)) return;
+
+        _fittings.Place(tube, Munition, seated, FireGeometry.RotationFromNose(axis), 0.0, 0.0);
     }
 
     // Every blade, not the first: the rest would hang where they were last written.
@@ -642,18 +655,20 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             {
                 LauncherPart.FindMissiles(Launcher, Munition, _missileBodies);
                 LauncherPart.FindFins(Launcher, Munition, _finBodies);
+                _fittings.Find(Launcher, Munition);
             }
             else
             {
                 _missileBodies.Clear();
                 _finBodies.Clear();
+                _fittings.Clear();
             }
 
             _shellModel = Profile.HasCannon ? LauncherPart.ModelOfTemplate(Shell.BodyModel) : null;
 
             Log.Info($"launcher subparts: {LauncherPart.DescribeSubParts(Launcher)}");
             Log.Debug($"round bodies found: {_missileBodies.Count}, fin sets {_finBodies.Count} (need {Profile.TubeCount}), "
-                      + $"shell model {(_shellModel is null ? "none" : Shell.BodyModel)}");
+                      + $"shell model {(_shellModel is null ? "none" : Shell.BodyModel)}, {_fittings.Describe()}");
             if (Profile.HasCannon && Shell.BodyModel is { } shellModel && _shellModel is null)
             {
                 Log.Warn($"no subpart template '{shellModel}' - shells will draw as streaks only");
@@ -1960,6 +1975,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         {
             for (int i = 0; i < _missileBodies.Count; i++) LauncherPart.HideMissile(_missileBodies[i]);
             for (int i = 0; i < _finBodies.Count; i++) LauncherPart.HideMissile(_finBodies[i]);
+            _fittings.HideAll();
             return;
         }
 
@@ -2069,6 +2085,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                                           round.FinDeployment(Munition), Munition);
             }
 
+            _fittings.Place(index, Munition, bodyPos, bodyRot, Munition.ChuteOpenFraction(round.Age), round.Age);
+
             // Smooth travel with a jumping drawn position is the frame conversion or the engine; jumping
             // travel is the simulation.
             if (trace)
@@ -2127,11 +2145,13 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             if (seated && Magazine.IsVisible(plan))
             {
                 SeatFinsFor(i);
+                SeatFittingsFor(i);
                 continue;
             }
 
             LauncherPart.HideMissile(_missileBodies[i]);
             HideFinsFor(i);
+            _fittings.Hide(i, Munition);
         }
     }
 
@@ -2953,6 +2973,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         _loggedSubParts = false;
         _missileBodies.Clear();
         _finBodies.Clear();
+        _fittings.Clear();
 
         // Or a latch from the old stack keeps IsLaid false for good.
         _drives.Clear();
@@ -3048,6 +3069,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         // A launcher shed as debris would carry a second copy of every round.
         for (int i = 0; i < _missileBodies.Count; i++) LauncherPart.HideMissile(_missileBodies[i]);
         for (int i = 0; i < _finBodies.Count; i++) LauncherPart.HideMissile(_finBodies[i]);
+        _fittings.HideAll();
     }
 
     private LooseBody BodiesOf(IProjectile round, int index)
@@ -3056,7 +3078,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         for (int b = 0; b < blades.Length; b++) blades[b] = LauncherPart.ModelOf(FinsFor(index * blades.Length + b));
 
         return new LooseBody(LauncherPart.ModelOf(_missileBodies[index]), blades,
-                             blades.Length == 0 ? LauncherPart.ModelOf(FinsFor(index)) : null);
+                             blades.Length == 0 ? LauncherPart.ModelOf(FinsFor(index)) : null,
+                             _fittings.ModelsOf(index, round.Munition));
     }
 
     private void TurnLooseBodies(Celestial body)
@@ -3151,7 +3174,25 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
         AddInstance(looks.FinSet, TubeGeometry.FinScale(munition, round.FinDeployment(munition)),
                     drawn.Ecl, ego, viewport, frameIndex);
+
+        if (looks.Fittings is not { } fittings) return;
+        double open = munition.ChuteOpenFraction(round.Age);
+        if (munition.Retarder is { } tail)
+        {
+            for (int k = 0; k < fittings.Blades.Length; k++)
+            {
+                AddFitting(fittings.Blades[k], tail.Blade(k, open), drawn.Ecl, ego, viewport, frameIndex);
+                AddFitting(fittings.Struts[k], tail.Strut(k, open), drawn.Ecl, ego, viewport, frameIndex);
+            }
+            AddFitting(fittings.Collar, tail.Collar(open), drawn.Ecl, ego, viewport, frameIndex);
+            AddFitting(fittings.Spring, tail.Spring(open), drawn.Ecl, ego, viewport, frameIndex);
+        }
+        if (munition.ArmingVane is { } vane) AddFitting(fittings.Vane, vane.At(round.Age), drawn.Ecl, ego, viewport, frameIndex);
     }
+
+    private static void AddFitting(PartModel? model, in FittingPose pose, doubleQuat bodyEcl, double3 ego,
+                                   IViewport viewport, int frameIndex)
+        => AddInstance(model, pose.Scale, bodyEcl * pose.Rotation, ego + (bodyEcl * pose.Position), viewport, frameIndex);
 
     private static void AddInstance(PartModel? model, double3 scale, doubleQuat rotation, double3 ego,
                                     IViewport viewport, int frameIndex)
@@ -4693,6 +4734,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         {
             for (int i = 0; i < _missileBodies.Count; i++) LauncherPart.HideMissile(_missileBodies[i]);
             for (int i = 0; i < _finBodies.Count; i++) LauncherPart.HideMissile(_finBodies[i]);
+            _fittings.HideAll();
         }
 
         if (hadRounds)

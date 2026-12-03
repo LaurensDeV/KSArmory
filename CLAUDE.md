@@ -13,7 +13,9 @@ minute to the Phalanx's four and a half thousand, and shells that burst on a tim
 having to hit — an **M197 chin turret**, a three-barrel 20 mm cannon that hangs under a nose and
 traverses ±110° — and a **B61** on that launcher, which is the one that neither aims nor fires: it lets a bomb go
 and the ground does the rest — and two **Zuni pods**, a LAU-10 of four and a pod of six, which are that rack's
-release with a motor behind it: unguided rockets, fired without a lock and flown on their own burn. The **ALE-47 dispensers**, one of flares and one of chaff, shoot nothing:
+release with a motor behind it: unguided rockets, fired without a lock and flown on their own burn. A **Mk 82
+Snakeye** hangs from that rack by 14-inch hooks: a 500 lb bomb whose tail springs open into four blades as it
+leaves, so it falls slowly enough for an aircraft releasing it low to get clear. The **ALE-47 dispensers**, one of flares and one of chaff, shoot nothing:
 they throw decoys that take a missile's seeker away from the craft carrying them. The **IRST** finds what the sights look at: a
 passive heat sensor whose head turns behind a faceted window, feeding one picture per craft. Three sights come with them, and they are the
 same instrument on different mechanisms: an **EO director** on a mast, a **Rafael LITENING
@@ -1913,7 +1915,7 @@ range table's 23.69 km at 47°, and one constant cannot also give the ceiling �
 14.8 — because real drag peaks near Mach 1. `DragK` stays for what no constant coefficient describes: a
 bomb's drag rises through the speed of sound, and a missile's changes as it burns and drops its
 booster. The Mk 21's drag is its shape's: 270 kg on a 55 cm base at a Cd of 0.1.
-`ArsenalTests.EveryRoundsDragComesFromWhatItIsUnlessNamedHere` names the five whose drag is still typed by hand, so a
+`ArsenalTests.EveryRoundsDragComesFromWhatItIsUnlessNamedHere` names the six whose drag is still typed by hand, so a
 new round cannot join them by accident.
 
 **And the air is the air that is there.** A density ratio is a multiple of `Medium.ReferenceDensityKgPerM3`,
@@ -2673,7 +2675,7 @@ mis-tagged guard is found before a merge rather than never — what is lost is *
   otherwise flew through the hill still steering. Not through `HitsTerrain`, which also means a store
   that ends by landing — it keeps a round through a warp abandon and rides the chase camera down.
   `MunitionProfile.HitsTerrain` is set
-  for the bomb, the reentry vehicle, the Zuni and the 5"/54 shell, and nothing else, because it costs a terrain
+  for the two bombs, the reentry vehicle, the Zuni and the 5"/54 shell, and nothing else, because it costs a terrain
   sample per round per frame and a CIWS burst is 150 shells in the air. The 5"/54 is on the list
   because both halves of that trade go the other way for it: a few dozen shells in the air at most, each
   alive long enough that one missing would fall through the planet. Its path can only end on the ground, so

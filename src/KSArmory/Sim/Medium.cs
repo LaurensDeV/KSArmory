@@ -86,8 +86,7 @@ internal static class Medium
         ArgumentNullException.ThrowIfNull(munition);
         if (!munition.HasChute || densityRatio <= 0.0) return Vec.Zero;
 
-        double open = Math.Clamp((age - munition.ChuteOpensSeconds) / MunitionProfile.ChuteInflationSeconds,
-                                 0.0, 1.0);
+        double open = munition.ChuteOpenFraction(age);
         if (open <= 0.0) return Vec.Zero;
 
         double sink = munition.ChuteSinkMetresPerSecond;

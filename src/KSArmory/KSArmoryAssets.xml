@@ -207,6 +207,20 @@
     <AoRoughMetal Ref="KSArmory_B61_PBR" />
   </PbrMaterial>
   <!--
+    The Mk 82 Snakeye's atlas and its one material: the bomb, and the five kinds of body its tail and
+    fuze move. Authored in Blender over MCP; the stencilling is painted texels, projected round the
+    body from object coordinates.
+  -->
+  <MeshAtlas Id="KSArmory_Mk82_Atlas" Path="Meshes/KSArmory_Mk82.glb" />
+  <Texture Id="KSArmory_Mk82_Diffuse" Path="Textures/KSArmory_Mk82_Diffuse.png" Category="Vessel" />
+  <Texture Id="KSArmory_Mk82_Normal" Path="Textures/KSArmory_Mk82_Normal.png" Category="Vessel" />
+  <Texture Id="KSArmory_Mk82_PBR" Path="Textures/KSArmory_Mk82_PBR.png" Category="Vessel" />
+  <PbrMaterial Id="KSArmory_Mk82_Material">
+    <Diffuse Ref="KSArmory_Mk82_Diffuse" />
+    <Normal Ref="KSArmory_Mk82_Normal" />
+    <AoRoughMetal Ref="KSArmory_Mk82_PBR" />
+  </PbrMaterial>
+  <!--
     The 5"/54 Mk 42 mount's atlas: the mount, its recoiling barrel and its shell.
 
     Modelled, unwrapped and painted by Mallikas, and reframed into part space here. He paints the
@@ -704,6 +718,77 @@
       </PartModel>
       <MeshView>
         <Mesh Ref="KSArmory_Subpart_B61Fin_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <!--
+    The Mk 82 and what rides it. Each is modelled at roll zero with the tail closed, in the round's own
+    frame, so the mod places all of them through the same pose as the body (Sim/Retarder.cs): a blade's
+    origin is on the axis at its hinge station, a strut's on its foot pin, the spring's at its forward end.
+  -->
+  <SubPart Id="KSArmory_Mk82_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_Mk82_Model">
+        <Mesh Ref="KSArmory_Subpart_Mk82" />
+        <Material Ref="KSArmory_Mk82_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_Mk82_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_Mk82Blade_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_Mk82Blade_Model">
+        <Mesh Ref="KSArmory_Subpart_Mk82Blade" />
+        <Material Ref="KSArmory_Mk82_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_Mk82Blade_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_Mk82Strut_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_Mk82Strut_Model">
+        <Mesh Ref="KSArmory_Subpart_Mk82Strut" />
+        <Material Ref="KSArmory_Mk82_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_Mk82Strut_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_Mk82Collar_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_Mk82Collar_Model">
+        <Mesh Ref="KSArmory_Subpart_Mk82Collar" />
+        <Material Ref="KSArmory_Mk82_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_Mk82Collar_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_Mk82Spring_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_Mk82Spring_Model">
+        <Mesh Ref="KSArmory_Subpart_Mk82Spring" />
+        <Material Ref="KSArmory_Mk82_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_Mk82Spring_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_Mk82Vane_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_Mk82Vane_Model">
+        <Mesh Ref="KSArmory_Subpart_Mk82Vane" />
+        <Material Ref="KSArmory_Mk82_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_Mk82Vane_VM" />
       </MeshView>
     </Components>
   </SubPart>
@@ -1794,6 +1879,124 @@
       </Connector>
       <!-- Mates with the Weapon Mount's station node, or the hidden pylon's. -->
       <Connector Key="_a88ConnectorPylon">
+        <Transform>
+          <Position X="0.00000" />
+          <Rotation Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+    </Connectors>
+  </Part>
+  <!--
+    A Mk 82 Snakeye on an ejector rack with its hooks at 14 inches, the spacing a 500 lb bomb's lugs have.
+    The origin is on the rack's upper face; the bomb hangs with its lugs in the hooks and its nose along +Y.
+  -->
+  <Part Id="KSArmory_Prefab_Mk82">
+    <SubParts>
+      <SubPart Key="KSArmory_Mk82_CarriageBody" Ref="KSArmory_EjectorBody_SubPart" />
+      <SubPart Key="KSArmory_Mk82_CarriageHookFwd" Ref="KSArmory_EjectorHook_SubPart">
+        <Transform>
+          <Position X="0.19000" Y="0.17780" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Mk82_CarriageHookAft" Ref="KSArmory_EjectorHook_SubPart">
+        <Transform>
+          <Position X="0.19000" Y="-0.17780" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Mk82_CarriageArmFwd" Ref="KSArmory_EjectorArm_SubPart">
+        <Transform>
+          <Position X="0.19800" Y="0.12000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Mk82_CarriageArmAft" Ref="KSArmory_EjectorArm_SubPart">
+        <Transform>
+          <Position X="0.19800" Y="-0.12000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Snakeye_Body00" Ref="KSArmory_Mk82_SubPart">
+        <Transform>
+          <Position X="0.35050" Y="-0.16000" Z="0.00000" />
+          <Rotation Z="1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Snakeye_Blade00" Ref="KSArmory_Mk82Blade_SubPart">
+        <Transform>
+          <Position X="0.35050" Y="-1.20500" Z="0.00000" />
+          <Rotation Z="1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Snakeye_Blade01" Ref="KSArmory_Mk82Blade_SubPart">
+        <Transform>
+          <Position X="0.35050" Y="-1.20500" Z="0.00000" />
+          <Rotation X="1.57080" Z="1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Snakeye_Blade02" Ref="KSArmory_Mk82Blade_SubPart">
+        <Transform>
+          <Position X="0.35050" Y="-1.20500" Z="0.00000" />
+          <Rotation X="3.14159" Z="1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Snakeye_Blade03" Ref="KSArmory_Mk82Blade_SubPart">
+        <Transform>
+          <Position X="0.35050" Y="-1.20500" Z="0.00000" />
+          <Rotation X="-1.57080" Z="1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Snakeye_Strut00" Ref="KSArmory_Mk82Strut_SubPart">
+        <Transform>
+          <Position X="0.29550" Y="-0.78000" Z="0.00000" />
+          <Rotation Z="-1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Snakeye_Strut01" Ref="KSArmory_Mk82Strut_SubPart">
+        <Transform>
+          <Position X="0.35050" Y="-0.78000" Z="0.05500" />
+          <Rotation X="-1.57080" Z="-1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Snakeye_Strut02" Ref="KSArmory_Mk82Strut_SubPart">
+        <Transform>
+          <Position X="0.40550" Y="-0.78000" Z="0.00000" />
+          <Rotation X="-3.14159" Z="-1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Snakeye_Strut03" Ref="KSArmory_Mk82Strut_SubPart">
+        <Transform>
+          <Position X="0.35050" Y="-0.78000" Z="-0.05500" />
+          <Rotation X="1.57080" Z="-1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Snakeye_Collar00" Ref="KSArmory_Mk82Collar_SubPart">
+        <Transform>
+          <Position X="0.35050" Y="-0.78000" Z="0.00000" />
+          <Rotation Z="1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Snakeye_Spring00" Ref="KSArmory_Mk82Spring_SubPart">
+        <Transform>
+          <Position X="0.35050" Y="-0.80000" Z="0.00000" />
+          <Rotation Z="1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Snakeye_Vane00" Ref="KSArmory_Mk82Vane_SubPart">
+        <Transform>
+          <Position X="0.35050" Y="-0.16000" Z="0.00000" />
+          <Rotation Z="1.57080" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+    <Connectors>
+      <!-- Attaches by the ejector's upper face, the mesh origin. -->
+      <Connector Key="_mk82ConnectorBase">
+        <Transform>
+          <Position X="0.00000" />
+          <Rotation Z="3.14159" />
+        </Transform>
+      </Connector>
+      <!-- Mates with the Weapon Mount's station node, or the hidden pylon's. -->
+      <Connector Key="_mk82ConnectorPylon">
         <Transform>
           <Position X="0.00000" />
           <Rotation Z="3.14159" />
