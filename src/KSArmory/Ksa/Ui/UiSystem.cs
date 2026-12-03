@@ -540,6 +540,19 @@ internal sealed partial class Ui
         ImGui.SameLine();
         DrawHoldLine(_system, _policy.AutoEngage);
 
+        // Beside the trigger: a shift-click is made mid-engagement, and so is letting it go.
+        if (_system.Designation.Kind != AimpointKind.None)
+        {
+            ImGui.SameLine();
+            if (ImGui.SmallButton("Clear target"))
+            {
+                if (_roster.For(Focused) is { } selected) _roster.ClearWeaponDesignation(selected);
+                else _system.ClearDesignation();
+            }
+            Tip($"Lets go of {_system.DesignationName}, which a shift-click set, on every station of this weapon. "
+                + "The turret goes back to what its radar is holding.");
+        }
+
         if (_system.Rounds.Count > 0)
         {
             ImGui.SameLine();

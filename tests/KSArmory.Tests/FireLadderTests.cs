@@ -150,6 +150,15 @@ public class FireLadderTests
     }
 
     [Fact]
+    public void GunsLaidOffTheLockHoldAutomaticFireAndNotTheTrigger()
+    {
+        FireConditions now = Ready() with { HasTubes = false, GunsOffTheLock = true };
+
+        Assert.StartsWith("the guns are laid elsewhere", Hold(now));
+        Assert.False(BindsTrigger(now));
+    }
+
+    [Fact]
     public void AGunOnlyLauncherReportsItsBelt()
     {
         Assert.Equal("belt empty", Hold(Ready() with { HasTubes = false, BeltEmpty = true }));

@@ -43,6 +43,12 @@ internal readonly record struct FireConditions
     /// <summary>The turret is laid where the operator is pointing rather than at the target.</summary>
     public required bool RingIsOnCursor { get; init; }
 
+    /// <summary>
+    /// Something other than the lock laid the guns -- a designated place, another craft or a manual pose -- so a
+    /// burst automatic fire starts would not go at it.
+    /// </summary>
+    public bool GunsOffTheLock { get; init; }
+
     /// <summary>Rounds leave along the tube, so where it points decides where they go.</summary>
     public required bool LaunchAlongTube { get; init; }
 
@@ -197,6 +203,9 @@ internal static class FireLadder
         }
 
         if (!ThreatModel.MayEngage(locked, policy.Iff)) return Targeting(tubes, "target is not engageable (IFF)");
+
+        // A burst goes where the guns point, and something else laid them.
+        if (!tubes && now.GunsOffTheLock) return AutoOnly($"the guns are laid elsewhere, not on {now.LockedName}");
 
         // Binding: the trigger fires at the lock, and the shot refuses a seeker released off-axis
         // because it would never steer. Only a launcher that cannot train stays here for long.

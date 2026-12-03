@@ -751,6 +751,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                 GunsAreLaid = GunsAreLaid,
                 RingIsOnGunLead = _ringIsOnGunLead,
                 RingIsOnCursor = _ringIsOnCursor,
+                GunsOffTheLock = locked is not null && !GunsLaidForTheLock(locked),
                 LaunchAlongTube = Profile.LaunchAlongTube,
 
                 Locked = locked,
@@ -1500,6 +1501,19 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     }
 
     // Not gated on the missiles: inside their 1.2 km minimum the cannon are all there is.
+    // A burst goes where the guns point, so auto-engage fires at the lock only when that is what laid them -- the
+    // tracking rung, the operator's cursor, or a designation of the locked craft. Laid on a place, a lock elsewhere
+    // would put every burst into that place.
+    private bool GunsLaidForTheLock(Track locked) => _turretRung switch
+    {
+        TurretRung.Tracking or TurretRung.Cursor => true,
+        TurretRung.Designated => Designation.Kind == AimpointKind.Vehicle
+                                 && ReferenceEquals(Designation.Handle, locked.Contact.Handle),
+        _ => false,
+    };
+
+    private TurretRung _turretRung = TurretRung.Stowed;
+
     private void UpdateGunFireControl(double dt)
     {
         if (!Profile.HasCannon)
@@ -1522,7 +1536,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         bool wantToFire = manual
                           || _policy.AutoEngage && _policy.GunsEnabled
                           && IsOperational && GunsAreLaid
-                          && Radar.Locked is { } locked
+                          && Radar.Locked is { } locked && GunsLaidForTheLock(locked)
                           && ThreatModel.MayEngage(locked, _policy.Iff)
                           && locked.Range >= Shell.MinRange
                           && locked.Range <= Shell.MaxRange;
@@ -1779,6 +1793,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             }
         }
 
+        _turretRung = rung;
         (_ringIsOnGunLead, _ringIsOnCursor) = TurretMode.Claims(rung, _ringIsOnGunLead);
         if (!watchedLay) _layHandle = null;
 
