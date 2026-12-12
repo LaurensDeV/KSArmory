@@ -117,6 +117,30 @@ def atlas_mesh_names(glb_path):
     return {m.get("name") for m in gltf.get("meshes", [])}
 
 
+COLLISION_PRIMITIVES = ("_ColPrim_Box", "_ColPrim_Sphere", "_ColPrim_Capsule", "_ColPrim_Cylinder")
+
+
+def registered_mesh_ids(atlas_el, names):
+    """The Ids an atlas registers its meshes under, by MeshAtlasFileReference.GetMeshId.
+
+    Since 2026.12.7.6067 an atlas not marked HostOnly skips every mesh named "_Col...", so a collider
+    hull's mesh has to come from a HostOnly atlas or its part fails to load.
+    """
+    host_only = atlas_el.get("HostOnly", "false").lower() == "true"
+    only = {m.text for m in atlas_el.findall("Meshes/Mesh") if m.text}
+    suffix = "_Inverted" if atlas_el.get("Inverted", "false").lower() == "true" else ""
+    ids = set()
+    for name in names:
+        if not name or name.startswith(COLLISION_PRIMITIVES):
+            continue
+        if not host_only and name.startswith("_Col"):
+            continue
+        if only and name not in only:
+            continue
+        ids.add(name + suffix)
+    return ids
+
+
 def check_file(path, core_subparts, core_materials, core_substances, own_prefixes=("KSArmory_",)):
     """Returns (problems, references checked) for one asset XML."""
     problems = checked = 0
@@ -144,7 +168,7 @@ def check_file(path, core_subparts, core_materials, core_substances, own_prefixe
         if names is None:
             problems += 1
         else:
-            meshes_in_atlas |= names
+            meshes_in_atlas |= registered_mesh_ids(el, names)
             print(f"  atlas: {el.get('Path')}  ({len(names)} meshes)")
 
     for tag in TEXTURE_TAGS:
@@ -645,6 +669,38 @@ def check_assets_declared():
             print(f"  MISSING {name} -- listed in mod.toml, not on disk", file=sys.stderr)
             problems += 1
 
+    return problems, checked
+
+
+def check_collider_mesh_refs():
+    """Every collider mesh a part names is registered by one of the mod's atlases.
+
+    The hulls sit in the game-data file, which declares no atlas, so check_file never sees them. A
+    hull naming a mesh no atlas registers hides the whole part from the editor.
+    """
+    problems = checked = 0
+    registered = set()
+    refs = []
+    for path in sorted(MOD.glob("KSArmory*.xml")):
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError:
+            continue
+        for el in root.iter("MeshAtlas"):
+            atlas = path.parent / el.get("Path", "")
+            names = atlas_mesh_names(atlas) if atlas.is_file() else None
+            if names is not None:
+                registered |= registered_mesh_ids(el, names)
+        refs += [(path.name, el.get("Ref")) for el in root.iter("Mesh")
+                 if (el.get("Ref") or "").startswith("_Col")]
+    for where, ident in refs:
+        checked += 1
+        if ident not in registered:
+            print(f"  UNRESOLVED collider Mesh Ref=\"{ident}\" in {where} -- no atlas registers it; "
+                  f"a \"_Col\" mesh needs an atlas marked HostOnly", file=sys.stderr)
+            problems += 1
+    if problems == 0:
+        print(f"  {checked} collider mesh reference(s), all registered")
     return problems, checked
 
 
@@ -2449,6 +2505,11 @@ def main():
 
     print("checking every editor tag a part names is defined")
     p, c = check_editor_tags(None if offline else CORE)
+    problems += p
+    checked += c
+
+    print("checking every collider mesh a part names is registered")
+    p, c = check_collider_mesh_refs()
     problems += p
     checked += c
 
