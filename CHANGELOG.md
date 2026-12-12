@@ -1,3 +1,31 @@
+## [0.10.6](https://github.com/LaurensDeV/KSArmory/compare/v0.10.5...v0.10.6) (2026-12-12)
+
+### Features
+
+* **bombs:** add the Mk 82 Snakeye on its own ejector rack ([f42feed](https://github.com/LaurensDeV/KSArmory/commit/f42feed9ce70e737a1bb85c2429b26c3f06ce244))
+* **f16:** draw a HUD on the F-16's combiner in the cockpit view ([d5d259c](https://github.com/LaurensDeV/KSArmory/commit/d5d259c67bb6ceaa3b624c2f8012a6aea30069ef))
+* **f16:** fly an F-16 with an M61A1 in its wing root ([1f847d5](https://github.com/LaurensDeV/KSArmory/commit/1f847d5973c07d8e103f6bc10a782881ab6fb7d6))
+* **gun:** hold auto fire while a designation lays the guns ([1bd86b1](https://github.com/LaurensDeV/KSArmory/commit/1bd86b11767b6b0acbbb6e4ff3bd2b66fbb0c07e))
+* **gun:** mark where mouse aim lands, and where the barrel points ([bd458a6](https://github.com/LaurensDeV/KSArmory/commit/bd458a6c9b8ad94e3d21737192845e25e44b275d))
+* **rounds:** lag a steering body behind its command and charge its turn ([dcd0053](https://github.com/LaurensDeV/KSArmory/commit/dcd00533839d21a9cb1892fe1927c90f36f41d4b))
+* **rounds:** limit fin authority by the air's dynamic pressure ([2669eed](https://github.com/LaurensDeV/KSArmory/commit/2669eede4958d8ab036da5f676cab5bc88512744))
+* **turret:** mark the cursor, the gun and the lead under mouse aim ([64395c0](https://github.com/LaurensDeV/KSArmory/commit/64395c028f7f7718078f9a573004b7ebc56b00c1))
+
+### Fixes
+
+* **clouds:** stop the cloud pass rebuilding and leaking every frame ([81a1a06](https://github.com/LaurensDeV/KSArmory/commit/81a1a066fd4c7a034d91df49fc1c6aa24d5d6649))
+* **f16:** load the F-16 again on KSA 2026.12.7.6067 ([2259ee1](https://github.com/LaurensDeV/KSArmory/commit/2259ee189e736bc9c515356feaf175ffd36bc65d))
+* **feedback:** keep the health check out of the rate limiter ([c59dcc8](https://github.com/LaurensDeV/KSArmory/commit/c59dcc867d13bdb3507169b29197bb0d3f97684b))
+* **icbm:** null and turn a short shot's split above the air at cutoff ([f074207](https://github.com/LaurensDeV/KSArmory/commit/f0742070c8d91c22d1164197c1066a14ebff28e4))
+* **mirv:** give the MIRV bus an antenna so it keeps control on KSA 6067 ([f52c420](https://github.com/LaurensDeV/KSArmory/commit/f52c42041a6294fc0b9aea6b2f9d9e9c48e37468))
+* **model:** turn the inside-out shells on the ALE-47 and IRST outward ([b20970d](https://github.com/LaurensDeV/KSArmory/commit/b20970dd1e933764b4bdc5862028ad1fc436e4ac))
+* **rails:** carry a released round about the craft's centre of mass ([6da8e97](https://github.com/LaurensDeV/KSArmory/commit/6da8e972eb51aa782957190968062d29d446201e))
+* **visuals:** light a craft under a distant fireball in its own colours ([e2789dd](https://github.com/LaurensDeV/KSArmory/commit/e2789dd7b3be0590dfab1115c7eac5c40e3ad1a8))
+
+### Build and packaging
+
+* **ksa:** retarget 2026.12.7.6067 ([305b4c1](https://github.com/LaurensDeV/KSArmory/commit/305b4c173cfd568878495d7b1e0e0ba939ec8fa8))
+
 ## [0.10.5](https://github.com/LaurensDeV/KSArmory/compare/v0.10.4...v0.10.5) (2026-11-24)
 
 ### Features
