@@ -1739,7 +1739,8 @@ internal sealed class Bridge : IViewPose
     // the old module and keep nothing, so that is checked first.
     private static Reply ReloadShaders()
     {
-        MethodInfo? doLoad = typeof(FileReference).GetMethod("DoLoad", BindingFlags.NonPublic | BindingFlags.Instance);
+        MethodInfo? doLoad = typeof(FileReference).GetMethod("DoLoad", BindingFlags.NonPublic | BindingFlags.Instance,
+                                                                 Type.EmptyTypes);
         if (doLoad is null) return Failed("FileReference.DoLoad did not resolve");
 
         List<string> reloaded = [];
