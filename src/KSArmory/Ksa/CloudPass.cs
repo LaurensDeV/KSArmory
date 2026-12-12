@@ -38,9 +38,6 @@ internal static class CloudPass
     private const int FireLightGroupX = 16;
     private const int FireLightGroupY = 8;
 
-    // The albedo the fill assumes where the planet's cannot be read: KSA's own default, 0.5 to the 2.2.
-    private const double FireLightAlbedo = 0.218;
-
     // The compute shader's workgroup, which has to match KSArmoryCloud.comp's local_size.
     private const int Group = 8;
 
@@ -154,6 +151,7 @@ internal static class CloudPass
         public VkImageView FireLightDepth;
         public VkImageView FireLightNormal;
         public VkImageView FireLightIrradiance;
+        public VkImageView FireLightAlbedo;
         public readonly ComputePipelineWrapper?[] Resolve = new ComputePipelineWrapper?[2];
         public int Parity;
 
@@ -2204,7 +2202,7 @@ internal static class CloudPass
     {
         public float4x4 InvViewProj;
         public float4 LightRange;          // the light as KSA was handed it, camera-relative, and its range
-        public float4 Radiant;             // its colour times its intensity, and the planet's mean albedo
+        public float4 Radiant;             // its colour times its intensity; w unused
         public float4 Cce2Ccf;             // the planet's rotation, world to its own frame, as a quaternion
         public float4 GroundMap;           // its colour map and a sampler, bindless; negative for none
     }
@@ -2220,21 +2218,23 @@ internal static class CloudPass
         if (!TryPrePass(viewport, view, out IRenderImage? normalImage, out IRenderImage? roughnessImage)) return;
         if (normalImage is not RenderImage normal || roughnessImage is not RenderImage roughness) return;
         if (Program.Instance?.PrePassRenderer?.OpaquePrePassData.DepthTextureForSampling is not { } prePassDepth) return;
+        if (!TryPrePassAlbedo(out RenderImage? albedo)) return;
         if (!TryPrePassIrradiance(out RenderImage? irradiance)) return;
 
         if (view.FireLight is null
             || !view.FireLightDepth.Equals(prePassDepth.ImageView)
             || !view.FireLightNormal.Equals(normal.ImageView)
+            || !view.FireLightAlbedo.Equals(albedo!.ImageView)
             || !view.FireLightIrradiance.Equals(irradiance!.ImageView))
         {
-            if (!BuildFireLight(view, depth, prePassDepth, normal, roughness, irradiance!)) return;
+            if (!BuildFireLight(view, depth, prePassDepth, normal, roughness, albedo!, irradiance!)) return;
         }
 
         FireLightPush push = new()
         {
             InvViewProj = camera.VPInv.viewProjection,
             LightRange = new float4((float)lightEgo.X, (float)lightEgo.Y, (float)lightEgo.Z, range),
-            Radiant = new float4(radiant.X, radiant.Y, radiant.Z, (float)MeanAlbedo(camera.NearbyCelestial)),
+            Radiant = new float4(radiant.X, radiant.Y, radiant.Z, 0f),
             Cce2Ccf = Cce2CcfQuaternion(camera.NearbyCelestial),
             GroundMap = GroundMapFor(camera.NearbyCelestial),
         };
@@ -2273,23 +2273,14 @@ internal static class CloudPass
         return true;
     }
 
-    // The fill does not read the G-buffer's albedo, so it takes the albedo the
-    // terrain round it averages -- KSA's own meanDiffuseLuminosity, which is what Planet.frag scales the
-    // ground's colour to -- and the pixel's own hue. A fixed number instead was the terrain's several
-    // times over, and the pad glowed beside the grass.
-    private static double MeanAlbedo(Celestial? body)
+    // KSA's G-buffer albedo: linear, from the surface's own texture, what its deferred lighting reads
+    // (PbrMaterial.frag). The base ColorTargets are normal, PBR and albedo; the scene colour is not among them.
+    private static bool TryPrePassAlbedo(out RenderImage? albedo)
     {
-        try
-        {
-            float? mean = body?.BodyTemplate.ScatteringReference?.MeanDiffuseLuminosity is { } reference
-                              ? (float)reference
-                              : null;
-            return mean is { } m && float.IsFinite(m) && m > 0f ? Math.Pow(m, 2.2) : FireLightAlbedo;
-        }
-        catch
-        {
-            return FireLightAlbedo;
-        }
+        albedo = Program.Instance?.PrePassRenderer?.OpaquePrePassData is { ColorTargets.Length: >= 3 } prePass
+                     ? prePass.ColorTargets[2].Output
+                     : null;
+        return albedo is not null;
     }
 
     // The planet's rotation as the shader applies it, built from what Transform does to each axis
@@ -2382,7 +2373,7 @@ internal static class CloudPass
     }
 
     private static bool BuildFireLight(View view, IRenderImage depth, RenderImage prePassDepth, RenderImage normal,
-                                       RenderImage roughness, RenderImage irradiance)
+                                       RenderImage roughness, RenderImage albedo, RenderImage irradiance)
     {
         view.FireLight = null;
         if (!ModLibrary.TryGet<ShaderReference>(FireLightShaderId, out var shader) || shader is null)
@@ -2395,7 +2386,7 @@ internal static class CloudPass
 
         IRenderImage[] storageTargets = [view.Target];
         IRenderImage[] depthTargets = [depth, prePassDepth];
-        VkImageView[] readOnly = [normal.ImageView, roughness.ImageView, irradiance.ImageView];
+        VkImageView[] readOnly = [normal.ImageView, roughness.ImageView, irradiance.ImageView, albedo.ImageView];
         VkPushConstantRange[] ranges = PushRanges<FireLightPush>();
 
         VkDescriptorSetLayout[] external = [Program.Instance.TextureSystem.Layout];
@@ -2407,6 +2398,7 @@ internal static class CloudPass
         view.FireLightDepth = prePassDepth.ImageView;
         view.FireLightNormal = normal.ImageView;
         view.FireLightIrradiance = irradiance.ImageView;
+        view.FireLightAlbedo = albedo.ImageView;
 
         return true;
     }
