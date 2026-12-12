@@ -265,7 +265,7 @@ parses as it is.
   tool takes `KSA_DIR` to override it. On this box the Ahwoo/Neutrino launcher's library,
   `/mnt/c/Program Files/Ahwoo/Games/Kitten Space Agency`; a hand-unpacked copy used to sit at
   `/mnt/c/Program Files/Kitten Space Agency`, which is still tried (Windows game, WSL dev)
-- **KSA build these notes were taken against**: `2026.11.25.5949`
+- **KSA build these notes were taken against**: `2026.12.7.6067`
 - The system `dotnet` is 8.0 and **cannot build this** — the mod targets **net10.0**
   (`error NETSDK1045`). A .NET 10 SDK is installed at `~/.dotnet`.
   **Use `tools/build.sh` / `tools/test.sh`**, which source `tools/env.sh` to fix PATH. Bare
@@ -2699,10 +2699,10 @@ mis-tagged guard is found before a merge rather than never — what is lost is *
   to the part of the line that passes under the body's highest terrain, so a contact well above
   the ground costs nothing whatever the count says. A sphere containing the terrain cannot produce
   a false negative, which is why the cheap test can stand in front of the exact one — **and
-  `MaxTerrainHeightApprox` is not such a sphere.** It is computed in the `Celestial` constructor,
-  before `Universe.SetupRenderData` populates the modifiers, so it omits erosion, dunes and detail
-  entirely, so the mask uses `KsaWorld.MaxTerrainHeightMetres` instead: the template's exact base-field
-  maximum plus 8 km of modifier headroom. `docs/KSA-TERRAIN.md` has the reading.
+  `MaxTerrainHeightApprox` is not such a sphere.** It is the highest of a few thousand sampled
+  directions, refined by a local search, so it can only undershoot, and on a body with modifiers it
+  is zero until the planet's render data is built. The mask uses `KsaWorld.MaxTerrainHeightMetres`
+  instead: the template's exact base-field maximum plus 8 km of modifier headroom. `docs/KSA-TERRAIN.md` has the reading.
 
   An unreadable height field makes **no claim** rather than reading as flat ground: flat would put
   every sensor's horizon back at the mean sphere, planet-wide, with nothing to announce it.

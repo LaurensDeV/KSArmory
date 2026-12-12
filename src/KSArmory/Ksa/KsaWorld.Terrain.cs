@@ -59,8 +59,8 @@ internal static partial class KsaWorld
     private const double TerrainModifierHeadroomMetres = 8_000.0;
 
     // A bound the cheap reject may stand in front of the exact test with. Not MaxTerrainHeightApprox,
-    // computed before the modifiers exist: ~5,692 m where the base field reaches 8,011
-    // (docs/KSA-TERRAIN.md). MaxTerrainRadius is exact for the base field.
+    // a maximum over sampled directions and so under the true one (docs/KSA-TERRAIN.md).
+    // MaxTerrainRadius is exact for the base field.
     private static double MaxTerrainHeightMetres(Celestial body)
     {
         try
@@ -69,11 +69,11 @@ internal static partial class KsaWorld
 
             return double.IsFinite(exact) && exact > 0.0
                        ? exact + TerrainModifierHeadroomMetres
-                       : body.MaxTerrainHeightApprox;
+                       : body.Terrain.MaxTerrainHeightApprox;
         }
         catch
         {
-            return body.MaxTerrainHeightApprox;
+            return body.Terrain.MaxTerrainHeightApprox;
         }
     }
 

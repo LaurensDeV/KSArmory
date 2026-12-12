@@ -7,7 +7,7 @@ This is the checklist for a KSA update: anything here that changed shape in the 
 build is a breaking change for this mod, and anything not here cannot be. See the
 `upgrade-ksa` skill, which diffs the decompiled sources against exactly this list.
 
-419 types and 1096 members across 12 assemblies.
+424 types and 1100 members across 12 assemblies.
 
 ## BepuUtilities
 
@@ -111,6 +111,7 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `void AddQuadFilled(Brutal.ImGuiApi.ImDrawListPtr, ref Brutal.Numerics.float2, ref Brutal.Numerics.float2, ref Brutal.Numerics.float2, ref Brutal.Numerics.float2, Brutal.ImGuiApi.ImColor8)`
 - `void AddRect(Brutal.ImGuiApi.ImDrawListPtr, ref Brutal.Numerics.float2, ref Brutal.Numerics.float2, Brutal.ImGuiApi.ImColor8, float, Brutal.ImGuiApi.ImDrawFlags, float)`
 - `void AddRectFilled(Brutal.ImGuiApi.ImDrawListPtr, ref Brutal.Numerics.float2, ref Brutal.Numerics.float2, Brutal.ImGuiApi.ImColor8, float, Brutal.ImGuiApi.ImDrawFlags)`
+- `void AddText(Brutal.ImGuiApi.ImDrawListPtr, Brutal.ImGuiApi.ImFontPtr, float, ref Brutal.Numerics.float2, Brutal.ImGuiApi.ImColor8, Brutal.ImGuiApi.ImString, float, ref System.Nullable`1<Brutal.Numerics.float4>)`
 - `void AddText(Brutal.ImGuiApi.ImDrawListPtr, ref Brutal.Numerics.float2, Brutal.ImGuiApi.ImColor8, Brutal.ImGuiApi.ImString)`
 - `void AddTriangle(Brutal.ImGuiApi.ImDrawListPtr, ref Brutal.Numerics.float2, ref Brutal.Numerics.float2, ref Brutal.Numerics.float2, Brutal.ImGuiApi.ImColor8, float)`
 - `void AddTriangleFilled(Brutal.ImGuiApi.ImDrawListPtr, ref Brutal.Numerics.float2, ref Brutal.Numerics.float2, ref Brutal.Numerics.float2, Brutal.ImGuiApi.ImColor8)`
@@ -121,12 +122,17 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 *referenced as a type only*
 
+### Brutal.ImGuiApi.ImFontPtr
+
+*referenced as a type only*
+
 ### Brutal.ImGuiApi.ImGui
 
 - `Brutal.ImGuiApi.ImColor8 GetColorU32(Brutal.ImGuiApi.ImGuiCol, float)`
 - `Brutal.ImGuiApi.ImDrawListPtr GetBackgroundDrawList(Brutal.ImGuiApi.ImGuiViewportPtr)`
 - `Brutal.ImGuiApi.ImDrawListPtr GetForegroundDrawList(Brutal.ImGuiApi.ImGuiViewportPtr)`
 - `Brutal.ImGuiApi.ImDrawListPtr GetWindowDrawList()`
+- `Brutal.ImGuiApi.ImFontPtr GetFont()`
 - `Brutal.ImGuiApi.ImGuiIOPtr GetIO()`
 - `Brutal.ImGuiApi.ImGuiStylePtr GetStyle()`
 - `Brutal.ImGuiApi.ImGuiViewportPtr FindViewportByID(Brutal.ImGuiApi.ImGuiID)`
@@ -801,13 +807,8 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `Brutal.Numerics.double3 GetPositionEcl()`
 - `Brutal.Numerics.double3 GetVelocityEcl()`
 - `Brutal.Numerics.doubleQuat GetBodyFixed2Ecl()`
-- `KSA.AtmosphereReference GetAtmosphereReference()`
 - `KSA.KeyHash get_Hash()`
 - `KSA.OrbitView OrbitView`
-- `KSA.PhysicalAtmosphere GetPhysicalAtmosphere()`
-- `KSA.Rendering.Water.Data.OceanReference GetOceanReference()`
-- `bool IsBillboarded()`
-- `double get_MaxTerrainRadius()`
 - `double get_MeanRadius()`
 - `string get_Id()`
 - `void UpdatePerFrameData()`
@@ -815,9 +816,6 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 ### KSA.AstronomicalTemplate
 
 - `KSA.AuroraReference GetAurora()`
-- `KSA.CloudsReference CloudsReference`
-- `KSA.DataReference`1<KSA.TextureReference> DiffuseReference`
-- `KSA.HapkeScatteringReference ScatteringReference`
 - `KSA.MagnetosphereReference MagnetosphereReference`
 
 ### KSA.Atmosphere.Rendering.CloudRenderer
@@ -954,8 +952,13 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `Brutal.Numerics.doubleQuat GetCcf2Cci(KSA.UniverseTime)`
 - `Brutal.Numerics.doubleQuat GetCci2Cce()`
 - `Brutal.Numerics.doubleQuat GetCci2Ccf()`
+- `KSA.AtmosphereReference GetAtmosphereReference()`
 - `KSA.CelestialTemplate get_BodyTemplate()`
+- `KSA.CelestialTerrain get_Terrain()`
 - `KSA.IParentBody get_Parent()`
+- `KSA.PhysicalAtmosphere GetPhysicalAtmosphere()`
+- `KSA.Rendering.Water.Data.OceanReference GetOceanReference()`
+- `bool IsBillboarded()`
 - `double GetAngularVelocity()`
 - `double GetLatitudeFromCce(Brutal.Numerics.double3)`
 - `double GetLongitudeFromCce(Brutal.Numerics.double3)`
@@ -963,7 +966,7 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `double GetTerrainHeightFromDirCce(Brutal.Numerics.double3, bool)`
 - `double GetTerrainHeightFromDirCcf(Brutal.Numerics.double3, bool)`
 - `double get_Mass()`
-- `double get_MaxTerrainHeightApprox()`
+- `double get_MaxTerrainRadius()`
 - `void AddEmitter(Handle<KSA.Rendering.Particles.ParticleUpdateData, KSA.Rendering.Particles.ParticleRenderData>)`
 - `void RemoveEmitter(Handle<KSA.Rendering.Particles.ParticleUpdateData, KSA.Rendering.Particles.ParticleRenderData>)`
 
@@ -976,7 +979,13 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 ### KSA.CelestialTemplate
 
+- `KSA.CloudsReference CloudsReference`
+- `KSA.DataReference`1<KSA.TextureReference> DiffuseReference`
 - `System.Collections.Generic.List`1<KSA.LocationReference> Locations`
+
+### KSA.CelestialTerrain
+
+- `double get_MaxTerrainHeightApprox()`
 
 ### KSA.ChamberCore`1
 
@@ -1033,6 +1042,10 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 - `float CombustionPressureMax`
 
+### KSA.CommsSignal
+
+- `KSA.SignalStatus get_Status()`
+
 ### KSA.ConicalTankTemplate
 
 - `KSA.DistanceReference Length`
@@ -1053,6 +1066,10 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 *referenced as a type only*
 
+### KSA.ControlAuthority
+
+*referenced as a type only*
+
 ### KSA.Controller
 
 - `Brutal.GlfwApi.GlfwCursorMode GetCursorMode()`
@@ -1061,6 +1078,10 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `bool OnCursorPos(Brutal.GlfwApi.GlfwWindow, Brutal.Numerics.double2)`
 - `bool OnMouseButton(Brutal.GlfwApi.GlfwWindow, Brutal.GlfwApi.GlfwMouseButton, Brutal.GlfwApi.GlfwButtonAction, Brutal.GlfwApi.GlfwModifier)`
 - `bool OnScroll(Brutal.GlfwApi.GlfwWindow, Brutal.Numerics.double2)`
+
+### KSA.CopyOnWriteList`1
+
+*referenced as a type only*
 
 ### KSA.CrewDisposition
 
@@ -1272,10 +1293,6 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 - `Brutal.Numerics.float3 Transform(Brutal.Numerics.float3, Brutal.Numerics.floatQuat)`
 
-### KSA.FloatReference
-
-- `float op_Implicit(KSA.FloatReference)`
-
 ### KSA.FxDeformation
 
 - `void ClearDents()`
@@ -1359,10 +1376,6 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `Brutal.Numerics.float2 ProjectOnImage(Brutal.Numerics.float2, Brutal.Numerics.float2, double, double, Brutal.Numerics.float2, Brutal.Numerics.float2)`
 - `KSA.GenericImGuiViewport Viewport`
 
-### KSA.HapkeScatteringReference
-
-- `KSA.FloatReference MeanDiffuseLuminosity`
-
 ### KSA.IChannel
 
 - `bool IsPlaying()`
@@ -1405,7 +1418,7 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `Brutal.Numerics.double3 GetAngularVelocityCce()`
 - `Brutal.Numerics.double3 GetAngularVelocityCci()`
 - `Brutal.Numerics.doubleQuat GetCce2Cci()`
-- `System.Collections.Generic.List`1<KSA.IOrbiter> get_Children()`
+- `KSA.CopyOnWriteList`1<KSA.IOrbiter> get_Children()`
 - `double get_Mu()`
 
 ### KSA.IPosition
@@ -1653,6 +1666,10 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 - `KSA.MassProperties Props`
 
+### KSA.OpaquePrePassData
+
+*referenced as a type only*
+
 ### KSA.Orbit
 
 - `Brutal.Numerics.byte4 OrbitLineColor`
@@ -1876,12 +1893,15 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 ### KSA.PrePassData
 
-- `KSA.Rendering.MultiRenderTarget Target`
+- `Brutal.VulkanApi.VkExtent2D get_Extent()`
+- `KSA.Rendering.RenderImage get_DepthTextureForSampling()`
+- `KSA.Rendering.RenderImage get_NormalTextureForSampling()`
+- `KSA.Rendering.RenderImage get_RoughnessTextureForSampling()`
+- `KSA.Rendering.TargetImage[] get_ColorTargets()`
 
 ### KSA.PrePassRenderer
 
-- `KSA.PrePassData OpaquePrePassData`
-- `bool get_OpaqueHasValidDepth()`
+- `KSA.OpaquePrePassData OpaquePrePassData`
 
 ### KSA.PressureReference
 
@@ -1995,12 +2015,6 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `KSA.Vehicle Target`
 - `System.Collections.Generic.List`1<KSA.Rendering.Lighting.Light> Lights`
 
-### KSA.Rendering.MultiRenderTarget
-
-- `Brutal.VulkanApi.VkExtent2D get_Extent()`
-- `KSA.Rendering.RenderImage get_DepthImage()`
-- `KSA.Rendering.RenderImage[] get_ColorImage()`
-
 ### KSA.Rendering.Particles.ExplosionReference
 
 *referenced as a type only*
@@ -2066,6 +2080,10 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `KSA.Rendering.RenderImage get_ColorImage()`
 - `KSA.Rendering.RenderImage get_ColorMsaa()`
 - `KSA.Rendering.RenderImage get_DepthImage()`
+
+### KSA.Rendering.TargetImage
+
+- `KSA.Rendering.RenderImage get_Output()`
 
 ### KSA.Rendering.Water.Data.OceanReference
 
@@ -2168,6 +2186,10 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 - `KSA.SievertsPerSecond op_Addition(KSA.SievertsPerSecond, KSA.SievertsPerSecond)`
 - `void .ctor(double)`
+
+### KSA.SignalStatus
+
+*referenced as a type only*
 
 ### KSA.SimSpeed
 
@@ -2351,6 +2373,8 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `Brutal.Numerics.float3 get_BoundingBoxHalfExtentsAsmb()`
 - `Connector get_ControlConnector()`
 - `InitialKinematicState GetInitialKinematicStateForLocation(KSA.Celestial, KSA.UniverseTime, double, double, Brutal.Numerics.double3, Brutal.Numerics.double3, Brutal.Numerics.double3, Brutal.Numerics.byte4)`
+- `KSA.CommsSignal Signal`
+- `KSA.ControlAuthority get_Authority()`
 - `KSA.CrewSeatResult AddCrewToFirstAvailableSeat(KSA.KeyHash)`
 - `KSA.FlightComputer get_FlightComputer()`
 - `KSA.FlightPlan get_FlightPlan()`

@@ -113,11 +113,12 @@ internal static class WingLoadsHook
     }
 
     // Only while the hook flies them: without it the hulls are all the aerodynamics the craft has.
+    // False is TryAdd's "no shape added": the aero voxel gather reads the newest shape on true.
     private static bool BeforeShape(ColliderTemplate template, ref bool __result)
     {
         if (!Installed || !F16Rig.FliesOwnAero(template.Key)) return true;
 
-        __result = true;
+        __result = false;
         return false;
     }
 

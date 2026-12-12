@@ -2217,10 +2217,9 @@ internal static class CloudPass
     {
         if (!Fireball.TryPushed(out double3 lightEgo, out float range, out float3 radiant)) return;
         if (!ReferenceEquals(viewport, Program.MainViewport)) return;
-        if (Program.Instance?.PrePassRenderer is not { OpaqueHasValidDepth: true } prePass) return;
-        if (prePass.OpaquePrePassData.Target is not { } target) return;
-        if (target.ColorImage is not [{ } normal, { } roughness, ..] || target.DepthImage is not { } prePassDepth) return;
-        if (target.Extent.Width != view.Width || target.Extent.Height != view.Height) return;
+        if (!TryPrePass(viewport, view, out IRenderImage? normalImage, out IRenderImage? roughnessImage)) return;
+        if (normalImage is not RenderImage normal || roughnessImage is not RenderImage roughness) return;
+        if (Program.Instance?.PrePassRenderer?.OpaquePrePassData.DepthTextureForSampling is not { } prePassDepth) return;
         if (!TryPrePassIrradiance(out RenderImage? irradiance)) return;
 
         if (view.FireLight is null
@@ -2259,24 +2258,22 @@ internal static class CloudPass
         }
     }
 
-    // KSA's pre-pass normal and roughness for this view, and whether this frame's can be trusted: the
-    // main view alone, at the view's size. The images are handed back even when untrusted, so the
-    // pipeline is not rebuilt.
+    // KSA's G-buffer normal and PBR target for this view: the main view alone, at the view's size. The
+    // PBR target's red is the roughness, and terrain and clutter write exactly one there.
     private static bool TryPrePass(IViewport viewport, View view, out IRenderImage? normal, out IRenderImage? roughness)
     {
         normal = null;
         roughness = null;
         if (!ReferenceEquals(viewport, Program.MainViewport)) return false;
-        if (Program.Instance?.PrePassRenderer is not { } prePass) return false;
-        if (prePass.OpaquePrePassData.Target is not { ColorImage: [{ } n, { } r, ..] } target) return false;
-        if (target.Extent.Width != view.Width || target.Extent.Height != view.Height) return false;
+        if (Program.Instance?.PrePassRenderer?.OpaquePrePassData is not { ColorTargets.Length: >= 2 } prePass) return false;
+        if (prePass.Extent.Width != view.Width || prePass.Extent.Height != view.Height) return false;
 
-        normal = n;
-        roughness = r;
-        return prePass.OpaqueHasValidDepth;
+        normal = prePass.NormalTextureForSampling;
+        roughness = prePass.RoughnessTextureForSampling;
+        return true;
     }
 
-    // The pre-pass keeps a surface's normal and not its colour, so the fill takes the albedo the
+    // The fill does not read the G-buffer's albedo, so it takes the albedo the
     // terrain round it averages -- KSA's own meanDiffuseLuminosity, which is what Planet.frag scales the
     // ground's colour to -- and the pixel's own hue. A fixed number instead was the terrain's several
     // times over, and the pad glowed beside the grass.

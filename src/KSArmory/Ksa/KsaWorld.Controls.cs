@@ -38,8 +38,8 @@ internal static partial class KsaWorld
     }
 
     /// <summary>
-    /// Whether KSA counts the craft as controllable, and why not. Since 2026.11.16.5901 that needs an able
-    /// crew or a powered probe core; it gates the player's keys and gauges, not the mod's commands.
+    /// Whether KSA counts the craft as controllable, and why not: an able crew or a powered probe core, and
+    /// since 2026.12.7.6067 a signal where the save's rules require one (docs/KSA-MODDING-NOTES.md).
     /// </summary>
     public static string ControlSaid(Vehicle craft)
     {
@@ -49,7 +49,8 @@ internal static partial class KsaWorld
 
             // KSA's own reason, private; its tooltip is the same thing as a localised string.
             _controlField ??= typeof(Vehicle).GetField("_control", BindingFlags.NonPublic | BindingFlags.Instance);
-            return $"not controllable ({_controlField?.GetValue(craft)?.ToString() ?? "reason unread"})";
+            return $"not controllable ({_controlField?.GetValue(craft)?.ToString() ?? "reason unread"}, " +
+                   $"{craft.Authority}, signal {craft.Signal.Status})";
         }
         catch
         {
