@@ -55,10 +55,9 @@ internal static class KineticRod
     ///
     /// <para>Newtonian impact theory — <c>C_N = 2 sin^2(alpha)</c> on the planform area — which is
     /// the right model at these Mach numbers and is generous rather than conservative: it credits
-    /// the whole flank as a flat plate. <b>Nothing in the mod computes this.</b>
-    /// <see cref="MunitionProfile.MaxLateralG"/> is a fiat limit and
-    /// <see cref="TailKit.Command"/> applies it whatever the air is doing, so this is the
-    /// physics the mod would need to acquire before a rod's authority meant anything.</para>
+    /// the whole flank as a flat plate. The mod's own <see cref="MunitionProfile.LateralGPerKpa"/> is
+    /// linear in pressure with no angle of attack, and the rod's profile leaves it at zero, so
+    /// <see cref="MunitionProfile.MaxLateralG"/> alone binds unless this is applied.</para>
     /// </summary>
     public static double AvailableG(double dynamicPressurePa, double alphaDeg)
     {

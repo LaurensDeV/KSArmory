@@ -38,9 +38,6 @@ internal static class CloudPass
     private const int FireLightGroupX = 16;
     private const int FireLightGroupY = 8;
 
-    // The albedo the fill assumes where the planet's cannot be read: KSA's own default, 0.5 to the 2.2.
-    private const double FireLightAlbedo = 0.218;
-
     // The compute shader's workgroup, which has to match KSArmoryCloud.comp's local_size.
     private const int Group = 8;
 
@@ -154,6 +151,7 @@ internal static class CloudPass
         public VkImageView FireLightDepth;
         public VkImageView FireLightNormal;
         public VkImageView FireLightIrradiance;
+        public VkImageView FireLightAlbedo;
         public readonly ComputePipelineWrapper?[] Resolve = new ComputePipelineWrapper?[2];
         public int Parity;
 
@@ -175,8 +173,13 @@ internal static class CloudPass
     private static readonly Dictionary<int, View> _views = [];
     private const int MostPipelines = 2;
 
-    // Images dropped while a frame in flight may still read them, disposed once none can.
+    // Images and pipelines dropped while a frame in flight may still read them, destroyed once none can.
     private static readonly List<(RenderImage Image, long DueAt)> _graveyard = [];
+    private static readonly List<(ComputePipelineWrapper Pipeline, long DueAt)> _deadPipelines = [];
+
+    // Set when the pass throws, and cleared only by a release asked for, such as a shader reload: a
+    // pass that throws every frame rebuilt itself every frame, 60 pipelines a second.
+    private static bool _threw;
     private static long _recorded;
     private const long GraveFrames = 16;
 
@@ -234,13 +237,14 @@ internal static class CloudPass
     /// </summary>
     public static bool BuildFailed { get; private set; }
 
-    /// <summary>Drops the pipeline, so the next frame builds it again.</summary>
+    /// <summary>Drops the pipelines, destroyed once no frame in flight can read them, so the next frame builds them again.</summary>
     public static void Release()
     {
         _pipeline = null;
         foreach (View view in _views.Values) Bury(view);
         _views.Clear();
         BuildFailed = false;
+        _threw = false;
         LastMarkTile = 1.0;
     }
 
@@ -251,6 +255,19 @@ internal static class CloudPass
         _graveyard.Add((view.History[0], _recorded + GraveFrames));
         _graveyard.Add((view.History[1], _recorded + GraveFrames));
         _graveyard.Add((view.SceneCopy, _recorded + GraveFrames));
+
+        foreach (ComputePipelineWrapper? p in new[] { view.Shock, view.Rings, view.RingsMsaa, view.Holes, view.Leaks,
+                                                      view.Tracers, view.FireLight, view.Resolve[0], view.Resolve[1] })
+        {
+            BuryPipeline(p);
+        }
+        foreach (var beam in view.Beams) BuryPipeline(beam.Pipeline);
+        foreach (var cloud in view.Clouds) BuryPipeline(cloud.Pipeline);
+    }
+
+    private static void BuryPipeline(ComputePipelineWrapper? pipeline)
+    {
+        if (pipeline is not null) _deadPipelines.Add((pipeline, _recorded + GraveFrames));
     }
 
     private static void DisposeTheDue()
@@ -263,6 +280,16 @@ internal static class CloudPass
             catch { /* Already gone with the device. */ }
 
             _graveyard.RemoveAt(i);
+        }
+
+        for (int i = _deadPipelines.Count - 1; i >= 0; i--)
+        {
+            if (_deadPipelines[i].DueAt > _recorded) continue;
+
+            try { _deadPipelines[i].Pipeline.Destroy(Program.GetRenderer().Device); }
+            catch { /* Already gone with the device. */ }
+
+            _deadPipelines.RemoveAt(i);
         }
     }
 
@@ -383,6 +410,8 @@ internal static class CloudPass
     /// </summary>
     public static void RecordEarly(CommandBuffer commandBuffer, IViewport viewport, int frameIndex)
     {
+        if (_threw) return;
+
         try
         {
             if (!ReferenceEquals(viewport, Program.MainViewport)) return;
@@ -465,6 +494,7 @@ internal static class CloudPass
                 Release();
                 _tunedGeneration = ShaderTunables.Generation;
             }
+            if (_threw) return;
 
             View view = ViewFor(viewport, colour, width, height);
             view.Frames++;
@@ -510,7 +540,11 @@ internal static class CloudPass
             {
                 if (!Build(colour, depth, view, weatherColour, weatherDistance, shadowFixed, shadowFrame)) return;
 
-                if (view.Clouds.Count >= MostPipelines) view.Clouds.RemoveAt(0);
+                if (view.Clouds.Count >= MostPipelines)
+                {
+                    BuryPipeline(view.Clouds[0].Pipeline);
+                    view.Clouds.RemoveAt(0);
+                }
                 view.Clouds.Add((weatherColour, weatherDistance, shadows, _pipeline!));
             }
 
@@ -858,8 +892,9 @@ internal static class CloudPass
             Warn($"the pass threw and is standing down: {e.Message}");
             Release();
 
-            // After Release, which clears it: KSA compiles the shader at load, so a GLSL fault arrives here.
+            // After Release, which clears both: KSA compiles the shader at load, so a GLSL fault arrives here.
             BuildFailed = true;
+            _threw = true;
         }
     }
 
@@ -1058,7 +1093,7 @@ internal static class CloudPass
     private struct RingPush
     {
         public float4x4 InvViewProj;
-        public float4 CentreRadius;    // the centre, camera-relative, and the radius
+        public float4 CentreRadius;    // the centre, camera-relative, and the radius -- negative on the screen, in pixels, gaps in z
         public float4 UpInner;         // the local vertical, and a second ring's radius or zero
         public float4 Colour;          // the ink, and the brightness it keeps over dark ground
         public float4 TileWidth;       // the tile's first pixel, the line's half-width in pixels, dashes or zero -- or minus an ellipse's short radius
@@ -1085,7 +1120,9 @@ internal static class CloudPass
         bool skipSplats = !splatsOnly && main && _splatsPaintedEarly;
         if (main) _splatsPaintedEarly = splatsOnly;
 
-        if (GroundRings.Count == 0 || !GroundRings.Fresh) return;
+        bool ground = GroundRings.Count > 0 && GroundRings.Fresh;
+        bool screen = main && !splatsOnly && ScreenRings.Count > 0 && ScreenRings.Fresh;
+        if (!ground && !screen) return;
 
         // A splat paints the ground and nothing standing on it. KSA's pre-pass says which pixels are the
         // ground, for the main view alone; a window, or a frame it is not valid, has the shader's
@@ -1098,7 +1135,7 @@ internal static class CloudPass
         _rings.Clear();
         int left = int.MaxValue, top = int.MaxValue, right = 0, bottom = 0;
 
-        for (int i = 0; i < GroundRings.Count; i++)
+        for (int i = 0; ground && i < GroundRings.Count; i++)
         {
             if (!GroundRings.TryAt(i, out double3 centreEcl, out double3 up, out double radius,
                                    out double inner, out float4 colour, out int dashes,
@@ -1143,6 +1180,9 @@ internal static class CloudPass
             bottom = Math.Max(bottom, tile.OriginY + (tile.GroupsY * Group));
         }
 
+        int groundRings = _rings.Count;
+        if (screen) AddScreenRings(width, height, ref left, ref top, ref right, ref bottom);
+
         if (_rings.Count == 0) return;
 
         Span<VkImageMemoryBarrier2> one = stackalloc VkImageMemoryBarrier2[1];
@@ -1171,6 +1211,8 @@ internal static class CloudPass
                 marks++;
             }
 
+            if (_rings.Count > groundRings) ScreenRings.MarkPainted();
+
             // The same splats into every sample, reading the ground off the copy taken before any.
             if (msaa is not null && splatsOnly)
             {
@@ -1182,7 +1224,7 @@ internal static class CloudPass
                 toStorage.Add(msaa, ImageBarrierInfo.Presets.StorageReadWriteC);
                 toStorage.SubmitAndFlush(commandBuffer);
 
-                for (int i = 0; i < _rings.Count; i++)
+                for (int i = 0; i < groundRings; i++)
                 {
                     Hazard(commandBuffer);
 
@@ -1200,6 +1242,46 @@ internal static class CloudPass
     }
 
     private static readonly List<(RingPush Push, Tile Tile)> _rings = [];
+
+    // The main viewport's pixels, as the UI pass measured them, onto the scene image's.
+    private static void AddScreenRings(int width, int height, ref int left, ref int top, ref int right, ref int bottom)
+    {
+        if (Program.MainViewport is not { } main || main.Width <= 0 || main.Height <= 0) return;
+
+        float sx = width / (float)main.Width;
+        float sy = height / (float)main.Height;
+        float scale = 0.5f * (sx + sy);
+
+        for (int i = 0; i < ScreenRings.Count; i++)
+        {
+            ScreenRings.Ring ring = ScreenRings.At(i);
+            float cx = ring.Centre.X * sx;
+            float cy = ring.Centre.Y * sy;
+            float radius = ring.Radius * scale;
+            float halfWidth = ring.HalfWidth * scale;
+            float reach = Math.Max(radius, ring.Dot * scale) + halfWidth + 2f;
+
+            int x0 = Math.Max(0, (int)MathF.Floor(cx - reach));
+            int y0 = Math.Max(0, (int)MathF.Floor(cy - reach));
+            int x1 = Math.Min(width, (int)MathF.Ceiling(cx + reach));
+            int y1 = Math.Min(height, (int)MathF.Ceiling(cy + reach));
+            if (x1 <= x0 || y1 <= y0) continue;
+
+            Tile tile = new(x0, y0, (x1 - x0 + Group - 1) / Group, (y1 - y0 + Group - 1) / Group);
+            RingPush push = new()
+            {
+                CentreRadius = new float4(cx, cy, ring.Gaps, -radius),
+                Colour = ring.Colour,
+                TileWidth = new float4(tile.OriginX, tile.OriginY, halfWidth, ring.Dot * scale),
+            };
+
+            _rings.Add((push, tile));
+            left = Math.Min(left, tile.OriginX);
+            top = Math.Min(top, tile.OriginY);
+            right = Math.Max(right, tile.OriginX + (tile.GroupsX * Group));
+            bottom = Math.Max(bottom, tile.OriginY + (tile.GroupsY * Group));
+        }
+    }
 
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     private struct HolePush
@@ -1845,7 +1927,11 @@ internal static class CloudPass
         if (pipeline is null)
         {
             if (!BuildBeams(view, depth, weatherColour, weatherDistance, out pipeline)) return false;
-            if (view.Beams.Count >= MostPipelines) view.Beams.RemoveAt(0);
+            if (view.Beams.Count >= MostPipelines)
+            {
+                BuryPipeline(view.Beams[0].Pipeline);
+                view.Beams.RemoveAt(0);
+            }
             view.Beams.Add((weatherColour, weatherDistance, pipeline));
         }
 
@@ -2116,7 +2202,7 @@ internal static class CloudPass
     {
         public float4x4 InvViewProj;
         public float4 LightRange;          // the light as KSA was handed it, camera-relative, and its range
-        public float4 Radiant;             // its colour times its intensity, and the planet's mean albedo
+        public float4 Radiant;             // its colour times its intensity; w unused
         public float4 Cce2Ccf;             // the planet's rotation, world to its own frame, as a quaternion
         public float4 GroundMap;           // its colour map and a sampler, bindless; negative for none
     }
@@ -2129,25 +2215,26 @@ internal static class CloudPass
     {
         if (!Fireball.TryPushed(out double3 lightEgo, out float range, out float3 radiant)) return;
         if (!ReferenceEquals(viewport, Program.MainViewport)) return;
-        if (Program.Instance?.PrePassRenderer is not { OpaqueHasValidDepth: true } prePass) return;
-        if (prePass.OpaquePrePassData.Target is not { } target) return;
-        if (target.ColorImage is not [{ } normal, { } roughness, ..] || target.DepthImage is not { } prePassDepth) return;
-        if (target.Extent.Width != view.Width || target.Extent.Height != view.Height) return;
+        if (!TryPrePass(viewport, view, out IRenderImage? normalImage, out IRenderImage? roughnessImage)) return;
+        if (normalImage is not RenderImage normal || roughnessImage is not RenderImage roughness) return;
+        if (Program.Instance?.PrePassRenderer?.OpaquePrePassData.DepthTextureForSampling is not { } prePassDepth) return;
+        if (!TryPrePassAlbedo(out RenderImage? albedo)) return;
         if (!TryPrePassIrradiance(out RenderImage? irradiance)) return;
 
         if (view.FireLight is null
             || !view.FireLightDepth.Equals(prePassDepth.ImageView)
             || !view.FireLightNormal.Equals(normal.ImageView)
+            || !view.FireLightAlbedo.Equals(albedo!.ImageView)
             || !view.FireLightIrradiance.Equals(irradiance!.ImageView))
         {
-            if (!BuildFireLight(view, depth, prePassDepth, normal, roughness, irradiance!)) return;
+            if (!BuildFireLight(view, depth, prePassDepth, normal, roughness, albedo!, irradiance!)) return;
         }
 
         FireLightPush push = new()
         {
             InvViewProj = camera.VPInv.viewProjection,
             LightRange = new float4((float)lightEgo.X, (float)lightEgo.Y, (float)lightEgo.Z, range),
-            Radiant = new float4(radiant.X, radiant.Y, radiant.Z, (float)MeanAlbedo(camera.NearbyCelestial)),
+            Radiant = new float4(radiant.X, radiant.Y, radiant.Z, 0f),
             Cce2Ccf = Cce2CcfQuaternion(camera.NearbyCelestial),
             GroundMap = GroundMapFor(camera.NearbyCelestial),
         };
@@ -2171,40 +2258,29 @@ internal static class CloudPass
         }
     }
 
-    // KSA's pre-pass normal and roughness for this view, and whether this frame's can be trusted: the
-    // main view alone, at the view's size. The images are handed back even when untrusted, so the
-    // pipeline is not rebuilt.
+    // KSA's G-buffer normal and PBR target for this view: the main view alone, at the view's size. The
+    // PBR target's red is the roughness, and terrain and clutter write exactly one there.
     private static bool TryPrePass(IViewport viewport, View view, out IRenderImage? normal, out IRenderImage? roughness)
     {
         normal = null;
         roughness = null;
         if (!ReferenceEquals(viewport, Program.MainViewport)) return false;
-        if (Program.Instance?.PrePassRenderer is not { } prePass) return false;
-        if (prePass.OpaquePrePassData.Target is not { ColorImage: [{ } n, { } r, ..] } target) return false;
-        if (target.Extent.Width != view.Width || target.Extent.Height != view.Height) return false;
+        if (Program.Instance?.PrePassRenderer?.OpaquePrePassData is not { ColorTargets.Length: >= 2 } prePass) return false;
+        if (prePass.Extent.Width != view.Width || prePass.Extent.Height != view.Height) return false;
 
-        normal = n;
-        roughness = r;
-        return prePass.OpaqueHasValidDepth;
+        normal = prePass.NormalTextureForSampling;
+        roughness = prePass.RoughnessTextureForSampling;
+        return true;
     }
 
-    // The pre-pass keeps a surface's normal and not its colour, so the fill takes the albedo the
-    // terrain round it averages -- KSA's own meanDiffuseLuminosity, which is what Planet.frag scales the
-    // ground's colour to -- and the pixel's own hue. A fixed number instead was the terrain's several
-    // times over, and the pad glowed beside the grass.
-    private static double MeanAlbedo(Celestial? body)
+    // KSA's G-buffer albedo: linear, from the surface's own texture, what its deferred lighting reads
+    // (PbrMaterial.frag). The base ColorTargets are normal, PBR and albedo; the scene colour is not among them.
+    private static bool TryPrePassAlbedo(out RenderImage? albedo)
     {
-        try
-        {
-            float? mean = body?.BodyTemplate.ScatteringReference?.MeanDiffuseLuminosity is { } reference
-                              ? (float)reference
-                              : null;
-            return mean is { } m && float.IsFinite(m) && m > 0f ? Math.Pow(m, 2.2) : FireLightAlbedo;
-        }
-        catch
-        {
-            return FireLightAlbedo;
-        }
+        albedo = Program.Instance?.PrePassRenderer?.OpaquePrePassData is { ColorTargets.Length: >= 3 } prePass
+                     ? prePass.ColorTargets[2].Output
+                     : null;
+        return albedo is not null;
     }
 
     // The planet's rotation as the shader applies it, built from what Transform does to each axis
@@ -2297,7 +2373,7 @@ internal static class CloudPass
     }
 
     private static bool BuildFireLight(View view, IRenderImage depth, RenderImage prePassDepth, RenderImage normal,
-                                       RenderImage roughness, RenderImage irradiance)
+                                       RenderImage roughness, RenderImage albedo, RenderImage irradiance)
     {
         view.FireLight = null;
         if (!ModLibrary.TryGet<ShaderReference>(FireLightShaderId, out var shader) || shader is null)
@@ -2310,7 +2386,7 @@ internal static class CloudPass
 
         IRenderImage[] storageTargets = [view.Target];
         IRenderImage[] depthTargets = [depth, prePassDepth];
-        VkImageView[] readOnly = [normal.ImageView, roughness.ImageView, irradiance.ImageView];
+        VkImageView[] readOnly = [normal.ImageView, roughness.ImageView, irradiance.ImageView, albedo.ImageView];
         VkPushConstantRange[] ranges = PushRanges<FireLightPush>();
 
         VkDescriptorSetLayout[] external = [Program.Instance.TextureSystem.Layout];
@@ -2322,6 +2398,7 @@ internal static class CloudPass
         view.FireLightDepth = prePassDepth.ImageView;
         view.FireLightNormal = normal.ImageView;
         view.FireLightIrradiance = irradiance.ImageView;
+        view.FireLightAlbedo = albedo.ImageView;
 
         return true;
     }

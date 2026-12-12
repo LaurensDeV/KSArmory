@@ -123,6 +123,44 @@ Four things changed shape and need watching, worst first:
 
 Also unflown on this build: everything the previous retarget listed as unwatched, and the turret.
 
+**Retargeted to KSA `2026.12.7.6067` — a G-buffer, terrain on its own object, and probes that need a signal.**
+The opaque pre-pass is now a G-buffer drawn into the scene's own depth, and the depth validator is gone, so
+`CloudPass` reads the normal and the PBR target through `PrePassData`'s accessors (roughness is still red, and
+terrain and clutter still write one). `Celestial`'s terrain moved to `Celestial.Terrain`, whose
+`MaxTerrainHeightApprox` now includes the modifiers. `WingLoadsHook` answers false for a collider it keeps out,
+because KSA's new aero voxel gather reads the newest shape on true. The fire light reads the G-buffer's albedo
+rather than recovering it from the pixel. An atlas not marked `HostOnly` now skips every `_Col` mesh, which hid the
+F-16 (its hulls' meshes come out of its own `.glb`), so a second `HostOnly` entry on that file lists them, and
+`validate-parts.py` checks every `_Col` reference against what the atlases register. The bridge's shader reload
+names `FileReference.DoLoad()`'s empty parameter list, since 6067 added an overload.
+
+- [x] **`head-on`** on 6067, 2026-12-12, three times: PASS, `built for KSA 2026.12.7.6067, running
+      2026.12.7.6067 - reporting on`, round 1 burst **28 m and 29 m** from the drone, no exception in KSA's
+      log once the F-16 loaded.
+- [x] **The ballistic computer under the comms rules fails, as read.** `mirv:24S,62W` on `SOLVER SCALE 1`,
+      2026-12-12: the first frame on the pad logs `not controllable (Controllable, AttitudeOnly, signal
+      NoAntenna)` and the computer gives the craft up 40 ms later (`somebody else took the attitude
+      (Auto/None)`), then idles.
+- [x] **With an antenna on the bus it flies.** The same shot, 2026-12-12, the bus carrying Core's medium probe
+      core's `<Antenna>`: `controllable` from the pad, PASS, 7 of 7 down within **8.1 mm** of the aim after
+      287 s, nothing in KSA's log. Signal is read at each status line, not every frame, so a drop that recovered
+      between two would not show.
+- [ ] **Drones and bridge craft out of a ground station's sight** lose full control the same way and have their
+      engines shut down. A Core probe core carries an antenna; the six stations are at the launch sites.
+- [x] **The F-16 loads**, 2026-12-12: on the first launch KSA logged sixteen `unresolved ref: no MeshReference
+      named "_ColMesh_F16..."` and `Part 'KSArmory_Prefab_F16' failed to load`; with the `HostOnly` collision
+      atlas, nothing.
+- [ ] **The F-16 flies** with KSA's aero voxel gather running every frame (`TryAdd` answering false).
+- [ ] **A director's camera window centres its bracket and pipper.** A secondary viewport's `Camera.ScreenSize`
+      is now its `DisplaySize`, latched from KSA's own window before the mod hides it, so a window resized to
+      the mod's picture may project its sight scaled off target. Log `ScreenSize` against the viewport's size.
+- [x] **A fireball lights a craft beyond 3 km from the G-buffer's albedo**, 2026-12-12: 50 Mt 100 km east of a
+      rocket at night, paused at 5.7 s and photographed with the fill and again with the shader returning at
+      once: 2,050 pixels changed, all on the rocket's faces towards the burst, up to (37, 31, 21) warm; 5
+      elsewhere by at most 2; none on the grass, so the ground is still not lit twice.
+- [ ] **The splats paint the ground and a shell hole paints a hull** on the G-buffer layout.
+- [ ] **Vessel cubemap reflections on** (off by default): the mod's draw hooks run for up to six probe faces too.
+
 **Retargeted to KSA `2026.11.25.5949` — a rocket of several cores, a pre-pass in two targets, and a save that
 swaps the solar system.** `Rocket.ComputeCoreConditions` now fills every core's conditions at once, so a damaged
 core's flow is refreshed from its own slot. The light pre-pass keeps a packed normal and a separate roughness
@@ -178,6 +216,15 @@ contract in the upgrade skill reads the same.
       `tools/make-rocket.py` to fly it.
 - [x] **Saves made on 5801 have landed craft under the ground** -- 5901's terrain stands about 50 m higher, 75 m
       at LC-39A. The bridge's `reseat` set them down; 30 of 36 saves had craft 42-58 m down.
+- [x] **Fin authority, airframe lag and turn drag on the 57E6** (`LateralGPerKpa`, `AirframeLagSeconds`,
+      `MaxAngleOfAttackDeg`), 2026-11-23, A/B on one build against the three zeroed in the deployed
+      `Pantsir.xml`, `GUIDED MISSILE TEST`, two reps a cell: `overhead:7500,40,500` and `overhead:16000,60,500`
+      (`ThreatRadius` raised to 20 km for the second, first pair away at a 20 km slant). 96 of 96 rounds burst,
+      12-21 m from the drone in both arms -- **no difference**. Again with the drone tumbling at 20 deg/s and
+      its engine lit (`overhead:7500,40,500,20,burn`, and the 16 km pass the same way): 96 of 96, 12-21 m, no
+      difference. Nothing a Gemini does asks the dart for its limit; the model decides only against a target
+      that breaks hard, which no KSA craft can fly (`AirframeTests` has the headless break). `head-on:1,90,400`, `drop` and
+      `drop:6000,30,guided,,,20@800` PASS on it too.
 - [x] **Controllability changes nothing the mod commands** (read from the source): only the player's keys and
       gauges ask it, and `AttitudeHook` writes the attitude again the frame KSA releases it. The flights above
       ran through it.

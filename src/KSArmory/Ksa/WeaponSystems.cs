@@ -285,6 +285,13 @@ internal sealed class WeaponSystems(Config config)
         }
     }
 
+    /// <summary>Releases what every station of the entry's weapon was designated at, as a shift-click set it.</summary>
+    public void ClearWeaponDesignation(Entry entry)
+    {
+        StationsOf(entry, _stationScratch);
+        foreach (Entry station in _stationScratch) station.Weapon.ClearDesignation();
+    }
+
     /// <summary>
     /// The station of the entry's weapon that released last, or the entry itself when none has:
     /// the trigger steps between stations, so the round just fired is rarely the selected one's.

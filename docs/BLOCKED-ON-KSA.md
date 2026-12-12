@@ -8,7 +8,7 @@ Each entry cites what the decompiled corpus says, so a claim can be rechecked af
 rather than taken on trust. **Recheck this file when the game moves** — the whole point of it is
 that some of these will quietly become possible.
 
-Findings are against KSA **2026.11.25.5949**, read from the decompiled source, not flown entry by entry;
+Findings are against KSA **2026.12.7.6067**, read from the decompiled source, not flown entry by entry;
 citations are against 2026.11.10.5801 unless an entry names a later build, since only the drag and light pre-pass entries' files moved. Paths are relative to
 `../ksa-game-assemblies/current/src`, and shaders to the install's `Content/Core/Shaders`. A line number is
 where the member was on the build its entry cites; search for the member it names.
@@ -20,14 +20,14 @@ will not surface any of these — none is a signature change, and most are a cal
 happen rather than a member that moved.
 
 - [x] Secondary viewport gets the planet, atmosphere and lighting passes — **partly**: terrain, sky,
-  clouds and ground clutter, not the ocean, trails or clustered lights; unchanged in 5949; see the entry below
+  clouds and ground clutter, not the ocean, trails or clustered lights; unchanged in 6067; see the entry below
 - [x] A secondary viewport's terrain is shadowed by cascades fitted to its own camera, not the main one's
   — **partly, in 2026.10.13.5602**: not shadowed at all unless `PlanetRenderer.ViewportShadows` is set,
-  which is the picture the entry below asked for; unchanged in 5949 (it adds a cascade count only)
+  which is the picture the entry below asked for; unchanged in 6067
 - [x] `Camera.NearbyCelestial` is set per camera rather than only for the frame viewport — **partly,
   in 2026.10.7.5541**: the field is still the frame camera's, but `Camera.GetEffectiveNearbyCelestial`
   (`KSA/KSA/Camera.cs:166`) resolves one for any camera, and the planet and atmosphere passes read that
-- [x] Wheel, suspension or steering module exists — no, still none in `ModuleList.CreateModules` in 5949
+- [x] Wheel, suspension or steering module exists — no, still none in `ModuleList.CreateModules` in 6067 (it adds `Antenna`)
 - [x] Custom part modules can be registered without patching — no
 - [x] Public accessor for the volumetric trail renderer — no, still `Program._volumetricTrailRenderer`
 - [x] **A hook that hands a mod the frame's command buffer** — none; the day it exists, `Ksa/CloudPassHook.cs`'s
@@ -36,14 +36,14 @@ happen rather than a member that moved.
   patch the day this exists
 - [x] **A menu a mod can add a submenu to** — StarMap's Mods menu takes a button only; the `BeginMainMenuBar`
   append in `Ui.DrawMenuBarEntry` goes the day it takes more
-- [x] **`DistanceReference.IsValid()` stops requiring 100 km** — unchanged in 5949, and **moot since 5801**: neither
+- [x] **`DistanceReference.IsValid()` stops requiring 100 km** — unchanged in 6067, and **moot since 5801**: neither
   the atmosphere nor the ocean has an `IsValid()` any more; see the entry below
 - [x] **`PhysicsStates.ComputeDrag` is still a body-fixed drag box over the mass, with no lift, no
   Mach term and no restoring torque** — **no longer, in 5901**: a craft in air is flown on its
   aerodynamic mesh, per panel, with Mach, lift and a moment, and the box is the fallback. The lead now
   samples the engine's loads and flies the moment; see the entry below. And
   `IcbmConfig.FlyAnyRange` lets a short shot steer at any angle of attack because nothing here can
-  tip a stack over: an aerodynamic moment would make that a way to lose the rocket. 5949 keeps the same laws,
+  tip a stack over: an aerodynamic moment would make that a way to lose the rocket. 5949 and 6067 keep the same laws,
   only passing the bubble origin into `PhysicsStates.ComputeDerivatives` rather than moving it between RK stages
 - [x] **`RecomputeImmersion` rotates `MassToGeometryAsmb` into the planet's frame**, or buoyancy
   gets a centre of its own — not yet; see *A floating craft's waterline depends on where it is* below
@@ -53,13 +53,22 @@ happen rather than a member that moved.
   pressure and stored gas arrived in 2026.10.25.5707 and gas venting is built; for a liquid the mod would
   rather read the game's bar values than its own 0.2 bar leak and 2–4 bar ram prestress. 5949's pressure-fed
   and gas-generator rockets state a design feed pressure (`RocketFeedSystem.TANK_PRESSURE_MAX`, 3 bar), but no
-  tank holds one yet. See *A tank's
+  tank holds one yet, in 6067 either. See *A tank's
   pressure and its walls* below
 - [x] **KSA's destroy runs warm the first time it is called** -- its assemblies compiled ahead
   (ReadyToRun), or a debris split that no longer does first-time work -- **delete
-  `JitWarmup.EngineTypes` the day it does**; 5949's `KSA.dll` is still IL-only; see the entry below
+  `JitWarmup.EngineTypes` the day it does**; 6067's `KSA.dll` is still IL-only; see the entry below
+- [ ] **A round's fin lift can come from the engine's aero** — a subpart in the aerodynamic mesh,
+  pressure below Mach 1.3, and a control surface that deflects; none yet in 6067, whose new aero voxels are a debug view of colliders or part meshes. See *A round's turn
+  from the engine's aerodynamics* below
 - [x] **A body declares what its air is made of** — **partly, since 5801, 5901 adds its viscosity and 5949 an equilibrium table nothing calls yet**: a gas mixture with mole
   fractions and a γ by temperature; see *A body's magnetic field and what its air is made of* below
+
+**Rechecked against 2026.12.7.6067, from the source only.** Nothing on the list moved. `PrepareWorker` and the
+order around it, the command-buffer hook, `_volumetricTrailRenderer`, the immersion maths, `IsGroundSurfaceFor`,
+tank pressures and `KSA.dll`'s IL-only header are as 5949 left them. The opaque pre-pass became a G-buffer drawn
+into the scene's own depth (*A bright light far away* below), and a probe now needs a signal to be fully
+controllable (`docs/KSA-MODDING-NOTES.md`).
 
 **Rechecked against 2026.11.25.5949, from the source only.** Nothing on the list moved. The flight order around
 `PrepareWorker`, the command-buffer hook, the module list's contents, the immersion maths, ground contact,
@@ -192,6 +201,33 @@ the game's true state under the game's simple physics. A realistic director woul
 it from the track and miss more, especially against a target that manoeuvres.
 
 ---
+
+## A round's turn from the engine's aerodynamics
+
+**What the mod wants.** A missile's or tail kit's turn authority read off the engine's own aerodynamic
+loads on the round's mesh, as the gun's lead already reads a target's (*Aerodynamics have landed* above),
+so a round steers on the same air the craft around it fly in.
+
+**What it does instead.** `MunitionProfile.LateralGPerKpa` caps the steering laws (`Interceptor.GuidanceAccel`,
+`TailKit.Command`) at a normal-force coefficient times the dynamic pressure, under `MaxLateralG`. Its numbers
+are estimated from each round's published geometry, about ±30%. `Sim/Airframe.cs` lags the body behind the
+command (`AirframeLagSeconds`) and charges the turn the drag of the angle of attack holding it
+(`MaxAngleOfAttackDeg`), normal force taken as linear in the angle; no Mach term, and the lag and the angle
+are estimates.
+
+**Why the engine's loads cannot stand in, on 5901.**
+- `AeroMeshSource.Gather` (`KSA/KSA.Aero/AeroMeshSource.cs:30`) builds the mesh from the colliders of
+  parts that are not subparts. A round's body and fins are subparts of its launcher, so they have no
+  panels, and a round has no collider of its own.
+- `LocalInclinationLaw` floors Mach at 1.3 (`:106`), so it gives the same pressures at any subsonic
+  speed, which is a bomb's whole fall and every missile's endgame.
+- It is an inclination law. A slender body at a few degrees of incidence gets almost no normal force
+  from it, and nothing in `KSA.Aero` deflects a control surface.
+
+**What would unblock it.** A subsonic pressure law and a deflecting control surface, and either a way to
+sample the loads on a mesh that is no vehicle's, or rounds that are vehicles (which `CLAUDE.md`'s
+*Design decisions* rules out for the fuse). Sampled offline, the loads could already give the supersonic
+missiles their `LateralGPerKpa`.
 
 ## A menu bar a mod can add to
 
@@ -502,7 +538,7 @@ model placement already uses.
 `KSA/KSA.Rendering.Lighting/ClusteredLightSystem.cs:892`). Terrain takes it through the forward
 loop (`Lighting/PunctualLighting.glsl` `SampleForwardLights`), which has no cut. Craft parts, static
 objects such as the launch pad, and every other pre-pass mesh take it only through
-`Lighting/LightPrePass.comp`, whose first test (`:323` in 5949) is
+`Lighting/LightPrePass.comp`, whose first test (`:323` in 5949 and 6067) is
 
 ```glsl
 if (subgroupAll(dotNL * rangeAtt < ATT_EPSILON))   // 1e-7, rangeAtt = falloff / d^2
@@ -520,19 +556,19 @@ it out. No light flag keeps a light out of either path.
 whose irradiance holds less than half the fireball's, adds the forward loop's diffuse term. Since
 2026.10.25.5707 terrain and ground clutter are drawn into the pre-pass too (`PrePassRenderer.Render`)
 while still lighting themselves forward (`Planet.frag`, `GroundClutter/Solid.frag`), so they are told
-apart by roughness, which since 2026.11.25.5949 is the pre-pass's second target (`PrePassData.RoughnessTextureForSampling`,
-R8) beside a normal packed `n·0.5+0.5`: both write exactly one there (`PlanetDepth.frag`, `GroundClutter/SolidDepth.frag`),
-where a part or structure writes its filtered roughness (`MeshNormalIndirect.frag`,
-`StaticObjectNormalIndirect.frag`). A structure texel exactly fully rough is then left as KSA draws it, and so
-are a structure with no PBR texture and a kitten's fur, which both write one. The
-pre-pass keeps a surface's normal and not its colour, so the albedo is recovered from the pixel: in
-sunlight it shows `albedo / pi x sunColor x occlusionColor x N.L`, `StaticObject.frag`'s direct term,
-and the albedo divides out. Where the sun does not reach the pixel is black and says nothing: a surface
-lying on the ground, the pad and its apron, takes the planet's colour map there, which is what a
-terrain-sampled apron is textured from, and anything else the planet's `meanDiffuseLuminosity`. The
-ground showing beside it on screen was tried and copied the trees there across the apron. A fixed 0.28 made the pad glow many times
-brighter than the grass under a 50 Mt ball at 100 km; recovered, the apron's grass matches the
-terrain's and only the concrete, which is brighter, reads brighter. The rectangles at 2.1 km fade
+apart by roughness. Since 2026.12.7.6067 the opaque pre-pass is a G-buffer (`Common/GBuffer.glsl`: the scene
+colour, a normal packed `n·0.5+0.5`, a PBR target and an albedo target) drawn into the scene's own depth, and
+`PrePassData.RoughnessTextureForSampling` is the PBR target, RGBA8 with the roughness in red: terrain and clutter
+write `vec4(1.0)` there (`PlanetDepth.frag`, `GroundClutter/SolidDepth.frag`), where a part or structure writes
+its filtered roughness (`MeshNormalIndirect.frag`, `StaticObjectNormalIndirect.frag`). A structure texel exactly fully rough is then left as KSA draws it, and so
+are a structure with no PBR texture and a kitten's fur, which both write one. The colour is the G-buffer's
+albedo target (the base `ColorTargets[2]`, linear), lit as `SampleLightPrePass` lights a part from the pre-pass:
+`(1 - F)(1 - metallic) x albedo / pi x irradiance`, metallic from the PBR target's green. Before 6067 the pre-pass
+kept no colour and it was recovered from the pixel, dividing out the sun's direct term, with the planet's mean
+albedo where the sun did not reach. The exception is a surface lying flat: a terrain-sampled static object, the
+pad's apron, writes its bare texture to the G-buffer (`StaticObjectNormalIndirect.frag` has no `SAMPLE_TERRAIN`
+branch) while `StaticObject.frag` draws it in the planet's colour map, so a lying surface takes that map. The
+ground showing beside it on screen was tried for that and copied the trees there across the apron. The rectangles at 2.1 km fade
 rather than vanish. 0.04 ms a
 frame while a fireball glows. Without the field the fill is off and the pad is dark again.
 

@@ -4,6 +4,8 @@
 #
 #   ./tools/scenario.sh head-on          # build, deploy, launch, fly it, report
 #   ./tools/scenario.sh overhead
+#   ./tools/scenario.sh overhead:18000,60,400   # ...the drone crossing 18 km straight up, 60 s out at 400 m/s
+#   ./tools/scenario.sh overhead:7500,40,500,20,burn   # ...tumbling at 20 deg/s with its engine lit
 #   ./tools/scenario.sh passing
 #   ./tools/scenario.sh drop             # a B61 off a climbing rocket, landing against the sight
 #   ./tools/scenario.sh drop:1500,30,dumb,8   # ...at 1500 m, 30 deg over, unguided, craft lost 8 s on
@@ -29,6 +31,8 @@
 #   ./tools/scenario.sh 'mirv:24S,62W;24.04S,62W'  # ...or one bus at two places, scored separately
 #   ./tools/scenario.sh 'mirv:24S,62W;track:6x100'  # ...or six more 100 km apart uprange along the track
 #                                        #   (across:6x100 lays them square to it), measured from each rocket's pad
+#   KSARMORY_SCENARIO_UNCAPPED=1 ./tools/scenario.sh mirv   # ...with no acceleration cap, as a save at
+#                                        #   the default flies; otherwise the harness forces 8 g
 #   KSARMORY_SCENARIO_SAVE="ICBM E2E RAIL" KSARMORY_SCENARIO_SELECTOTHER=1 ./tools/scenario.sh mirv
 #                                        # ...with the rocket's other launcher selected in the panel:
 #                                        #   the bus must still be what releases
@@ -195,7 +199,7 @@ case "${SCENARIO%%:*}" in
         SYSTEM="${KSARMORY_SCENARIO_SYSTEM:-SolLite}"
         ;;
     *)
-        echo "usage: $0 {head-on|overhead|passing|drop[:<m>[,<deg>[,guided|dumb[,<s>[,<warp>|auto[,<s>@<m>|<s>@clear]]]]]]|gunnery[:<drones>[,passing|overhead|head-on|ground|craft[,<s>[,<m/s>[,<m>[,<deg/s spin>[,burn]]]]]]]|mirv[:<lat>,<lon>[,<km>][;<lat>,<lon>...]]}" \
+        echo "usage: $0 {head-on|overhead|passing[:<m>[,<s>[,<m/s>[,<deg/s>[,burn]]]]]|drop[:<m>[,<deg>[,guided|dumb[,<s>[,<warp>|auto[,<s>@<m>|<s>@clear]]]]]]|gunnery[:<drones>[,passing|overhead|head-on|ground|craft[,<s>[,<m/s>[,<m>[,<deg/s spin>[,burn]]]]]]]|mirv[:<lat>,<lon>[,<km>][;<lat>,<lon>...]]}" \
              "[--keep] [--shots] [--no-deploy]" >&2
         exit 2
         ;;
@@ -216,12 +220,13 @@ mkdir -p "$USER_DIR/Logs"
 {
     printf '%s|%s\n' "$SCENARIO" "$SAVE"
     printf '%s\n%s\n' "$ARMS" "$ARM_PHASE"
-    printf '%s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s\n' "${KSARMORY_SCENARIO_KEEPSTAGES:+keepstages}" "${KSARMORY_SCENARIO_TRACE:+trace}" \
+    printf '%s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s %s\n' "${KSARMORY_SCENARIO_KEEPSTAGES:+keepstages}" "${KSARMORY_SCENARIO_TRACE:+trace}" \
         "${KSARMORY_SCENARIO_VERBOSE:+verbose}" "${KSARMORY_SCENARIO_CHASE:+chase}" "${KSARMORY_SCENARIO_CLOUDS:+clouds}" "${KSARMORY_SCENARIO_NOSHADER:+noshader}" "${KSARMORY_SCENARIO_TWOCLOUDS:+twoclouds=$KSARMORY_SCENARIO_TWOCLOUDS}" "${KSARMORY_SCENARIO_CLOUDWARP:+cloudwarp=$KSARMORY_SCENARIO_CLOUDWARP}" "${KSARMORY_SCENARIO_WATCHELEV:+watchelev=$KSARMORY_SCENARIO_WATCHELEV}" "${KSARMORY_SCENARIO_STILLAT:+stillat=$KSARMORY_SCENARIO_STILLAT}" "${KSARMORY_SCENARIO_BLACKOUT:+blackout=$KSARMORY_SCENARIO_BLACKOUT}" "${KSARMORY_SCENARIO_NOBLACKOUT:+noblackout}" \
         "${KSARMORY_SCENARIO_SPEEDS:+speeds=$KSARMORY_SCENARIO_SPEEDS}" \
         "${KSARMORY_SCENARIO_SITE:+site=$KSARMORY_SCENARIO_SITE}" \
         "${KSARMORY_SCENARIO_FUSE:+fuse=$KSARMORY_SCENARIO_FUSE}" "${KSARMORY_SCENARIO_CHUTE:+chute=$KSARMORY_SCENARIO_CHUTE}" \
-        "${KSARMORY_SCENARIO_SELECTOTHER:+selectother}" "${KSARMORY_SCENARIO_HOLDKEYS:+holdkeys}"
+        "${KSARMORY_SCENARIO_SELECTOTHER:+selectother}" "${KSARMORY_SCENARIO_HOLDKEYS:+holdkeys}" \
+        "${KSARMORY_SCENARIO_UNCAPPED:+uncapped}"
 } > "$USER_DIR/Logs/scenario.txt"
 
 # KSA shows a configuration dialog at startup and waits for START KSA to be clicked, which is

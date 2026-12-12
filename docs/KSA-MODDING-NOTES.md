@@ -2,7 +2,7 @@
 
 Everything here comes out of the shipped assemblies of **KSA build 2026.9.10.5438**, read with
 `tools/apidump`, or out of the StarMap sources, and was rechecked against **2026.9.22.5482**
-and again against **2026.10.7.5541**, **2026.10.10.5554**, **2026.10.13.5602**, **2026.10.19.5638**, **2026.10.25.5707**, **2026.11.10.5801**, **2026.11.16.5901** and **2026.11.25.5949** wherever those builds changed a type this mod uses. KSA is pre-release and unofficially moddable:
+and again against **2026.10.7.5541**, **2026.10.10.5554**, **2026.10.13.5602**, **2026.10.19.5638**, **2026.10.25.5707**, **2026.11.10.5801**, **2026.11.16.5901**, **2026.11.25.5949** and **2026.12.7.6067** wherever those builds changed a type this mod uses. KSA is pre-release and unofficially moddable:
 none of this is documented by RocketWerkz, and **it will drift between game builds**. Re-run
 the dumper rather than trusting this file after an update.
 
@@ -448,7 +448,8 @@ void Separator();  void SameLine(float offsetFromStartX = 0, float spacing = -1)
 ### Your own UI: overlays, fonts, windows and the HUD
 
 Read from the source of the Webcast Telemetry Overlay mod (`elevatorctln/KSA-Public-Telemetry`,
-commit `fb4c595`) and checked against the decompiled `Program.cs`. **None of it is built here.**
+commit `fb4c595`) and checked against the decompiled `Program.cs`. **Only the `DrawFps` postfix below is
+built here**, as `Ksa/AlwaysDrawnHook.cs`, which draws the F-16's HUD with the UI hidden.
 
 **Something can still be drawn with the UI hidden.** `Program.OnFrame` runs `OnDrawUiFrame`,
 `OnDrawUiViewports` and `OnDrawUiThreadSafe` inside `if (DrawUI)`, then calls `DrawFps()` outside
@@ -786,10 +787,12 @@ silent failures.
 - **The node graph is never walked.** The loader takes mesh data and ignores the scene hierarchy,
   so a parent transform, an armature or a nested empty contributes nothing. Geometry has to be
   *baked* into the mesh — that is a requirement, not a style preference.
-- **Every mesh in the file is registered**, including helper geometry. The `_` prefix that skips a
-  mesh belongs to `KSA.GlbImport`'s bundlers — the authoring tool that writes asset XML from a
-  `.glb` — and `MeshAtlasFileReference` does not honour it, so a helper mesh in a shipped atlas
-  takes a global Id like any other.
+- **Every mesh in the file is registered**, including helper geometry, **except** the `_ColPrim_`
+  primitives and, since 2026.12.7.6067, any mesh named `_Col...` in an atlas not marked
+  `HostOnly="true"` (`GetMeshId`). A `<ConvexHull>` naming a `_ColMesh_` then resolves to nothing and
+  the part fails to load, with an `unresolved ref` per hull in KSA's log. A `HostOnly` atlas registers
+  the `_Col` meshes on the host only; `<Meshes><Mesh>name</Mesh></Meshes>` limits an atlas to the names
+  listed, so the same `.glb` can be declared twice. Other `_` names are still registered.
 
 A consequence worth stating separately: because node transforms are not read, **an atlas is a
 library of bodies in their own local frames**, and placement lives entirely in the part XML's
@@ -1116,7 +1119,24 @@ graph draws on it, so a core whose chamber pressure is changed afterwards needs 
 `Ksa/DamagedEngines.cs` does that.
 A solid motor has to be declared `<SolidRocket>`; a `<Rocket>` round one throws at load.
 
-## A craft is controllable only with an able crew or a powered probe core
+## A craft is controllable only with an able crew or a powered probe core, and a signal
+
+**Since 2026.12.7.6067 a probe also needs a signal.** `IsControllable` (`Vehicle.cs:780`) is now
+`Authority == ControlAuthority.Full`, and `ComputeAuthority` (`:3870`) gives Full only to a controllable craft
+with an able crew aboard, or with `SignalStatus.Connected` or `NotTracked`, or where the save's rules say
+`RequireSignal="false"`. That rule defaults to **true** (`GameRules.cs:14`), so a save written before 6067 gets
+it. Short of Full a craft is left `AttitudeOnly` (`CommsRules.LossLeaves`, the default), and every frame
+`HoldWithoutSignal` (`:3941`) posts a main-engine shutdown while its engine is on and, under an Auto attitude
+with a track target, a rate hold over whatever the flight computer was pointing at — unless an uploaded Auto
+burn is flying. A signal comes only through a part with an `<Antenna>` (Core's command pods and probe cores
+carry one) to a ground station or a relay in sight (`CommsNetwork`); a craft with none is `NoAntenna` for ever.
+Without one, a bus-only rocket read `AttitudeOnly, signal NoAntenna` on the pad and its computer gave the
+craft up 40 ms after arming, so the Heavy MIRV Bus carries Core's medium probe core's antenna (1,000 km). A link
+reaches `sqrt(a x b)` of the two ends' `RangePower` (`RangeAndSightEvaluator`), and a ground station's is 250
+million km, so range never binds on Earth; what can is a body's mean sphere between the craft and every station.
+
+The rest of this section is as 5901 left it.
+
 
 Since 2026.11.16.5901 `Vehicle.IsControllable` (`Vehicle.cs:703`) is `_control == VehicleControl.Controllable`,
 from `ComputeControl(pod, probe)` (`:3820`): a command pod with no able kitten and no powered probe core is
@@ -1138,6 +1158,37 @@ than a steady offset from it. The fixed 0.1 s control period became `SteeringInt
 once both pitch and yaw errors are under 0.001° and their drift allows, and above 0.1 s RCS rotation is
 switched off as the old 600 s long-burn hold did. Every `Custom` attitude the ballistic computer
 commands goes through this law; the flown effect on the burn's pointing is unmeasured.
+
+## A craft steers forward-right-down from its control part, which defaults to none
+
+The helm frame is **+X forward, +Y right, +Z down**: `ThrusterController` (`:174-196`) maps +X torque to
+RollRight, +Y to PitchUp and +Z to YawRight, and thrust along -Z to TranslateUp. `Vehicle.Helm2Body`
+(`Vehicle.cs:678`) is the control connector's or the `ControlPart`'s `Asmb2VehicleAsmb`, else identity,
+and `ControlPart` is null until a player picks one: so a rocket, whose part +X is up the stack, steers
+nose-first for free, and an aircraft modelled +X up steers as if up were forward. `SetControlPart`
+(`:2481`) takes any part whose subtree has a `Control`, a subpart included, so the F-16 carries an
+undrawn subpart with a `<Control/>` that `Ksa/Airframes.cs` turns onto the nose and hands to KSA. Read
+from the source, not yet flown.
+
+## The aerodynamics are the colliders, and a moved subpart is not one
+
+Since 5901 `AeroMeshSource.Gather` builds a craft's aero mesh from its Box, Sphere, Capsule, Cylinder
+and ConvexHull colliders alone (`KSA.Aero/AeroMeshSource.cs:30-55`), subparts' at their live pose, and
+thin ones become lifting sheets. It is rebuilt only when `DerivedData.AeroMesh` is marked dirty, which
+`ResetCachedPosMatrixValues` does not do for a subpart (`Part.cs:1416-1422`); a rebuild nulls the
+published mesh and the physics step waits on it (`PartTree.cs:745-757`). So a control surface moved
+every frame is drawn only, and there is no per-panel deflection to set instead. Read from the source.
+So the F-16's lifting surfaces are left out of it and flown by the mod instead, in a postfix on
+`PhysicsStates.ComputeDerivatives` (`Ksa/WingLoadsHook.cs`), which is handed the vehicle's own `PartTree`.
+With every collider out of the mesh KSA falls back to a bounding-box drag (`VehicleProperties.RecomputeAerodynamicProperties`),
+so the F-16 leaves one collider in the mesh, a sphere on its centre of mass where it has no arm to turn the craft by: with no stores aboard it would otherwise pay that drag too.
+
+A craft spawned in flight comes in with its engine off twice over: the part's Active box and the vehicle's
+`ManualControlInputs.EngineOn`. `VehicleCommand.SetEnginesActive` and `SetEngine` are the two switches; a
+throttle alone moves nothing.
+
+Ground clutter collides. The green of KSA's Earth is forest 20 to 30 m tall, so a low pass over the Chaco or the
+Pampas ends in the treetops, and a landing test needs a site where the clutter is clear.
 
 ## Under gimbaled thrust the control frame is the thrust line, not the helm
 

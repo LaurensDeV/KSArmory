@@ -190,6 +190,7 @@ public sealed class KSArmoryMod
         // Puts a hidden-UI frame's step before the render; refused, the frame postfix steps it a
         // frame late.
         PreRenderHook.Install(StepOnce);
+        AlwaysDrawnHook.Install(DrawCockpitHud);
         CloudPassHook.Install(() => _config.ShaderPass);
 
         // The only way to see a save load: StarMap has no hook for one, and the mod never leaves
@@ -197,6 +198,8 @@ public sealed class KSArmoryMod
         WorldReloadHook.Install();
 
         DoseRateHook.Install();
+        WingLoadsHook.Install();
+        JetEngineHook.Install();
 
         PlanetMapHook.Install(() => _ui?.PlanetMap);
 
@@ -360,6 +363,14 @@ public sealed class KSArmoryMod
         }
     }
 
+    // From AlwaysDrawnHook, so the HUD stays up with F2: it is the jet's, not the game's interface.
+    private void DrawCockpitHud()
+    {
+        if (!KsaWorld.InFlight || KsaWorld.ControlledVehicle is not { } cockpit || _roster is not { } roster) return;
+        WeaponSystem? cannon = roster.All.FirstOrDefault(e => ReferenceEquals(e.Craft, cockpit) && e.Weapon.Profile.HasCannon)?.Weapon;
+        F16Hud.Draw(cockpit, cannon, KsaWorld.SimClockSeconds);
+    }
+
     // From whichever hook reaches it first: F2 skips the GUI pass, which is still preferred because
     // a step there shares an epoch with the draw. CLAUDE.md, "Not done", has why.
     private void StepOnce(double dtPlayer)
@@ -379,6 +390,8 @@ public sealed class KSArmoryMod
         {
             using (_budget.Measure("sim", top: true)) StepSimulation(dtPlayer);
             using (_budget.Measure("aero tables")) AeroTables.Step();
+            using (_budget.Measure("dogfight")) Dogfight.Current?.Update(_lastSimStep);
+            using (_budget.Measure("airframes")) Airframes.Step(_lastSimStep);
         }
 
         // Not in the GUI hook, which F2 skips: a borrowed view left unrestated freezes. Outside the
@@ -417,6 +430,7 @@ public sealed class KSArmoryMod
         DamagedEngines.Clear();
         BusEngineHold.Clear();
         StageModel.Clear();
+        Airframes.Clear();
 
         // Keyed on craft DeserializeSave has destroyed; CollectTeams rebuilds it, but not while paused.
         KsaWorld.TeamRoster.Clear();
@@ -552,6 +566,7 @@ public sealed class KSArmoryMod
 
             // Outside the overlay switch: a sight the operator aims with, not a diagnostic.
             GroundRings.BeginFrame();
+            ScreenRings.BeginFrame();
             GroundSplats.Paint();
             BulletHoles.Enabled = _config.BulletHoles;
             Leaks.Enabled = _config.TankLeaks;
@@ -607,6 +622,9 @@ public sealed class KSArmoryMod
             {
                 LockCueOverlay.Draw(engaging);
             }
+
+            if (KsaWorld.InFlight && _roster.For(_ui.Focused) is { } mouseAimed)
+                MouseAimOverlay.Draw(mouseAimed.Weapon, mouseAimed.Policy);
 
             // Only the brackets; the cameras were driven from StepOnce.
             if (KsaWorld.InFlight) ChaseHud.Draw(_chase);
@@ -1352,9 +1370,12 @@ public sealed class KSArmoryMod
         KsaWorld.Wreckage.Clear();
         AttitudeHook.Remove();
         PreRenderHook.Remove();
+        AlwaysDrawnHook.Remove();
         CloudPassHook.Remove();
         WorldReloadHook.Remove();
         DoseRateHook.Remove();
+        WingLoadsHook.Remove();
+        JetEngineHook.Remove();
         Radioactivity.Clear();
         GroundTrackHook.Remove();
         PlanetMapHook.Remove();

@@ -222,7 +222,7 @@ internal static class TestTarget
     /// teleported, because the launch menu's own placement is what puts a craft on the surface.
     /// </summary>
     public static Vehicle? SpawnParked(Vehicle platform, string craftName, string id, Celestial body,
-                                       double latitudeDeg, double longitudeDeg)
+                                       double latitudeDeg, double longitudeDeg, bool teleport = true)
     {
         try
         {
@@ -246,6 +246,7 @@ internal static class TestTarget
             craft.Parts.RecomputeAllDerivedData();
             craft.UpdateAfterPartTreeModification();
             craft.UpdatePerFrameData();
+            if (!teleport) return craft;
             craft.TeleportToLocation(body, latitudeDeg, longitudeDeg);
 
             Log.Info($"parked '{id}' ({craftName}) at {latitudeDeg:F4}, {longitudeDeg:F4} on {body.Id}");
@@ -256,6 +257,108 @@ internal static class TestTarget
             Log.Error("parked target spawn failed", e);
             return null;
         }
+    }
+
+    /// <summary>
+    /// A stock or library craft flying level at <paramref name="altitudeMetres"/> over the ground (or the
+    /// sea) at a latitude and longitude, at <paramref name="speedMs"/> over the ground on a compass heading,
+    /// its part +X up and +Y along the heading. The state is built as KSA's own
+    /// <c>GetInitialKinematicStateForLocation</c> builds a landed one and queued the way
+    /// <c>TeleportToLocation</c> queues it, with the height and the speed added.
+    /// </summary>
+    public static Vehicle? SpawnFlying(Vehicle platform, string craftName, string id, Celestial body,
+                                       double latitudeDeg, double longitudeDeg, double altitudeMetres,
+                                       double speedMs, double headingDeg)
+    {
+        try
+        {
+            Vehicle? craft = SpawnParked(platform, craftName, id, body, latitudeDeg, longitudeDeg, teleport: false);
+            if (craft is null) return null;
+
+            UniverseTime time = Universe.GetNextSimStep().NextTime;
+            doubleQuat ccf2Cci = body.GetCcf2Cci(time);
+            doubleQuat cci2Cce = body.GetCci2Cce();
+            double3 spinCci = ((IParentBody)body).GetAngularVelocityCci();
+
+            double3 dirCcf = body.GetDirCcfFromLatLon(latitudeDeg, longitudeDeg);
+            double ground = body.GetTerrainHeightFromDirCcf(dirCcf);
+            if (KsaWorld.TrySeaLevel(body, out double sea)) ground = Math.Max(ground, sea);
+            double3 posCci = (dirCcf * (body.MeanRadius + ground + altitudeMetres)).Transform(ccf2Cci);
+
+            double3 upCci = Vec.Unit(posCci);
+            double3 eastCci = Vec.Unit(Vec.Cross(new double3(0, 0, 1), upCci));
+            double3 northCci = Vec.Cross(upCci, eastCci);
+            double heading = headingDeg * Math.PI / 180.0;
+            double3 aheadCci = (northCci * Math.Cos(heading)) + (eastCci * Math.Sin(heading));
+            double3 velCci = Vec.Cross(spinCci, posCci) + (aheadCci * speedMs);
+
+            double3 upCce = upCci.Transform(cci2Cce), aheadCce = aheadCci.Transform(cci2Cce);
+            doubleQuat body2Cce = Vehicle.ComputeBody2Cce(upCce, Vec.Cross(aheadCce, upCce));
+            Orbit orbit = Orbit.CreateFromStateCci(body, time, posCci, velCci, new byte4(255, 80, 80, 255));
+            InputEvents.TeleportInputBuffer.Add(new InputEvents.TeleportInputData
+            {
+                Vehicle = craft,
+                Orbit = orbit,
+                Body2Cce = body2Cce,
+                BodyRates = spinCci.Transform(cci2Cce).Transform(body2Cce.Inverse()),
+            });
+
+            // A design saved before its tanks were declared loads them holding nothing, which a refill
+            // cannot fill: their contents are chosen from their roles first, as the editor does.
+            craft.Parts.ResourceGroupList.CalculateStages(reconfigureTankContents: true);
+            craft.RefillConsumables();
+            Crew(craft);
+
+            Log.Info($"flying '{id}' ({craftName}) at {latitudeDeg:F4}, {longitudeDeg:F4}, {altitudeMetres:F0} m up, "
+                     + $"{speedMs:F0} m/s on {headingDeg:F0} deg");
+            return craft;
+        }
+        catch (Exception e)
+        {
+            Log.Error("flying spawn failed", e);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Seats a free kitten from the roster in a craft's first empty seat, as the launch menu does: a craft
+    /// with a seat is a command pod to KSA, and one with nobody in it cannot be controlled. The kitten's
+    /// name, or null where there is no empty seat or no kitten free to fill it.
+    /// </summary>
+    public static string? Crew(Vehicle craft)
+    {
+        try
+        {
+            KittenRosterData roster = Universe.KittenRoster;
+
+            // A design keeps the kitten seated when it was saved; one this world's roster does not hold
+            // fills the seat to KSA's count and leaves the cockpit empty to its controls.
+            Span<IVASeat> seats = craft.Parts.Modules.Get<IVASeat>();
+            for (int i = 0; i < seats.Length; i++)
+            {
+                if (seats[i].AssignedKittenHash != KeyHash.Zero && roster.Find(seats[i].AssignedKittenHash) is null)
+                {
+                    seats[i].AssignedKittenHash = KeyHash.Zero;
+                }
+            }
+            if (craft.GetFirstAvailableSeat() is null) return null;
+
+            roster.EnsureAvailableKitten();
+            foreach (KittenRosterEntryData kitten in roster.Kittens)
+            {
+                if (kitten.Kia || kitten.Retired || kitten.AssignedToVehicle) continue;
+                if (craft.AddCrewToFirstAvailableSeat(kitten.NameHash) != CrewSeatResult.Seated) continue;
+
+                if (!kitten.AssignedToVehicle) kitten.StartMission(craft.Id);
+                Log.Info($"seated {kitten.Name} in {KsaWorld.DisplayName(craft)}");
+                return kitten.Name;
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"could not crew {KsaWorld.DisplayName(craft)}: {e.GetType().Name}: {e.Message}");
+        }
+        return null;
     }
 
     /// <summary>Stock craft that ship with the game, usable as drones.</summary>

@@ -238,6 +238,9 @@ public static class PackReader
 
             NavConstant = r.Number("NavConstant", 4f),
             MaxLateralG = r.Number("MaxLateralG", 35f),
+            LateralGPerKpa = r.Number("LateralGPerKpa", 0f),
+            AirframeLagSeconds = r.Number("AirframeLagSeconds", 0f),
+            MaxAngleOfAttackDeg = r.Number("MaxAngleOfAttackDeg", 0f),
             Guidance = guidance,
             SeekerFovDeg = r.Number("SeekerFovDeg", 55f),
             Band = r.Choice("SeekerBand", SeekerBand.Radar),
@@ -270,6 +273,8 @@ public static class PackReader
             ChuteOpensSeconds = r.Number("ChuteOpensSeconds", 1.5f),
 
             Stages = r.Stages(),
+            Retarder = r.Retarder(),
+            ArmingVane = r.ArmingVane(),
         };
 
         // A round given part of what its drag is computed from would fly on DragK without a word.
@@ -283,6 +288,9 @@ public static class PackReader
         {
             r.Fault("BurstHeightMetres and ChuteSinkMetresPerSecond need HitsTerrain=\"true\"");
         }
+
+        // The blades are drawn off the chute's open fraction: without one they would never open.
+        if (round.Retarder is not null && !round.HasChute) r.Fault("<Retarder> needs a ChuteSinkMetresPerSecond to open with");
 
         if (!r.Sound()) return;
         if (Duplicate(round.Name, into, m => m.Name, r)) return;
@@ -1007,6 +1015,84 @@ public static class PackReader
             }
 
             return spin;
+        }
+
+        public Retarder? Retarder()
+        {
+            _taken.Add("Retarder");
+
+            Retarder? tail = null;
+            foreach (XElement el in element.Elements("Retarder"))
+            {
+                Reader t = new(el, source, "Retarder", faults);
+                t.Describe(_name);
+
+                if (tail is not null)
+                {
+                    t.Fault("a round carries one retarding tail");
+                    _sound = false;
+                    continue;
+                }
+
+                foreach (string needed in (string[])["BladeMarker", "HingeStation", "HingeRadius", "OpenDeg"])
+                {
+                    if (el.Attribute(needed) is null) t.Fault($"needs a {needed}");
+                }
+
+                Retarder read = new()
+                {
+                    BladeMarker = t.Text("BladeMarker") ?? "",
+                    StrutMarker = t.Text("StrutMarker"),
+                    CollarMarker = t.Text("CollarMarker"),
+                    SpringMarker = t.Text("SpringMarker"),
+                    Blades = t.Count("Blades", 4),
+                    HingeStation = t.Number("HingeStation", 0.0),
+                    HingeRadius = t.Number("HingeRadius", 0.0),
+                    OpenDeg = t.Number("OpenDeg", 0.0),
+                    StrutAnchor = t.Number("StrutAnchor", 0.0),
+                    StrutLength = t.Number("StrutLength", 0.0),
+                    FootRadius = t.Number("FootRadius", 0.0),
+                    CollarHalfLength = t.Number("CollarHalfLength", 0.0),
+                    SpringStop = t.Number("SpringStop", 0.0),
+                };
+
+                if (read.Blades < 1) t.Fault("needs at least one blade");
+                if (read.OpenDeg is <= 0.0 or > 180.0) t.Fault("OpenDeg runs above 0 to 180");
+                if (read.StrutMarker is not null && !(read.StrutLength > 0.0)) t.Fault("a StrutMarker needs a StrutLength");
+
+                if (t.Sound()) tail = read;
+                else _sound = false;
+            }
+
+            return tail;
+        }
+
+        public ArmingVane? ArmingVane()
+        {
+            _taken.Add("ArmingVane");
+
+            ArmingVane? vane = null;
+            foreach (XElement el in element.Elements("ArmingVane"))
+            {
+                Reader v = new(el, source, "ArmingVane", faults);
+                v.Describe(_name);
+
+                if (vane is not null)
+                {
+                    v.Fault("a round carries one arming vane");
+                    _sound = false;
+                    continue;
+                }
+
+                string marker = v.Required("Marker");
+                double revs = v.Number("RevsPerSecond", 0.0);
+                if (!(revs > 0.0)) v.Fault("needs a RevsPerSecond above zero");
+
+                if (v.Sound()) vane = new ArmingVane { Marker = marker, RevsPerSecond = revs };
+                else _sound = false;
+            }
+
+            return vane;
         }
 
         public BeamProfile? Beam()

@@ -62,6 +62,7 @@ internal sealed partial class IcbmComputer
     private double _coastedToRelease;
     private ReleaseCommand _deploy;
     private bool _awaitingSplit;
+    private bool _splitOutOfTheAir;
     private bool _didSplit;
     private bool _mayTrim = true;
 
@@ -757,7 +758,13 @@ internal sealed partial class IcbmComputer
         Program.ReleaseGateSeconds = _walker.GateOverrideSeconds(Config, _targets.Count);
 
         bool wasBurning = Program.IsBurning;
+        bool wasShort = Program.IsShortShot;
         Command = Program.Update(simStep, state);
+        if (!wasShort && Program.IsShortShot)
+        {
+            Log.Info($"ICBM computer on {KsaWorld.DisplayName(Craft)}: flown as a short shot from here -- "
+                     + Program.ShortShotLatchedWith);
+        }
         ReportLongStep(wasBurning, simStep, state);
         WatchTheCutoffTail(wasBurning, simStep, state);
 
@@ -847,6 +854,11 @@ internal sealed partial class IcbmComputer
         bool burnOver = Program.Phase == IcbmPhase.Coast && !atCutoff
                         && Program.IsShortShot;
         if ((Command.ReadyToDeploy && !atCutoff) || burnOver) SeparateOnce(release);
+
+        // A short shot drops its stack at cutoff (docs/SHORT-RANGE.md M11). Out of the air its split is nulled and
+        // the bus turned there, not at the gate: held, the shove drifted a 7,053 km shot 1.25 km over a 20 min coast.
+        _splitOutOfTheAir = _didSplit && Program.IsShortShot && !Program.ReleasesAtCutoff
+                            && Program.Phase == IcbmPhase.Coast && state.AirDensityRatio < Medium.NoticeableDensity;
 
         DriveTurn(simStep, state);
         DriveHop(simStep, state);

@@ -20,7 +20,20 @@ internal sealed class Designator
     /// <summary>Fires at the ground under the cursor when the tool is on and the world is clicked.</summary>
     public void Update(IManualFire system, SystemConfig policy)
     {
-        if (!policy.MouseFire) return;
+        if (!policy.MouseFire)
+        {
+            _holding = false;
+            return;
+        }
+
+        // A gun keeps firing while the press that started it is held: clicking for every burst is the
+        // tiring part of keeping a stream on a crossing target.
+        if (_holding)
+        {
+            _holding = ImGui.IsMouseDown(ImGuiMouseButton.Left) && system.TriggerArmament == ArmamentKind.Belt;
+            if (_holding) system.HoldGunTrigger();
+            return;
+        }
 
         // A click on the panel is not a click on the world behind it.
         if (ImGui.GetIO().WantCaptureMouse) return;
@@ -28,6 +41,8 @@ internal sealed class Designator
         if (ImGui.GetIO().KeyShift) return;
 
         if (!ImGui.IsMouseClicked(ImGuiMouseButton.Left, repeat: false)) return;
+
+        _holding = system.TriggerArmament == ArmamentKind.Belt;
 
         if (!KsaWorld.TryCursorGroundPoint(out double3 groundEcl, out _, out _, out _))
         {
@@ -39,10 +54,14 @@ internal sealed class Designator
         system.FireAt(Lifted(groundEcl, system));
     }
 
+    private bool _holding;
+
     /// <summary>Marks where a shot would go, so the tool is aimable before it is fired.</summary>
     public void Draw(IManualFire system, SystemConfig policy)
     {
         if (!policy.MouseFire) return;
+        // A gun's is MouseAimOverlay's cursor ring and impact cross.
+        if (system.TriggerArmament == ArmamentKind.Belt) return;
         if (ImGui.GetIO().WantCaptureMouse) return;
         if (!KsaWorld.TryCursorGroundPoint(out double3 groundEcl, out _, out _, out _)) return;
 

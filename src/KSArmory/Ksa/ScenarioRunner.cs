@@ -72,7 +72,7 @@ internal sealed class ScenarioRunner
     private double _blackoutKt;
     private double _blackoutReported;
     private double _blackoutAt = -1.0;
-    private Vehicle? _blackoutTarget;
+    private Vehicle? _target;
     private const double BlackoutReportSeconds = 0.5;
     private const double BlackoutWatchSeconds = 20.0;
     private bool _capturedLaunch;
@@ -199,7 +199,7 @@ internal sealed class ScenarioRunner
 
             _shooters.Add(computer.Craft);
             _flights.Add(new BallisticScenario(
-                _shot, line => Report($"{_name}: {line}"), computer, _shooters, _viewTaken, arm, _fuse));
+                _shot, line => Report($"{_name}: {line}"), computer, _shooters, _viewTaken, arm, _fuse, _uncapped));
             _outcomes.Add(null);
         }
 
@@ -401,7 +401,7 @@ internal sealed class ScenarioRunner
         _blackoutKt = 0.0;
         _blackoutReported = 0.0;
         _blackoutAt = -1.0;
-        _blackoutTarget = null;
+        _target = null;
         _config.NuclearBlackout = Array.IndexOf(options, "noblackout") < 0;
 
         foreach (string option in options)
@@ -444,6 +444,7 @@ internal sealed class ScenarioRunner
         // "fuse=<m>" and "chute=<m/s>": the store bursts that far over the ground, under a chute that
         // brings it down that fast -- an air burst dropped for real rather than set off by the bridge.
         _fuse = OptionNumber(options, "fuse=");
+        _uncapped = options.Contains("uncapped");
         _chute = OptionNumber(options, "chute=");
 
         foreach (string option in options)
@@ -586,13 +587,38 @@ internal sealed class ScenarioRunner
             _ => TestTarget.Profile.HeadOn,
         };
 
-        _budget = EngagementBudgetSeconds;
+        // <pass m>[,<s to the pass>[,<m/s>[,<deg/s spin>[,burn]]]]: the panel's 1500 m, 30 s and 300 m/s,
+        // no spin and no engine unless asked -- gunnery's tumbling, powered drone, which does not fly straight.
+        string[] pass = named.Length > 1 ? named[1].Split(',') : [];
+        _passMetres = PassNumber(pass, 0, 1500.0);
+        _passSeconds = PassNumber(pass, 1, 30.0);
+        _passSpeed = PassNumber(pass, 2, 300.0);
+        _passSpin = PassNumber(pass, 3, 0.0);
+        _passBurn = pass.Length > 4 && pass[4].Trim() == "burn";
+
+        _budget = Math.Max(EngagementBudgetSeconds, _passSeconds + 60.0);
         _phase = Phase.LoadingSave;
-        Report($"{_name}: START profile={_profile} save='{_save}'");
+        Report($"{_name}: START profile={_profile} pass {_passMetres:F0} m in {_passSeconds:F0} s at "
+               + $"{_passSpeed:F0} m/s{(_passSpin > 0.0 ? $", tumbling {_passSpin:F0} deg/s" : string.Empty)}"
+               + $"{(_passBurn ? ", engine lit" : string.Empty)} save='{_save}'");
     }
 
     private double _fuse;
+    private bool _uncapped;
     private double _chute;
+    private double _passMetres = 1500.0;
+    private double _passSeconds = 30.0;
+    private double _passSpeed = 300.0;
+    private double _passSpin;
+    private bool _passBurn;
+
+    private static double PassNumber(string[] fields, int index, double fallback)
+        => index < fields.Length
+           && double.TryParse(fields[index].Trim(), System.Globalization.NumberStyles.Float,
+                              System.Globalization.CultureInfo.InvariantCulture, out double value)
+           && value > 0.0
+               ? value
+               : fallback;
 
     // A non-negative number after a prefix in the option list, or zero where there is none.
     private static double OptionNumber(IEnumerable<string> options, string prefix)
@@ -916,24 +942,29 @@ internal sealed class ScenarioRunner
 
         if (!_spawned)
         {
-            // The same numbers the panel's buttons use.
-            if (TestTarget.Spawn(system.Platform!, _profile, 30.0, 300.0, 1500.0, "Gemini7") is not { } target)
+            // The panel's buttons fly the defaults.
+            if (TestTarget.Spawn(system.Platform!, _profile, _passSeconds, _passSpeed, _passMetres, "Gemini7",
+                                 GunneryScenario.SpinAxis * double.DegreesToRadians(_passSpin)) is not { } target)
             {
                 Finish("FAIL could not spawn a target");
                 return;
             }
+            if (_passBurn) VehicleCommand.SetEngine(target, true);
 
             _spawned = true;
             Report($"{_name}: target away, {_profile}");
 
-            _blackoutTarget = target;
+            _target = target;
             return;
         }
 
         _sinceSpawn += dt;
 
+        // Held down every frame: the throttle is a key the mod holds, not a setting it makes.
+        if (_passBurn && _target is { } powered) VehicleCommand.DriveThrottle(powered, 1.0);
+
         if (_blackoutKt > 0.0 && _blackoutAt < 0.0 && system.Radar.Tracks.Count > 0
-            && _blackoutTarget is { } held)
+            && _target is { } held)
         {
             _blackoutAt = _sinceSpawn;
             BurstBetween(system.Platform!, held);

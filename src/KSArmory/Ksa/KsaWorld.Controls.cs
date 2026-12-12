@@ -38,8 +38,8 @@ internal static partial class KsaWorld
     }
 
     /// <summary>
-    /// Whether KSA counts the craft as controllable, and why not. Since 2026.11.16.5901 that needs an able
-    /// crew or a powered probe core; it gates the player's keys and gauges, not the mod's commands.
+    /// Whether KSA counts the craft as controllable, and why not: an able crew or a powered probe core, and
+    /// since 2026.12.7.6067 a signal where the save's rules require one (docs/KSA-MODDING-NOTES.md).
     /// </summary>
     public static string ControlSaid(Vehicle craft)
     {
@@ -49,7 +49,8 @@ internal static partial class KsaWorld
 
             // KSA's own reason, private; its tooltip is the same thing as a localised string.
             _controlField ??= typeof(Vehicle).GetField("_control", BindingFlags.NonPublic | BindingFlags.Instance);
-            return $"not controllable ({_controlField?.GetValue(craft)?.ToString() ?? "reason unread"})";
+            return $"not controllable ({_controlField?.GetValue(craft)?.ToString() ?? "reason unread"}, " +
+                   $"{craft.Authority}, signal {craft.Signal.Status})";
         }
         catch
         {
@@ -242,6 +243,25 @@ internal static partial class KsaWorld
 
             // ManualControlInputs is a struct, so what was read is a boxed copy and has to go back.
             _manualInputs.SetValue(craft, inputs);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>A craft's throttle as its own keys have set it, 0 to 1; false where the private field cannot be reached.</summary>
+    public static bool TryReadThrottle(Vehicle craft, out double throttle)
+    {
+        throttle = 0.0;
+        try
+        {
+            _manualInputs ??= typeof(Vehicle).GetField("_manualControlInputs", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (_manualInputs?.GetValue(craft) is not { } inputs) return false;
+            _engineThrottle ??= inputs.GetType().GetField("EngineThrottle", BindingFlags.Public | BindingFlags.Instance);
+            if (_engineThrottle is null) return false;
+            throttle = (float)_engineThrottle.GetValue(inputs)!;
             return true;
         }
         catch

@@ -34,13 +34,13 @@ KSArmory adds eleven weapons, three sights (one of them, the YAL-1, also a laser
 
 **Pantsir-S1 Point Defence System.** A Russian short-range air-defence vehicle on an 8×8 truck chassis. It carries twelve 57E6 missiles in two pods of six, two twin-barrel 2A38M 30 mm cannon, a spinning 1RS1 search radar and a 1TPP1 electro-optical director on the turret roof that you can look through. The missiles reach from 1.2 km to 20 km. They are command-guided: the vehicle tracks the target and steers each missile, so a missile is lost if the vehicle loses the track. The cannon cover 200 m to 4 km. The pods refill 12 seconds after the last missile leaves, and the cannon 20 seconds after they run dry. The Pantsir stacks on a 3 m node and has its own command module, so a craft made of nothing but the Pantsir can be built and launched.
 
-**Weapon Mount.** An empty mount that attaches to any surface. Click any missile, the B61, a rocket pod or the LITENING pod onto it, and it becomes the launcher that store brings: an ejector rack or a launch rail. It fires nothing itself.
+**Weapon Mount.** An empty mount that attaches to any surface. Click any missile, a bomb, a rocket pod or the LITENING pod onto it, and it becomes the launcher that store brings: an ejector rack or a launch rail. It fires nothing itself.
 
-**Ejector Rack.** Not a part of its own: the rack the B61, the rocket pods and the LITENING pod hang from, and what an empty Weapon Mount looks like. When it releases the B61, two arms push the bomb down out of the rack. A rocket pod or the LITENING pod stays on the rack.
+**Ejector Rack.** Not a part of its own: the rack the bombs, the rocket pods and the LITENING pod hang from, and what an empty Weapon Mount looks like. When it releases a bomb, two arms push it down out of the rack. A rocket pod or the LITENING pod stays on the rack.
 
 **Launch Rail.** Not a part of its own: the rail every missile brings with it. It is the ejector rack's housing with a channel along its underside in place of hooks and arms, and the missile slides forward along it under its own motor.
 
-Every missile and the B61 shows on its own in the part list. Once attached, to a wing, a hull or a Weapon Mount, it brings its own launcher. The missiles slide forward off a launch rail under their own motor. The B61 hangs from an ejector: when it is released, two arms push it down out of the rack. The empty launcher stays on.
+Every missile and bomb shows on its own in the part list. Once attached, to a wing, a hull or a Weapon Mount, it brings its own launcher. The missiles slide forward off a launch rail under their own motor. The bombs hang from an ejector: when one is released, two arms push it down out of the rack. The empty launcher stays on.
 
 **AIM-9J Sidewinder.** One AIM-9J Sidewinder, an infrared-guided air-to-air missile. Nothing on its launcher moves, so you aim it by pointing the craft. The missile has its own heat-seeking head and keeps guiding after launch even if your craft loses the target. Range 400 m to 14 km. It does not reload on its own.
 
@@ -60,6 +60,8 @@ Every missile and the B61 shows on its own in the part list. Once attached, to a
 
 **B61 bomb.** One B61-12 nuclear bomb, on the ejector rack it brings, its hooks set for the bomb's 30-inch lugs. The bomb has a guided tail kit: designate a point on the ground and it steers onto it as it falls, anywhere inside the reach ring the sight draws. Without a designation it falls like an ordinary bomb. The bombsight draws a ring on the ground where the bomb will land if you release now. The yield is set at the lowest real setting, 0.3 kt, and can be raised to 340 kt.
 
+**Mk 82 Snakeye.** A 500 lb general-purpose bomb with the Snakeye retarding tail, on the ejector rack it brings, its hooks set for the bomb's 14-inch lugs. It is unguided. Just after release the tail's four blades spring open into an airbrake, so the bomb falls slowly enough for an aircraft that released it low to get clear before it lands; the propeller on the nose turns as it falls. The sight draws a ring on the ground where it will land if you release now.
+
 **Heavy MIRV Bus.** The top stage of an ICBM: a post-boost vehicle carrying seven Mk 21 reentry vehicles. It stacks on a 3 m node and adds a ballistic computer to the craft. You choose the targets. The computer flies the whole rocket, cuts the engines at the right moment, corrects the bus's path with its own thrusters, and releases the warheads one at a time. See [`docs/ICBM-GUIDANCE.md`](docs/ICBM-GUIDANCE.md).
 
 Three sights look at targets and let you watch through them:
@@ -76,13 +78,17 @@ Two parts protect a craft from missiles:
 
 **AN/ALE-47 flare and chaff dispensers.** Two dispenser parts on the same 30-cell body. The flare dispenser holds fifteen MJU-7 flares, and the chaff dispenser holds thirty RR-170 chaff cartridges. Each attaches to any surface and fires out of its face, so you choose the loadout by which dispensers you fit. Flares decoy heat-seeking missiles. Chaff decoys radar-guided missiles, but a Doppler-radar seeker such as the AMRAAM's is only fooled while the target flies across its line of sight. Fire them by hand from the craft's countermeasures row, or let them fire automatically when a missile comes for the craft. See [Countermeasures](#countermeasures).
 
+And one aircraft to carry them:
+
+**F-16 Fighting Falcon.** A flyable F-16, started as a craft of its own: a cockpit and seat, landing gear on **G** with wheel brakes on **B**, and the stores above snap onto its wings and belly. Its engine burns as an afterburning turbofan, with the real jet's thrust and fuel use. Its wings and tail are flown by the mod, and like the real aircraft it is unstable in pitch and kept flying by its fly-by-wire: with the gear up the stick asks for a g load, nine at full back stick, and the computer will not let the nose pass 25° angle of attack. It carries the real jet's M61A1 20 mm cannon in its wing root, 511 rounds at 6,000 a minute, aimed by pointing the aircraft.
+
 To add a weapon of your own, see [Adding a weapon system](CONTRIBUTING.md#adding-a-weapon-system).
 
 You can also add weapons without changing this mod. A *weapon pack* is an ordinary KSA mod with a `KSArmory/` folder of definition files and no code. KSArmory reads that folder in every installed mod. `KSArmory-example-mod` (installed as `KSArmoryExamplePack`) is a complete example: it contains a Mk 82 bomb rack and a working copy of every weapon in KSArmory. `docs/WEAPON-PACKS.md` is the reference.
 
 KSArmory's own weapons are defined the same way, one file per family in its `KSArmory/` folder: `Pantsir.xml`, `Rails.xml`, `Rockets.xml`, `Guns.xml`, `Sensors.xml`, `Countermeasures.xml`, `DirectedEnergy.xml` and `Strategic.xml`. You can switch any family off under **KSArmory > Built-in weapons**. The change takes effect the next time the game starts. A switched-off family's parts disappear from the editor but still load on saved craft as plain structure. Its rounds, sensors and decoys stay available to packs, and a pack can then define its own weapon on that family's part.
 
-> Built against KSA build `2026.11.25.5949`. KSA is pre-release and has no official code-modding
+> Built against KSA build `2026.12.7.6067`. KSA is pre-release and has no official code-modding
 > API. This mod uses the community [StarMap](https://github.com/StarMapLoader/StarMap) loader and
 > may need updating when the game updates. The community
 > [wiki](https://kittenspaceagency.wiki.gg/) is a useful reference for the game itself.
@@ -103,7 +109,7 @@ KSArmory's own weapons are defined the same way, one file per family in its `KSA
 
 You need:
 
-- Kitten Space Agency, build `2026.11.25.5949`. Other builds may not work until the mod is updated.
+- Kitten Space Agency, build `2026.12.7.6067`. Other builds may not work until the mod is updated.
 - [StarMap](https://github.com/StarMapLoader/StarMap/releases) 0.5.3 or newer, the community mod loader. KSArmory does not run without it. Older StarMap versions do not start on KSA `2026.11.10.5801` or later.
 
 Windows and Linux use the same download.
@@ -155,7 +161,7 @@ Windows and Linux use the same download.
 Weapons are on the **Weapons** tab in the editor. The EO director, the LITENING pod and the IRST are on the **Sensors** tab.
 
 - **Stack on a 3 m node:** the Pantsir, the Phalanx, the 5"/54, the YAL-1 turret and the MIRV bus.
-- **Attach to a surface:** the Weapon Mount, the missiles, the B61, the rocket pods, the M197 (under a nose), the EO director, the LITENING pod, the IRST and the flare and chaff dispensers.
+- **Attach to a surface:** the Weapon Mount, the missiles, the bombs, the rocket pods, the M197 (under a nose), the EO director, the LITENING pod, the IRST and the flare and chaff dispensers.
 
 The Pantsir can control itself, so a craft made of nothing but a Pantsir can be launched on its own.
 
@@ -181,9 +187,9 @@ Under auto engage, a weapon fires at a contact that will pass within its threat 
 
 ### Aiming
 
-- **Shift-click** a craft or a spot on the ground to designate it. The turret follows it. **FIRE** sends a missile at a designated craft if the radar can see it, a gun's burst goes where the gun is laid, and a guided bomb that is already falling steers onto it if it can still reach.
-- **Aim with the mouse** points the turret wherever the cursor is. It doesn't fire; auto engage or **FIRE** still does that.
-- **Fire at the mouse** makes a click on the ground fire a round at that spot. Tick it only when you want clicks to shoot.
+- **Shift-click** a craft or a spot on the ground to designate it. The turret follows it, and **Clear target**, beside **FIRE**, lets it go. While the guns are laid on a designation, auto engage holds rather than firing them at whatever else the radar has locked. **FIRE** sends a missile at a designated craft if the radar can see it, a gun's burst goes where the gun is laid, and a guided bomb that is already falling steers onto it if it can still reach.
+- **Mouse aim**, beside **Auto engage**, points the turret wherever the cursor is. It doesn't fire; auto engage or **FIRE** still does that. Over the world the pointer becomes a white crosshair, and a yellow circle shows where the gun is aimed — over the ground, where its shells will land, which is on the crosshair once the turret has caught up. A faint small ring above it, joined by a thin line, is where the barrel itself points: higher by however far the shells drop on the way. The circle is dim while the turret is still settling and red where the gun can't follow: past its traverse or elevation, or out of the shell's reach, where it marks how far short the shells come down. With a gun selected, an orange diamond marks the lead on the radar contact nearest the cursor (or a craft you shift-clicked), with a line back to the target and an arc round it that empties as the target closes, full at the shell's longest reach. Put the circle on the diamond; it turns green and fills, and fire. Shift-clicking a craft while the gun is on the mouse keeps the mouse in charge; shift-clicking the ground hands the turret to the designation and switches the mouse off.
+- **Fire at the mouse**, next to it, makes a click on the ground fire a round at that spot, and a click on the sky fire a gun's burst wherever the barrels point. With a gun, holding the button keeps it firing. Tick it only when you want clicks to shoot.
 
 A gun-only mount (the Phalanx, the 5"/54, the M197) is aimed to land where you point, allowing for the drop. If a spot is too far for the gun, the line next to **FIRE** says so.
 
@@ -435,7 +441,7 @@ API this is built on.
   [`docs/BLOCKED-ON-KSA.md`](docs/BLOCKED-ON-KSA.md) has the mechanism and what would change it.
 - The wheels are geometry. KSA has no wheel or suspension module, so the vehicle is placed rather
   than driven.
-- Every missile goes off on the ground it meets. Of the unguided rounds only the bomb, the reentry
+- Every missile goes off on the ground it meets. Of the unguided rounds only the two bombs, the reentry
   vehicle, the Zuni and the 5"/54 shell are stopped by terrain, because it costs a height sample per
   round per frame and a CIWS burst is 150 shells, so a 20 mm or 30 mm shell still passes through a
   hill. Structures are not collided with at all.

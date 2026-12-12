@@ -102,19 +102,21 @@ run "Changelogs fit SpaceDock"      ./tools/spacedock-changelog.py --check
 run "Store listing is publishable"  ./tools/listing.py --check
 run "No artefacts tracked"          ./tools/check-tracked.sh
 
+run "The winding check fails an inside-out cube" ./tools/model/checkmesh.py --self-test
+
 if (( LIST )) || [[ -f "$ATLAS" ]]; then
-    run "Mesh has no z-fighting or degenerate UVs" ./tools/model/checkmesh.py "$ATLAS"
+    run "Mesh has no z-fighting, degenerate UVs or inside-out shells" ./tools/model/checkmesh.py "$ATLAS"
 else
-    skip "Mesh has no z-fighting or degenerate UVs" "no atlas at $ATLAS"
+    skip "Mesh has no z-fighting, degenerate UVs or inside-out shells" "no atlas at $ATLAS"
 fi
 
 # The proximity band is calibrated to box()'s 8 mm modelling skin, which an authored mesh does not
 # have, so it is off; zero-UV-area triangles and exact coplanar overlaps still run.
 if (( LIST )) || (( ${#AUTHORED_ATLASES[@]} )); then
-    run "Authored meshes have no z-fighting or degenerate UVs" \
+    run "Authored meshes have no z-fighting, degenerate UVs or inside-out shells" \
         ./tools/model/checkmesh.py "${AUTHORED_ATLASES[@]}" --near-max 0
 else
-    skip "Authored meshes have no z-fighting or degenerate UVs" \
+    skip "Authored meshes have no z-fighting, degenerate UVs or inside-out shells" \
          "no authored atlas in src/KSArmory/Meshes/"
 fi
 

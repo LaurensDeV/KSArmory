@@ -234,6 +234,9 @@ A motor with more than one stage lists the extra stages as `<Stage>` children. `
 | `Guidance` | `Seeker` or `AntiRadiation` or `CommandLink` or `Inertial` or `None` | `CommandLink` | `Seeker`, `AntiRadiation`, `CommandLink`, `Inertial` or `None`. |
 | `NavConstant` | number | `4` | Proportional navigation gain. `0` flies straight. |
 | `MaxLateralG` | number | `35` | Hardest turn the round can pull, in g. |
+| `LateralGPerKpa` | number | `0` | Turn the air gives per kPa of dynamic pressure, in g, capped by `MaxLateralG`: the maximum normal-force coefficient times the reference area, over the weight. `0` ignores the air, so the round turns as hard in vacuum as at sea level. |
+| `AirframeLagSeconds` | number | `0` | How long the body takes to come to a commanded turn, in seconds, as a first-order lag. `0` turns at once, which leaves proportional navigation perfect against any manoeuvre. |
+| `MaxAngleOfAttackDeg` | number | `0` | The angle of attack, in degrees, at which the body reaches what `LateralGPerKpa` gives. A turn then costs its own size times the tangent of the angle holding it in drag. `0` makes turning free; needs `LateralGPerKpa`. |
 | `GravityCompensation` | number | `1` | How much of gravity the guidance cancels. An `Inertial` tail kit ignores it. |
 | `SeekerFovDeg` | number | `55` | Half-angle off the round's flight direction within which a seeker still sees its target. Not used by `CommandLink`. |
 | `SeekerBand` | `Radar` or `Infrared` or `None` | `Radar` | `Radar`, `Infrared` or `None`. Chaff decoys radar seekers, flares decoy infrared ones, nothing decoys `None`. Read only when `Guidance` is `Seeker`. |
@@ -269,6 +272,40 @@ A motor with more than one stage lists the extra stages as `<Stage>` children. `
 | `MaxFaithfulStepSeconds` | number | `0.32` | Longest game frame the round can be simulated across accurately. Longer frames slow time warp while it flies. |
 | `PreferredStepSeconds` | number | `0` | Frame length time warp is held to while this round flies. `0` uses `MaxFaithfulStepSeconds`. |
 | `SubStepSeconds` | number | `0` | The round's own integration step. `0` means 5 ms. |
+
+### Retarding tails and arming vanes
+
+A `<Retarder>` child draws a tail that opens into an airbrake, as a Mk 82 Snakeye's does (visual
+only). Its blades open as the parachute does, off `ChuteSinkMetresPerSecond` and `ChuteOpensSeconds`,
+which is the drag that actually slows the store; a `<Retarder>` without a parachute is refused.
+Every body is modelled at roll zero with the tail closed, in the round's own frame (nose +X), and
+the numbers are the linkage it was modelled on, in metres.
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `BladeMarker` | text | required | Marks the blade subparts, `Blades` per round in tube order. A blade's mesh origin is on the round's axis at the hinge station. |
+| `StrutMarker`, `CollarMarker`, `SpringMarker` | text | none | Optional linkage. A strut's origin is its foot pin, the strut lying along +X; the collar's is its centre; the spring's its forward end, running aft at its closed length. |
+| `Blades` | whole number | `4` | Blades round the body, the first on +Y. |
+| `HingeStation`, `HingeRadius` | number | required | Where the blades hinge: along the body from its centre, and out from its axis. |
+| `OpenDeg` | number | required | How far a blade turns out, above 0 to 180. |
+| `StrutAnchor`, `StrutLength`, `FootRadius` | number | `0` | The strut's pin on the blade, measured along the closed blade from its hinge; its length; and how far both pins sit off the axis. A `StrutMarker` needs a `StrutLength`. |
+| `CollarHalfLength`, `SpringStop` | number | `0` | Half the collar's length, and the station the spring's aft end bears on. |
+
+An `<ArmingVane Marker="..." RevsPerSecond="..." />` child turns a fuze's propeller about the nose
+from release (visual only); its mesh is in the round's own frame. Both attributes are required.
+
+```xml
+<Munition Name="Snake" DisplayName="Retarded bomb" Guidance="None" HitsTerrain="true" FuseRadius="0"
+          ChuteSinkMetresPerSecond="85" ChuteOpensSeconds="0.3">
+  <Retarder BladeMarker="Snake_Blade" StrutMarker="Snake_Strut" CollarMarker="Snake_Collar"
+            SpringMarker="Snake_Spring" HingeStation="-1.045" HingeRadius="0.058" OpenDeg="85"
+            StrutAnchor="0.2" StrutLength="0.225" FootRadius="0.055"
+            CollarHalfLength="0.02" SpringStop="-1.015" />
+  <ArmingVane Marker="Snake_Vane" RevsPerSecond="6" />
+</Munition>
+```
+
+KSArmory's `KSArmory/Bombs.xml` is the worked example.
 
 ## `<Sensor>`: what a launcher or sight sees
 
@@ -643,6 +680,16 @@ subpart `Mk8200` so that `BodyMarker="Mk82"` matches it and nothing else.
 - **Every `<Rocket>` on a part needs a controller.** Since KSA 2026.11.25.5949 a rocket that no
   `RocketEngineController` or `RocketThrusterController` names throws when the part is created, unless it
   sits on a subpart; it used to load with a warning and never light.
+- **A craft flown by its own computer needs a signal.** Since KSA 2026.12.7.6067 a probe is fully
+  controllable only with a signal where the save's rules require one, which they do by default, and a
+  signal needs an `<Antenna>`. A part carrying `<Control/>` and no antenna, flying a rocket with nobody
+  aboard, is left attitude-only and has its main engine shut down every frame.
+- **A convex-hull collider's mesh comes from an atlas marked `HostOnly="true"`.** Since KSA 2026.12.7.6067
+  an ordinary `<MeshAtlas>` skips every mesh whose name starts with `_Col`, so a `<ConvexHull>` naming
+  `_ColMesh_...` out of the part's own `.glb` resolves to nothing and the part is hidden from the editor.
+  Core keeps them in a separate collision atlas; declaring the same file a second time, `HostOnly` and with
+  a `<Meshes>` list of the `_Col` names, does the same (the F-16 in `KSArmoryAssets.xml`).
+  `validate-parts.py --mod-root` checks it.
 - **File names are case-sensitive on Linux.** A path that differs only in case works on Windows and
   fails on Linux.
 

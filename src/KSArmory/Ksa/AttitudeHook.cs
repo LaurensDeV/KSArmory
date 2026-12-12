@@ -388,7 +388,7 @@ internal static class AttitudeHook
 
     // Runs inside KSA's frame loop, immediately before the flight computer is snapshotted for the
     // worker. Everything here is wrapped, because an exception at this point is not a log line.
-    private static void BeforePrepareWorker(Vehicle __instance)
+    private static void BeforePrepareWorker(Vehicle __instance, SimStep simStep)
     {
         try
         {
@@ -427,6 +427,9 @@ internal static class AttitudeHook
 
             // And a computer-flown craft's stage performance, which KSA keeps current for the controlled craft alone.
             StageModel.Apply(__instance);
+
+            // And an aircraft's wheels, the ground's push on it.
+            Airframes.Physics(__instance, simStep.DeltaTime);
 
             if (Shoves.Count > 0 && Shoves.Remove(__instance, out (double3 Linear, double3 Angular, double Wind, double3 AwayEcl) shove))
             {

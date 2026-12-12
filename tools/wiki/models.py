@@ -88,9 +88,13 @@ class Assets:
                           for m in root.findall("PbrMaterial")}
         self.carriages = carriage_markers()
         self.templates: dict[str, tuple[str, str, bool]] = {}
+        # Declared with no model: a control point or an engine's mount, which nothing draws.
+        self.unseen: set[str] = set()
         for template in root.findall("SubPart"):
             if template.get("Modify") is not None:
                 continue
+            if template.find("Components/PartModel") is None and template.find("Components/PartModelGlass") is None:
+                self.unseen.add(template.get("Id"))
             for tag, glass in (("PartModel", False), ("PartModelGlass", True)):
                 if (model := template.find(f"Components/{tag}")) is not None:
                     self.templates[template.get("Id")] = (model.find("Mesh").get("Ref"),
@@ -121,6 +125,8 @@ class Assets:
             if marker is None and carriage and carriage in sub.get("Key", ""):
                 continue
             template = sub.get("Ref")
+            if template in self.unseen:
+                continue
             if template not in self.templates:
                 raise SystemExit(f"models: {part_id} subpart {sub.get('Key')} names template '{template}', "
                                  "which declares no PartModel")

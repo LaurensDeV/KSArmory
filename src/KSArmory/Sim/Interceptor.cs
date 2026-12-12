@@ -312,6 +312,11 @@ internal sealed class Interceptor : IProjectile
     /// <inheritdoc cref="IProjectile.SteeringCommandEcl"/>
     public double3 SteeringCommandEcl { get; private set; }
 
+    /// <inheritdoc cref="IProjectile.SteeringLimit"/>
+    public double SteeringLimit { get; private set; }
+
+    private double3 _lateralEcl;
+
     /// <summary>
     /// How far the fins have deployed, 0 stowed to 1 at full span.
     ///
@@ -434,6 +439,9 @@ internal sealed class Interceptor : IProjectile
 
         accel -= Medium.Drag(localVelocity, munition, mediumDensityRatio);
 
+        double3 command = Vec.Zero;
+        double limit = munition.LateralAccelLimit(Vec.Len(localVelocity), mediumDensityRatio);
+
         if (target is { } t)
         {
             // The sample is end-of-step and the round starts the step at its beginning: back-dated, the
@@ -488,12 +496,12 @@ internal sealed class Interceptor : IProjectile
             // Nothing steers until it is clear of what launched it. A rail-launched round leaves
             // along its rail and turns after separation; guiding from the first sub-step turns it
             // into the craft carrying it.
-            SteeringCommandEcl = Vec.Zero;
+            SteeringLimit = limit;
             if (SeekerInView && Age >= MotorDelaySeconds + munition.SeparationSeconds)
             {
-                SteeringCommandEcl = GuidanceAccel(r, v, localVelocity, gravity, munition);
-                accel += SteeringCommandEcl;
+                command = GuidanceAccel(r, v, localVelocity, gravity, munition, mediumDensityRatio);
             }
+            SteeringCommandEcl = command;
 
             {
                 // The fuse does not ask the seeker's permission; tying them together scores
@@ -517,6 +525,9 @@ internal sealed class Interceptor : IProjectile
                 }
             }
         }
+
+        _lateralEcl = Airframe.Respond(_lateralEcl, command, localVelocity, limit, h, munition);
+        accel += _lateralEcl + Airframe.InducedDrag(_lateralEcl, localVelocity, mediumDensityRatio, munition);
 
         if (!Vec.IsFinite(accel)) accel = gravity;
 
@@ -565,10 +576,12 @@ internal sealed class Interceptor : IProjectile
     ///
     /// Gravity is biased out so the law is not fighting the fall, then the command is
     /// projected perpendicular to the flight path - an airframe pulls lateral g, it does
-    /// not add axial thrust - and clipped to the structural limit.
+    /// not add axial thrust - and clipped to what the airframe stands and the air gives.
     /// </summary>
+    /// <param name="missileVelocity">The round's velocity through the air.</param>
     internal static double3 GuidanceAccel(
-        double3 r, double3 v, double3 missileVelocity, double3 gravity, MunitionProfile munition)
+        double3 r, double3 v, double3 missileVelocity, double3 gravity, MunitionProfile munition,
+        double mediumDensityRatio = 1.0)
     {
         double rangeSq = Vec.Len2(r);
         if (rangeSq < 1e-6) return Vec.Zero;
@@ -580,6 +593,6 @@ internal sealed class Interceptor : IProjectile
         command -= gravity * munition.GravityCompensation;
         command = Vec.RejectFrom(command, missileVelocity);
 
-        return Vec.ClampLength(command, munition.MaxLateralAccel);
+        return Vec.ClampLength(command, munition.LateralAccelLimit(Vec.Len(missileVelocity), mediumDensityRatio));
     }
 }

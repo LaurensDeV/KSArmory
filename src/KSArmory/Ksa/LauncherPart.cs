@@ -147,9 +147,13 @@ internal static class LauncherPart
 
     /// <summary>Collects this round's fin subparts, in tube order. Empty if it has none.</summary>
     public static void FindFins(Part launcher, MunitionProfile munition, List<Part> into)
+        => FindAllMarked(launcher, munition.FinMarker, into);
+
+    /// <summary>Every subpart whose Id carries <paramref name="marker"/>, in declaration order. Empty for none.</summary>
+    public static void FindAllMarked(Part launcher, string? marker, List<Part> into)
     {
         into.Clear();
-        if (munition.FinMarker is not { } marker) return;
+        if (marker is null) return;
 
         try
         {
@@ -165,7 +169,7 @@ internal static class LauncherPart
         }
         catch (Exception e)
         {
-            Log.Warn($"fin subparts: {e.Message}");
+            Log.Warn($"'{marker}' subparts: {e.Message}");
         }
     }
 
@@ -345,7 +349,7 @@ internal static class LauncherPart
 
             double3 partFrame = TubeGeometry.BodyPositionPartFrame(
                 launchAnchorPartFrame, travelEcl, ecl2Asmb, asmb2Part,
-                doubleQuat.Concatenate(launchAttitude, ecl2Asmb));
+                doubleQuat.Concatenate(launchAttitude, ecl2Asmb), PivotPartFrame(platform, launcher, asmb2Part));
             if (!Vec.IsFinite(partFrame)) return false;
 
             double3 inVehicle = launcher.PositionVehicleAsmb + (launcher.Asmb2VehicleAsmb * partFrame);
@@ -553,6 +557,28 @@ internal static class LauncherPart
         }
     }
 
+    /// <summary>Places a body that rides a round, at a pose given in the round's own frame.</summary>
+    public static bool TryPlaceFitting(Part fitting, double3 bodyPos, doubleQuat bodyRot, in FittingPose pose)
+    {
+        try
+        {
+            double3 position = bodyPos + (bodyRot * pose.Position);
+            if (!Vec.IsFinite(position) || !Vec.IsFinite(pose.Scale)) return false;
+
+            fitting.PositionParentAsmb = position;
+            fitting.PositionParentAsmbSafe = position;
+            fitting.Asmb2ParentAsmb = bodyRot * pose.Rotation;
+            fitting.Asmb2ParentAsmbSafe = bodyRot * pose.Rotation;
+            fitting.Scale = pose.Scale;
+            fitting.ResetCachedPosMatrixValues();
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     /// <summary>Shrinks a round out of sight. Used for tubes that are loaded or already spent.</summary>
     public static void HideMissile(Part missile)
     {
@@ -577,6 +603,10 @@ internal static class LauncherPart
     /// part's own mounting — because <c>PositionParentAsmb</c> is measured in the parent part's
     /// frame, not the vehicle's.</para>
     /// </summary>
+    // The craft's centre of mass in the launcher part's frame: what a craft turns about.
+    private static double3 PivotPartFrame(Vehicle platform, Part launcher, doubleQuat asmb2Part)
+        => asmb2Part * (platform.CenterOfMassAsmb - launcher.PositionVehicleAsmb);
+
     public static bool TryPlaceMissile(
         Vehicle platform, Part launcher, Part missile,
         double3 launchAnchorPartFrame, double3 travelEcl, doubleQuat attitudeEcl,
@@ -610,7 +640,8 @@ internal static class LauncherPart
             doubleQuat sinceLaunch = doubleQuat.Concatenate(launchAttitude, ecl2Asmb);
 
             position = TubeGeometry.BodyPositionPartFrame(launchAnchorPartFrame, travelEcl,
-                                                          ecl2Asmb, asmb2Part, sinceLaunch);
+                                                          ecl2Asmb, asmb2Part, sinceLaunch,
+                                                          PivotPartFrame(platform, launcher, asmb2Part));
             if (!Vec.IsFinite(position)) return false;
 
             rotation = TubeGeometry.BodyRotationPartFrame(attitudeEcl, ecl2Asmb, asmb2Part);

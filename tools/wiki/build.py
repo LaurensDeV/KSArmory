@@ -48,6 +48,7 @@ FAMILIES = {
     "Pantsir": "Air defence",
     "Rails": "Missiles",
     "Rockets": "Rocket pods",
+    "Bombs": "Bombs",
     "Guns": "Guns",
     "Sensors": "Sights and sensors",
     "Countermeasures": "Countermeasures",

@@ -27,12 +27,13 @@ layout (set = 1, binding = 2) uniform sampler2D prePassDepth;
 layout (set = 1, binding = 3) uniform sampler2D prePassNormal;
 layout (set = 1, binding = 4) uniform sampler2D prePassRoughness;
 layout (set = 1, binding = 5) uniform sampler2D prePassIrradiance;
+layout (set = 1, binding = 6) uniform sampler2D prePassAlbedo;
 
 layout (push_constant) uniform PushConstants
 {
     mat4 InvViewProj;       // clip -> camera-relative world
     vec4 LightRange;        // the light as KSA was handed it, camera-relative, and its range
-    vec4 Radiant;           // its colour times its intensity, and the planet's mean albedo
+    vec4 Radiant;           // its colour times its intensity; w unused
     vec4 Cce2Ccf;           // the planet's rotation, as a quaternion taking a world direction to its own frame
     vec4 GroundMap;         // the planet's colour map and a sampler, as bindless handles; negative for none
 } pc;
@@ -40,11 +41,6 @@ layout (push_constant) uniform PushConstants
 // A pixel whose irradiance holds less than this share of the fireball's was dropped: the other lights
 // are lamps beside it, and one it kept holds all of it.
 const float KeptShare = 0.5;
-
-// How much of the pixel's own hue the fill takes, the rest grey, where the albedo is the planet's mean.
-// That is where the sun does not reach, so the pixel is dark and its hue half noise: taken in full it
-// turned black metal green and orange.
-const float HueShare = 0.4;
 
 vec3 WorldAt(vec2 uv, float deviceZ)
 {
@@ -97,7 +93,8 @@ void main()
 
     // Terrain and clutter write a pre-pass roughness of exactly one and light themselves forward;
     // a part or structure writes its filtered roughness, so only a fully rough texel is mistaken.
-    if (texelFetch(prePassRoughness, pixel, 0).r == 1.0) return;
+    vec4 pbr = texelFetch(prePassRoughness, pixel, 0);
+    if (pbr.r == 1.0) return;
 
     vec2 uv = (vec2(pixel) + 0.5) / vec2(size);
     vec3 p = WorldAt(uv, raw);
@@ -109,25 +106,20 @@ void main()
     // KSA's own saturates to infinity under the ball, and infinity counts as kept.
     if (Luminance(texelFetch(prePassIrradiance, pixel, 0).rgb) >= KeptShare * Luminance(irradiance)) return;
 
-    // The albedo is recovered by dividing StaticObject.frag's direct sun term out of the pixel; near
-    // N.L zero that divides by almost nothing and is not trusted. Unlit, a surface lying on the ground
-    // takes the planet's colour map, anything else the mean albedo. docs/BLOCKED-ON-KSA.md has why.
-    vec4 was = imageLoad(sceneColor, pixel);
-    float level = Luminance(was.rgb);
-    vec3 hue = level > 1e-6 ? clamp(was.rgb / level, 0.5, 1.5) : vec3(1.0);
-    hue.b = min(hue.b, max(hue.r, hue.g));
-    vec3 byMean = pc.Radiant.w * mix(vec3(1.0), hue, HueShare);
-
-    vec3 toSun = normalize(global.lighting.sunPosition.xyz - p);
-    float sunNL = max(dot(n, toSun), 0.0);
-    vec3 perAlbedo = global.lighting.sunColor.rgb * global.lighting.occlusionColor.rgb * (sunNL / 3.14159265);
-    vec3 bySun = clamp(was.rgb / max(perAlbedo, vec3(1e-6)), 0.0, 0.6);
-    float sunlit = smoothstep(0.2, 0.4, sunNL)
-                   * smoothstep(0.02, 0.10, Luminance(global.lighting.occlusionColor.rgb));
-
+    // The G-buffer's albedo, which KSA's own deferred pass lights parts with. A terrain-sampled static
+    // object, a pad's apron, writes its bare texture there and is drawn in the planet's colours, so a
+    // surface lying flat takes the colour map instead. docs/BLOCKED-ON-KSA.md.
+    vec3 albedo = texelFetch(prePassAlbedo, pixel, 0).rgb;
     bool lying = dot(n, normalize(p - global.lighting.planetPosition.xyz)) > 0.9;
-    vec3 unlit = lying && pc.GroundMap.x >= 0.0 ? GroundAlbedoAt(p) : byMean;
+    if (lying && pc.GroundMap.x >= 0.0) albedo = GroundAlbedoAt(p);
 
-    vec3 albedo = mix(unlit, bySun, sunlit);
-    imageStore(sceneColor, pixel, vec4(was.rgb + irradiance * albedo / 3.14159265, was.a));
+    // PunctualLighting.glsl's SampleLightPrePass, diffuse half: what KSA would have added had it kept the light.
+    float metallic = pbr.g;
+    float dotNV = clamp(dot(n, normalize(-p)), 0.0, 1.0);
+    vec3 f0 = mix(vec3(0.04), albedo, metallic);
+    vec3 fresnel = f0 + (1.0 - f0) * pow(1.0 - dotNV, 5.0);
+    vec3 kD = (1.0 - fresnel) * (1.0 - metallic);
+
+    vec4 was = imageLoad(sceneColor, pixel);
+    imageStore(sceneColor, pixel, vec4(was.rgb + kD * albedo * irradiance / 3.14159265, was.a));
 }

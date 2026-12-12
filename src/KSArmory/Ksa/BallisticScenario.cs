@@ -146,8 +146,9 @@ internal sealed class BallisticScenario
 
     public BallisticScenario(ShotRequest shot, Action<string> say, IcbmComputer? bound = null,
                              IReadOnlyList<Vehicle>? shooters = null, bool[]? viewTaken = null,
-                             ShotArms.Arm? arm = null, double burstHeightMetres = 0.0)
+                             ShotArms.Arm? arm = null, double burstHeightMetres = 0.0, bool uncapped = false)
     {
+        _uncapped = uncapped;
         _burstHeightMetres = burstHeightMetres;
         _arm = arm;
         _bound = bound;
@@ -447,7 +448,7 @@ internal sealed class BallisticScenario
         {
             // A light upper stage on a full-sized motor is destroyed by its own acceleration, and the
             // harness flies craft it did not design.
-            if (computer.Config.MaxAccelerationGee <= 0.0f)
+            if (!_uncapped && computer.Config.MaxAccelerationGee <= 0.0f)
             {
                 computer.Config.MaxAccelerationGee = ScenarioAccelerationGee;
             }
@@ -899,6 +900,9 @@ internal sealed class BallisticScenario
     // What an unattended shot holds itself to. Around what a real ICBM pulls at burnout, and well
     // inside what an airframe is built for.
     private const float ScenarioAccelerationGee = 8.0f;
+
+    // A player's save flies at the default, no cap, and the cap changes the whole ascent.
+    private readonly bool _uncapped;
 
     // The arrival floor every scripted shot flies. Zero is the shipped behaviour.
     private const double ScenarioArrivalFloorDeg = 0.0;

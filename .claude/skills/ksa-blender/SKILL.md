@@ -5,22 +5,25 @@ description: Build a 3D asset for Kitten Space Agency by authoring it in Blender
 
 # Making art for KSA
 
-**New assets are authored in Blender, over MCP, in a live session.** Not written as a headless
-Python script, not driven through the Blender CLI. If the MCP connection is down, the answer is to
-fix the connection — not to fall back to batch scripting.
+**New assets are authored in Blender, over MCP, in a live session.** A build script exec'd inside
+that session is the normal way to model — every shipped authored part was made that way — and the
+`.blend` it builds is still the source. What is ruled out is Blender with no session: a headless or
+CLI run nobody is watching. If the MCP connection is down, the answer is to fix the connection, not
+to fall back to batch Blender.
 
 The headless generator under `tools/model/` still builds three existing parts and still has to keep
 working — §8 says what to know if you touch it. It is **not** the path for anything new.
 
 > ## Stop before you bake
 >
-> **Ask the human to look at the geometry in Blender, and wait for a yes, before unwrapping,
-> baking or exporting.** Frame it for them with `jump_to_view3d_object_by_name`, say what you have
-> built and what is next, then stop.
+> **Ask the human to look at the geometry, and wait for a yes, before unwrapping, baking or
+> exporting.** Frame it in their viewport with `jump_to_view3d_object_by_name`, send renders of it,
+> say what you have built and what is next, then stop.
 >
-> Ask them to *look*, do not send them pictures. They have the document open, so the model is
-> right there: orbitable, at any angle, lit however they like, and their view of it beats any
-> render you could hand over. Framing it in their viewport is the whole of your job here.
+> Send the renders from fixed views — front, side, top, **underside** and a three-quarter — so one
+> version compares with the next, and so the face nobody orbits to is seen: an IRST came back with a
+> concave keel nobody could mount, because no view showed the bottom. Expect annotated screenshots
+> back; they are the clearest instruction you will get.
 >
 > The gate is not politeness. Everything downstream of the unwrap is welded to the geometry:
 > bodies sharing an atlas pack together, so changing one body afterwards forces a re-unwrap and a
@@ -29,6 +32,30 @@ working — §8 says what to know if you touch it. It is **not** the path for an
 >
 > It is also the last cheap moment to judge the shape. Whether a silhouette reads as the right
 > weapon is a matter of taste, and taste is not yours to sign off.
+
+## Taking an instruction
+
+Most of the time an asset costs goes into rounds of correction before the gate, not into tooling,
+and most rounds are an instruction misread or exceeded. These rules are cheaper than the rounds.
+
+- **Reference before blockout.** Say which real part this is and gather photos — an orthographic
+  sheet if one exists — before the first primitive. Scale off the sheet, not by eye, and check
+  whether a side view is mirrored. A shape invented first and justified later gets rebuilt.
+- **Check a reviewer's claim against the photos before building it.** A subagent's "low-medium
+  confidence" width is a lead, not a measurement.
+- **Restate any instruction about direction before rebuilding.** Indent or stand proud? Which way
+  does it rotate? Which end is the front? One line back to the person costs less than a round built
+  the wrong way round, which is the commonest correction there is.
+- **Do what was asked and nothing else.** Never rescale, re-proportion or "fix" a model somebody
+  else authored to match research numbers. "Start from X" means copy X and change what was named.
+  Anything else worth changing is a question, not an edit.
+- **Offer variants when the shape is a choice.** Two or three side by side, labelled, beat one
+  guess defended.
+- **Settle what moves before the gate.** Hinged fins, a stow pose, a folding wing: if it articulates,
+  pose it at sign-off. A hinge added after the bake re-bakes the AO.
+- **For anything a kitten holds, sits in or walks through, bring the kitten in first.** Size the
+  model to the reference kitten — `Documents\KSACars\KSACars_F2004_modelling.blend` has one rigged
+  and seated, to `libraries.load` without opening — not to the real-world object.
 
 ---
 
@@ -58,16 +85,28 @@ minute ago.
 - **Read the scene back rather than assuming.** `execute_blender_code` returns stdout, and can set
   a `result` dict, so measuring is one call: bounds, vertex counts, whether a modifier is still on
   the stack, what a UV island actually covers. Never assume a number you could ask for.
+- **`result` must be a dict.** A list, bool or string fails the call after the code has run, so
+  whatever it changed is changed. Wrap it: `result = {"faces": faces}`.
+- **The viewport screenshot often comes back black.** Do not retry it or re-time it. Render
+  instead: `render_viewport_to_path` needs a scene camera, so add a temporary one and a sun, render
+  Workbench, and put the scene's camera, engine and shading back afterwards — an error halfway leaves
+  them swapped.
 - **It is somebody's open document.** Say what you are about to change before changing it, and do
   not silently delete objects they made. `bpy.data.libraries.load(path, link=True)` reads another
   `.blend` without opening it, which is how to check a file without disturbing their session.
 - **Prefer `bpy.ops` for standard actions** inside the code you do run: it handles defaults and
   context. Reach into `bpy.data` for precise control or to avoid side effects.
+- **Check `bpy.context.mode == 'OBJECT'` before any call that changes something.** If the owner is
+  in Edit Mode on a mesh, Blender writes its own edit copy back over the script's change when they
+  leave it, and the change silently reverts. Run nothing in that window until they are out.
+- **End a changing call with `bpy.ops.ed.undo_push(message="...")`.** What `bpy.data.*.new` makes
+  takes no undo step, so the owner's next Ctrl+Z throws it away while keeping what operators did.
+- **Know which Blender the MCP holds.** With several open, it talks to whichever has its port. Ask
+  `bpy.data.filepath`, `os.getpid()` and `bpy.app.background` before the first change.
 
 `tools/model/preview-glb.py` renders an *exported* `.glb` from four angles without touching the
 live session — the check on what actually left Blender, which is not always what you think you
-built. That is a different question from looking at the model, and the only one renders are still
-the right tool for.
+built. That is a different question from looking at the model in the session.
 
 **Importing one of the mod's own `.glb`s turns it over.** Blender's glTF importer converts Y-up to
 Z-up in the vertex data, and the mod's atlases are not Y-up, so an imported body lies on its side
@@ -81,18 +120,39 @@ triangulate the n-gons with `ngon_method="BEAUTY"` before unwrapping. **Not `bea
 result: it flips edges as if the faces were flat, and across a sharp cut rim it builds faces that
 bridge the wall — on the YAL-1 shell, four square notches in the slot edge that every checker passed.
 
+**And check what a boolean returns.** The EXACT solver can hand back a solid inside out or nearly
+empty without a word, and an operand wound inward hollows a union: the F-16's intake did, and showed
+the nose gear through its own skin in game while every Blender render looked right. Recalculate each
+operand's normals and check its signed volume is positive before it goes in; after each operation
+check the result is closed, its volume positive and within what the operation can give. Fall back to
+the MANIFOLD solver, and cut one cutter at a time: overlapping cutters joined into one leave a mesh
+the next boolean cannot read.
+
 **Check clearance against edges, never vertices.** A cylinder has vertices only at its ends, so a
 mast passing through a radar's sweep has none in the sweep's height band and a vertex test calls it
 clear. Sample points along every edge.
 
 A long build script is easier to iterate on as a file than as one `execute_blender_code` payload:
-Blender runs on Windows and reads a WSL path as `\\wsl.localhost\<distro>\...`, so keep the script
-in the scratchpad and `exec(open(path).read(), ns)` it, editing between runs.
+`exec(open(path).read(), ns)` it and edit between runs. **Keep it in the art folder, never the
+scratchpad**, which a crash or a reboot clears:
+
+```
+Documents\KSArmory-art\<Name>.blend      the source
+                       <Name>_scripts\    build, unwrap, bake, compose, export, look
+                       <Name>_review\     renders sent for sign-off
+                       <Name>_bake\       each pass as it finishes
+                       <Name>_export\     the .glb and maps, then copied into src/KSArmory/
+```
+
+The last part's `_scripts` folder is the best template for the next one. Blender reads a WSL path as
+`\\wsl.localhost\<distro>\...` and WSL reads that folder as `/mnt/c/Users/<user>/Documents/...`.
 
 ### When the connection is down
 
 The addon listens on **127.0.0.1:9876** inside Blender's own process, and only once **Start MCP
-Server** has been pressed in its sidebar. Two things reliably go wrong:
+Server** has been pressed in its sidebar. **Nearly always, that is the whole problem**: Blender is
+not open, or the server was not started after it opened. Ask the person to do both before looking
+further. Only if it is running and still unreachable, two things go wrong:
 
 - **WSL cannot reach Windows loopback.** Across the default NAT boundary `127.0.0.1` is not shared.
   Either run the MCP server on the Windows side so the socket is local to it, or give WSL
@@ -230,7 +290,22 @@ sharing texels and one will bake over the other.
 The AMRAAM's rail and round pack to 95% coverage of a 1024² this way, which is the argument
 against a set per body.
 
+**Then measure every island's stretch.** The angle-based unwrap has returned one strip of a cylinder
+sheared to twice its length while its mirror came out true. Per island, take the ratio of greatest to
+least scale from 3D to UV; over about 1.25, unwrap that island again, conformal. Cut long strips
+before packing — the longest island sets the scale of the whole sheet, and a missile body is one.
+
+**Density is a choice to make, not to inherit.** Stock KSA runs about 350 px per metre on a 2048 sheet
+at most (Rhen's measure over the stock atlases). Ours span 140 (the CIWS) to 1,267 (the IRST), and the
+F-16 is a 4096 sheet at 539. State the density beside a new sheet and agree anything past 2048 with the
+owner. A face nobody sees, the inside of a bay, can take less.
+
 ### Baking, and the four traps in it
+
+This is a self-bake: each body's own procedural material onto its own surface. Baking a detailed
+source onto a simpler game mesh (cages, ray reach, a coverage pass) is not done here yet;
+`docs/RHEN-MODELLING-WORKFLOW.md` §4, §5 and §12 is the method, and before using it, find out whether
+KSA's tangents match the frame Blender bakes a normal map in.
 
 Build the material out of **object-space coordinates** rather than painting in UV space. A
 `ColorRamp` on constant interpolation, driven by the object's own X, gives every band on a missile
@@ -241,7 +316,10 @@ relative to the geometry, so a recentre means a rebake.
 Then, in order:
 
 1. **`DIFFUSE` with `pass_filter={'COLOR'}`** — no lighting baked in.
-2. **`ROUGHNESS`** and **`AO`** into scratch images. AO at ~64 samples; the rest need one.
+2. **`ROUGHNESS`** and **`AO`** into scratch images. AO at ~64 samples; the rest need one. **Set
+   `world.light_settings.distance` to about 0.25 m first.** Left at Blender's 10 m, AO reads the
+   inside of every casing as enclosed: the F-16's intake, wells and cockpit came out under a quarter
+   brightness, and in game a part is that dark wherever the sun does not reach.
 3. **Metalness has no bake pass.** Route whatever feeds Principled's Metallic into an `Emission`
    shader, point the material output at it, bake `EMIT`, then put the BSDF back.
 4. **Compose ORM yourself**: R = AO, G = roughness, B = metalness. Fill the background with
@@ -279,6 +357,21 @@ The traps, all of which fail quietly:
   (zeroing any display offset for the export), and make only the `_VM` twins as copies.
 - **A scaled copy shares the atlas.** Scaling a body's mesh keeps its UVs, so a part at another
   size needs a new `.glb` and no new bake or textures.
+- **A line under about 2.5 texels does not survive.** Bake at twice the size and scale down
+  (`image.scale`), and size painted lines and seams from the texel, not from the real thing: the
+  YAL-1's seam baked at final size came out stair-stepped.
+- **Maps are 8-bit, and only the diffuse is sRGB.** Make images with `float_buffer=False` (a float
+  image saved as PNG is 32-bit per channel), set the colour space before writing pixels — changing it
+  on an image with no file wipes them — and set Non-Color on normal and ORM by the shader socket they
+  feed, not by file name.
+- **A bake belongs to one unwrap.** Any geometry change re-unwraps, and maps baked on the old one
+  then land on the wrong islands with nothing to say so. Rebake every map after a re-unwrap, and
+  never export or compose from an output folder another run is still writing.
+- **Traps paid for elsewhere:** a new UV map starts with every face laid over the whole square, so
+  zero it before unwrapping what is not unwrapped; `mesh.materials.clear()` puts every face in slot
+  0, so swap slot by slot; just-appended objects take `matrix_basis`, since `matrix_world` is identity
+  until the scene is evaluated; a hidden object cannot be selected to bake; and a GPU bake while the
+  game launches crashes the bake.
 
 ### The background of the atlas is not empty, it is a colour you are choosing
 
@@ -324,9 +417,10 @@ entirely false "491 of 916 triangles sample black" here before the orientation w
 
 ## 6. The defects that are invisible outside the game
 
-Both read as flickering white speckle crawling over the part, and **Blender's preview reproduces
-neither**, because the preview material has no normal map wired in. Diagnose with the checker, not
-by eye: the symptom is identical whichever cause it is.
+**Blender's preview reproduces none of the three.** Zero UV area and coplanar faces both read as
+flickering white speckle crawling over the part, because the preview material has no normal map
+wired in; an inside-out shell reads as a hole, because Blender draws both sides of a face and KSA
+culls the back. Diagnose with the checker, not by eye.
 
 ```bash
 ./tools/model/checkmesh.py <atlas.glb>                    # exits non-zero
@@ -342,6 +436,13 @@ zero-length, `normalize()` gives NaN, and NaN survives being multiplied by zero 
 cannot rescue it. Watch for collapsed faces from a UV sphere's poles, from booleans and from
 decimation. A face with no area in 3D has none in UV either, so the fix is to delete it: no
 amount of re-unwrapping gives a degenerate triangle a derivative.
+
+**Inside-out shells.** A shell wound inward draws as nothing from outside, and the whole of its bake
+is wrong with it: AO baked inside out read 30/255 on the AIM-120C, which shipped inside out once, and
+the F-16's intake made its nose see-through. `checkmesh.py` welds each mesh into shells and fails any
+nearly closed one whose signed volume is negative. A shell more than a tenth open is not judged, since
+a sheet has no inside, so for an open body render the export with back-face culling on, as the F-16's
+`render_glb_culled.py` does.
 
 **Coplanar faces.** Two surfaces on one plane make the depth buffer pick a winner per pixel per
 frame. In authored work this is a modelling habit rather than a script bug: sink one surface into
@@ -371,11 +472,10 @@ Writing a subpart's transform each frame moves it. Confirmed in game.
 - **Model a body at its working pose**, and apply motion as a rotation away from that reference. A
   refused write then leaves the part looking right rather than inside-out.
 
-**A shipped part's subpart list is append-only.** KSA pairs a saved part with its definition
-positionally, so removing a `<SubPart>` throws `IndexOutOfRangeException` from inside
-`Popup.DrawAll` and **terminates the game** on every save holding that part. Adding is free. A save
-also names each subpart's template, so treat a rename as unsafe until one has been loaded (CLAUDE.md,
-*Adding a weapon system*).
+**A shipped part's subpart list is append-only, and a subpart is not renameable.** KSA pairs a
+saved part with its definition positionally, so removing a middle `<SubPart>` puts every later one
+on the wrong subpart. Adding at the end is free. CLAUDE.md, *Adding a weapon system*, has the engine
+behaviour and the repair.
 
 ### Three editor gates that fail silently
 
@@ -417,6 +517,11 @@ takes the collider from `<Collider>` in the GameData XML. Authoring the node is 
 and a convenient place to measure from; declaring the box from the mesh bounds is equally valid,
 and is what the AMRAAM rail does.
 
+**A `_ColMesh_` hull is read out of the `.glb`, but only from a `HostOnly` atlas.** A `<ConvexHull>`
+names its mesh, and since KSA 2026.12.7.6067 an ordinary `<MeshAtlas>` registers no mesh named
+`_Col...`. Declare the file a second time with `HostOnly="true"` and a `<Meshes>` list of those names, as
+the F-16 does, or export them into a collision atlas of their own as Core does.
+
 ---
 
 ## 8. The generated parts that already exist
@@ -451,12 +556,13 @@ If you do have to touch it:
 ## 9. Checklist for a new asset
 
 1. **Model it in Blender over MCP**, in part space (§4), to the export contract (§3).
-2. **Ask the human to look at it in Blender, and wait.** The geometry is signed off or it is not
-   finished. Nothing below this line is cheap to redo — see *Stop before you bake* above.
+2. **Frame it in their viewport, send the fixed views, and wait.** The geometry is signed off or
+   it is not finished. Nothing below this line is cheap to redo — see *Stop before you bake* above.
 3. **Unwrap the whole part into one atlas** and bake Diffuse / Normal / ORM (§5).
 4. **Export** with +Y Up off, all transforms applied, orphans purged, moving bodies recentred on
    their pivots and rounds centred on their own.
-5. **`checkmesh.py --near-max 0`** — node/mesh names, zero-UV-area triangles, coplanar overlaps.
+5. **`checkmesh.py --near-max 0`** — node/mesh names, zero-UV-area triangles, inside-out shells,
+   coplanar overlaps.
 6. **`preview-glb.py`** — look at what actually left Blender. It renders the file *naively*, node
    transforms and all, so a multi-body atlas shows each body in its own frame: a rail along +Y and
    its round along +X will cross each other, and that is correct rather than a fault.

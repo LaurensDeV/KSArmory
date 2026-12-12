@@ -1895,7 +1895,10 @@ a flown failure first:
    (`docs/BLOCKED-ON-KSA.md`) — and **pins its
    arrival the moment the closed loop takes it**: left free, the cheapest arc from a point on a lofted one is a
    lower one, and the velocity to gain swung round to point backwards through a pause.
-5. **Release.** A short shot drops the spent stack at cutoff. One that cuts off in the air, or whose arc
+5. **Release.** A short shot drops the spent stack at cutoff. Above the air its split is nulled and the bus turned
+   onto the entry airflow there and then, the aim correction still waiting for the gate: held for the gate instead,
+   a 7,053 km shot latched short by an uncapped stack drifted 1.25 km over its 20 min coast
+   (`docs/RV-POINTING.md`). One that cuts off in the air, or whose arc
    stays under `DeployAltitudeMetres`, releases at cutoff,
    at once, from the bus still on the stack — no trim, no post-boost hold, no wait to settle. Each of those was a
    flown failure: the stack coasting through air with the warheads aboard (13.7 km), separating then releasing

@@ -53,7 +53,8 @@ internal sealed partial class IcbmComputer
     {
         // ReadyToDeploy stays true after the last warhead goes, so SalvoFinished stops a trim firing at
         // an empty bus. A shot releasing at cutoff is away before a vacuum trim could settle.
-        if (!Config.TrimBeforeRelease || !Command.ReadyToDeploy || SalvoFinished || Program.ReleasesAtCutoff)
+        if (!Config.TrimBeforeRelease || !(Command.ReadyToDeploy || _splitOutOfTheAir) || SalvoFinished
+            || Program.ReleasesAtCutoff)
         {
             if (_trim.Firing != TrimAxes.None)
             {
@@ -183,6 +184,9 @@ internal sealed partial class IcbmComputer
 
         // Stepped through a turn, the passes count it as the bus not holding still and end the correction.
         if (Turning) return;
+
+        // A split nulled out of the air ahead of the gate still corrects its aim at the gate, as a long shot does.
+        if (!Command.ReadyToDeploy) return;
 
         // The post-boost passes: the trim is the only actuator left, so one that gave up ends them.
         // ReleaseImpulseCci() is what the prediction is fed, so steadiness is watched on that term.

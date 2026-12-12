@@ -171,9 +171,10 @@ public class KineticRodTests(ITestOutputHelper Out)
     }
 
     /// <summary>
-    /// <b>What the mod does today.</b> <see cref="Slug"/> applies the commanded lateral
-    /// acceleration whatever the air is doing, so a rod given a tail kit steers in vacuum from the
-    /// moment it is released — which is a reaction-control divert stage, not fins.
+    /// <b>A profile with no air limit.</b> With <see cref="MunitionProfile.LateralGPerKpa"/> at zero
+    /// <see cref="Slug"/> applies the commanded lateral acceleration whatever the air is doing, so a rod
+    /// given a tail kit steers in vacuum from the moment it is released — which is a reaction-control
+    /// divert stage, not fins.
     /// </summary>
     [Theory]
     [InlineData(0.4)]

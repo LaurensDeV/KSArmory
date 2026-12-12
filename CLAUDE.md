@@ -13,13 +13,20 @@ minute to the Phalanx's four and a half thousand, and shells that burst on a tim
 having to hit — an **M197 chin turret**, a three-barrel 20 mm cannon that hangs under a nose and
 traverses ±110° — and a **B61** on that launcher, which is the one that neither aims nor fires: it lets a bomb go
 and the ground does the rest — and two **Zuni pods**, a LAU-10 of four and a pod of six, which are that rack's
-release with a motor behind it: unguided rockets, fired without a lock and flown on their own burn. The **ALE-47 dispensers**, one of flares and one of chaff, shoot nothing:
+release with a motor behind it: unguided rockets, fired without a lock and flown on their own burn. A **Mk 82
+Snakeye** hangs from that rack by 14-inch hooks: a 500 lb bomb whose tail springs open into four blades as it
+leaves, so it falls slowly enough for an aircraft releasing it low to get clear. The **ALE-47 dispensers**, one of flares and one of chaff, shoot nothing:
 they throw decoys that take a missile's seeker away from the craft carrying them. The **IRST** finds what the sights look at: a
 passive heat sensor whose head turns behind a faceted window, feeding one picture per craft. Three sights come with them, and they are the
 same instrument on different mechanisms: an **EO director** on a mast, a **Rafael LITENING
 pod**, whose whole nose rolls about the pod's centreline while the sight nods within it, and the
 **YAL-1 nose turret**, that same roll-nod head scaled to a 1.5 m telescope and stacked on a 3 m node —
 and the one sight that is also a weapon, burning through the part its megawatt beam is held on.
+And an **F-16**, which is a craft rather than a weapon: a root part with a cockpit and a seat that
+the stores face-snap onto, an M61A1 in its wing root that is aimed by pointing the jet, a rocket for an engine since KSA has no other kind, burning as a turbofan
+because the mod replaces its thrust and fuel flow, and wheels that are the mod's springs. Its whole airframe is flown by the mod inside KSA's integrator, as Rhen's
+Procedural Aeronautics flies its wings, and like the real jet it is unstable in pitch: its fly-by-wire
+commands g with the gear up and a pitch rate with it down, short of a 25° angle of attack.
 
 ## Read this first
 
@@ -258,7 +265,7 @@ parses as it is.
   tool takes `KSA_DIR` to override it. On this box the Ahwoo/Neutrino launcher's library,
   `/mnt/c/Program Files/Ahwoo/Games/Kitten Space Agency`; a hand-unpacked copy used to sit at
   `/mnt/c/Program Files/Kitten Space Agency`, which is still tried (Windows game, WSL dev)
-- **KSA build these notes were taken against**: `2026.11.25.5949`
+- **KSA build these notes were taken against**: `2026.12.7.6067`
 - The system `dotnet` is 8.0 and **cannot build this** — the mod targets **net10.0**
   (`error NETSDK1045`). A .NET 10 SDK is installed at `~/.dotnet`.
   **Use `tools/build.sh` / `tools/test.sh`**, which source `tools/env.sh` to fix PATH. Bare
@@ -354,11 +361,10 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 
 ## 3D model pipeline
 
-**New art is authored in Blender over MCP, in a live session** — not written as a headless script
-and not driven through the CLI. `.claude/skills/ksa-blender/SKILL.md` is the whole procedure; the
-short version is that the addon drives the *open* document — screenshots of the viewport, scene
-summaries, the bundled Blender docs, and Python execution as the last resort rather than the
-interface — so the loop is build, look, adjust rather than emit and hope. **A human signs off on
+**New art is authored in Blender over MCP, in a live session** — a build script exec'd in the open
+document, never a headless or CLI run nobody is watching. `.claude/skills/ksa-blender/SKILL.md` is
+the whole procedure; the short version is that the `.blend` stays the source and the loop is build,
+look, adjust rather than emit and hope, with renders from fixed views sent at every round. **A human signs off on
 the geometry before anything is unwrapped, baked or exported**, because everything past that point
 is welded to the shape.
 
@@ -650,8 +656,8 @@ because null paints a green "clear to fire" over a launcher that is holding.
 **Auto-engage and FIRE are on that strip too, and belong there by the same test.**
 Whether the installation is shooting is about the whole system and no part of it, so the
 fire-control component row is the wrong home for it however sensible the part sounds — that row is
-for what fire control *decides*: rounds per target, what it will not shoot at, and the mouse
-controls.
+for what fire control *decides*: rounds per target and what it will not shoot at. The mouse
+controls are on the strip beside auto-engage, since they are reached for mid-engagement.
 
 **There is no master arm, and FIRE works on a system nobody has touched.** A safety in front of a
 trigger guards an input that can fire by accident, and FIRE is a labelled button pressed on purpose
@@ -1242,7 +1248,7 @@ the decisions not to re-open; the section named in each has the evidence.
 - **One computer per craft**, not per launcher, and **a shot short of propellant is flown, reported and
   holds its warheads** rather than refused at launch, since KSA reports only the running stage.
 
-**Attitude is written from a Harmony prefix, and it is one of thirteen patches.** KSA
+**Attitude is written from a Harmony prefix, and it is one of seventeen patches.** KSA
 double-buffers a vehicle's flight computer: `ApplyVehicleSolvers` writes the worker's result over
 it, `ExecuteNextVehicleSolvers` snapshots it for the next worker, and *then* the GUI pass runs — so
 a command written from any StarMap hook is not in the snapshot and is overwritten before anything
@@ -1874,6 +1880,10 @@ ahead of the radar *and* ahead of the tracking
 switch — with it on the operator is the sensor, so needing to enable radar tracking first would be
 surprising. Auto-engage still decides when to shoot, and `Aiming` counts mouse aim so `IsLaid`
 still makes the drives settle: without that, rounds leave along a tube that is still swinging.
+Over sky the operator is the gun's solution, so a gun on mouse aim still solves the lead on a designated
+craft, else the radar contact nearest the cursor -- held until another is clearly nearer -- else the lock, and `Ksa/MouseAimOverlay.cs` draws it beside where the barrels point, never laying on it.
+So shift-clicking a craft for a gun leaves the mouse controls on; any other designation switches them off,
+since the cursor outranks a designation and it would never drive.
 
 **A gun-only mount over the ground is laid to land there, not along the line to it.** A shell only
 goes where it is thrown, and the cursor cannot be put above a point on flat ground — so the line of
@@ -1905,7 +1915,7 @@ range table's 23.69 km at 47°, and one constant cannot also give the ceiling �
 14.8 — because real drag peaks near Mach 1. `DragK` stays for what no constant coefficient describes: a
 bomb's drag rises through the speed of sound, and a missile's changes as it burns and drops its
 booster. The Mk 21's drag is its shape's: 270 kg on a 55 cm base at a Cd of 0.1.
-`ArsenalTests.EveryRoundsDragComesFromWhatItIsUnlessNamedHere` names the five whose drag is still typed by hand, so a
+`ArsenalTests.EveryRoundsDragComesFromWhatItIsUnlessNamedHere` names the six whose drag is still typed by hand, so a
 new round cannot join them by accident.
 
 **And the air is the air that is there.** A density ratio is a multiple of `Medium.ReferenceDensityKgPerM3`,
@@ -2609,9 +2619,9 @@ mis-tagged guard is found before a merge rather than never — what is lost is *
 
   **Driving a camera is not drawing, so it goes with the step and not with the panel.** F2 is
   supposed to take the HUD away, and the overlay, the brackets and the sight's painting run from the
-  UI pass, so they go with it. (They need not: KSA calls `Program.DrawFps` outside the `DrawUI` gate
-  and inside the ImGui frame, so a postfix there could keep the sight up with the UI hidden. Not
-  built; `docs/KSA-MODDING-NOTES.md` has it.) A view the mod has *borrowed* is not in that category: left
+  UI pass, so they go with it. (The F-16's HUD is the exception: `Ksa/AlwaysDrawnHook.cs` postfixes `Program.DrawFps`, which KSA
+  calls outside the `DrawUI` gate and inside the ImGui frame, because a HUD is the jet's and not the
+  game's interface. The sight could be drawn the same way; it is not.) A view the mod has *borrowed* is not in that category: left
   unrestated it freezes at whatever offset it last had — no closing, no transition, no aim — while
   the world it is pointed at carries on, and the player cannot take it back by hand because
   `FixedController` reads no input. So `KSArmoryMod.DriveCameras` runs from `StepOnce` rather than
@@ -2665,7 +2675,7 @@ mis-tagged guard is found before a merge rather than never — what is lost is *
   otherwise flew through the hill still steering. Not through `HitsTerrain`, which also means a store
   that ends by landing — it keeps a round through a warp abandon and rides the chase camera down.
   `MunitionProfile.HitsTerrain` is set
-  for the bomb, the reentry vehicle, the Zuni and the 5"/54 shell, and nothing else, because it costs a terrain
+  for the two bombs, the reentry vehicle, the Zuni and the 5"/54 shell, and nothing else, because it costs a terrain
   sample per round per frame and a CIWS burst is 150 shells in the air. The 5"/54 is on the list
   because both halves of that trade go the other way for it: a few dozen shells in the air at most, each
   alive long enough that one missing would fall through the planet. Its path can only end on the ground, so
@@ -2689,10 +2699,10 @@ mis-tagged guard is found before a merge rather than never — what is lost is *
   to the part of the line that passes under the body's highest terrain, so a contact well above
   the ground costs nothing whatever the count says. A sphere containing the terrain cannot produce
   a false negative, which is why the cheap test can stand in front of the exact one — **and
-  `MaxTerrainHeightApprox` is not such a sphere.** It is computed in the `Celestial` constructor,
-  before `Universe.SetupRenderData` populates the modifiers, so it omits erosion, dunes and detail
-  entirely, so the mask uses `KsaWorld.MaxTerrainHeightMetres` instead: the template's exact base-field
-  maximum plus 8 km of modifier headroom. `docs/KSA-TERRAIN.md` has the reading.
+  `MaxTerrainHeightApprox` is not such a sphere.** It is the highest of a few thousand sampled
+  directions, refined by a local search, so it can only undershoot, and on a body with modifiers it
+  is zero until the planet's render data is built. The mask uses `KsaWorld.MaxTerrainHeightMetres`
+  instead: the template's exact base-field maximum plus 8 km of modifier headroom. `docs/KSA-TERRAIN.md` has the reading.
 
   An unreadable height field makes **no claim** rather than reading as flat ground: flat would put
   every sensor's horizon back at the mean sphere, planet-wide, with nothing to announce it.

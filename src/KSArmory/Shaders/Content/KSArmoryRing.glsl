@@ -24,7 +24,8 @@ layout (set = 1, binding = 4) uniform sampler2D prePassRoughness;
 layout (push_constant) uniform PushConstants
 {
     mat4 InvViewProj;   // clip -> camera-relative world
-    vec4 CentreRadius;  // the ring's centre, camera-relative, and its radius
+    vec4 CentreRadius;  // the ring's centre, camera-relative, and its radius -- negative for a circle
+                        // flat on the screen, its centre then in pixels and its gaps in z
     vec4 UpInner;       // the local vertical there, and a second ring's radius, zero for none -- for an
                         // ellipse, the vertical and the long axis each packed into two floats
     vec4 Colour;        // the ink, and the brightness it keeps over the darkest ground -- negative for a
@@ -162,6 +163,43 @@ void main()
     if (pc.TileWidth.z < 0.0)
     {
         imageStore(sceneCopy, at, imageLoad(sceneColor, at));
+        return;
+    }
+
+    // A circle flat on the screen and over whatever is there, sky included: a negative radius, the
+    // centre in pixels in CentreRadius.xy, in z a number of gaps centred on the axes, and in
+    // TileWidth.w a dot's radius at its middle.
+    if (pc.CentreRadius.w < 0.0)
+    {
+        vec2 off = vec2(at) + 0.5 - pc.CentreRadius.xy;
+        float rr = length(off);
+        float border;
+        float cover = Line(rr, -pc.CentreRadius.w, 1.0, pc.TileWidth.z, border);
+
+        if (pc.CentreRadius.z > 0.0)
+        {
+            // Half the gap, as a share of one arc and its gap.
+            const float gap = 0.12;
+            float t = fract(atan(off.y, off.x) / 6.2831853 * pc.CentreRadius.z + 0.5);
+            float arc = smoothstep(gap, gap + 0.03, abs(t - 0.5));
+            cover *= arc;
+            border *= arc;
+        }
+
+        if (pc.TileWidth.w > 0.0)
+        {
+            cover = max(cover, 1.0 - smoothstep(pc.TileWidth.w - 0.5, pc.TileWidth.w + 0.5, rr));
+            border = max(border, 1.0 - smoothstep(pc.TileWidth.w + 0.5, pc.TileWidth.w + 1.5, rr));
+        }
+
+        if (border <= 0.0) return;
+
+        vec4 was = imageLoad(sceneColor, at);
+        float behind = dot(imageLoad(sceneCopy, at).rgb, vec3(0.2126, 0.7152, 0.0722));
+        vec3 ink = pc.Colour.rgb * max(behind * 5.0, pc.Colour.w * 4.0);
+
+        vec3 c = mix(was.rgb, was.rgb * 0.15, border * 0.85);
+        imageStore(sceneColor, at, vec4(mix(c, ink, cover), was.a));
         return;
     }
 #endif

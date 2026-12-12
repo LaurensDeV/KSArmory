@@ -190,6 +190,9 @@ internal interface IManualFire : IWeaponPlatform, IWeaponLoadout
 
     bool FireAt(double3 pointEcl);
 
+    /// <inheritdoc cref="WeaponSystem.HoldGunTrigger"/>
+    void HoldGunTrigger();
+
     /// <summary>
     /// Flies the rounds as another profile of the same round from here on, which is what a ballistic computer's
     /// arm changes one rocket's warheads with. Refused for a different round.

@@ -627,6 +627,9 @@ internal sealed partial class IcbmProgram
     /// </summary>
     public bool IsShortShot => _shortShot;
 
+    /// <summary>What the velocity to gain was held against when <see cref="IsShortShot"/> latched; empty before.</summary>
+    public string ShortShotLatchedWith { get; private set; } = "";
+
     /// <summary>
     /// Whether the ascent handed over because the schedule was outrunning the stack. Such a shot still has most of its
     /// burn ahead of it, so its arrival latches as a long shot's does, and what the aim learned on the schedule is void.
@@ -874,6 +877,7 @@ internal sealed partial class IcbmProgram
         _risingSeconds = 0.0;
         _unavoidable = 0.0;
         _absorbing = false;
+        ShortShotLatchedWith = "";
         _handedOverInTheAir = false;
         OutranTheStack = false;
         _shortShot = false;
@@ -954,11 +958,12 @@ internal sealed partial class IcbmProgram
                                                : Config.ReleaseBeforeArrivalSeconds;
 
     /// <summary>
-    /// Whether this flight turns its bus onto the entry airflow after the split -- never a short shot, which
-    /// splits in air at cutoff, or one that releases at cutoff and never splits.
+    /// Whether this flight turns its bus onto the entry airflow after the split -- never one that releases at
+    /// cutoff and never splits. A short shot turns only once it has cut off above the air, the one case the release
+    /// at cutoff leaves it.
     /// </summary>
     public bool TurnsAtTheSplit
-        => Config.PointRvsAtEntry && !_shortShot && !_releasesAtCutoff;
+        => Config.PointRvsAtEntry && !_releasesAtCutoff && (!_shortShot || Phase == IcbmPhase.Coast);
 
     /// <summary>
     /// When the bus splits, in seconds before arrival: the release gate, opened earlier by the turn's

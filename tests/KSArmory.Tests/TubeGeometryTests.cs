@@ -602,7 +602,7 @@ public class TubeGeometryTests
             anchor, travelEcl: Vec.Zero,
             ecl2Asmb: doubleQuat.CreateFromAxisAngle(new double3(0, 1, 0), 0.8),
             asmb2Part: doubleQuat.CreateFromAxisAngle(new double3(1, 0, 0), -0.3),
-            sinceLaunchAsmb: doubleQuat.Identity);
+            sinceLaunchAsmb: doubleQuat.Identity, pivotPartFrame: new double3(0.4, -1.9, 4.0));
 
         AssertClose(anchor, placed, "body at zero travel");
     }
@@ -622,7 +622,7 @@ public class TubeGeometryTests
         // A quarter turn about +X maps +Y onto +Z.
         doubleQuat quarter = doubleQuat.CreateFromAxisAngle(new double3(1, 0, 0), Math.PI / 2);
 
-        double3 placed = TubeGeometry.BodyPositionPartFrame(anchor, travel, quarter, doubleQuat.Identity, doubleQuat.Identity);
+        double3 placed = TubeGeometry.BodyPositionPartFrame(anchor, travel, quarter, doubleQuat.Identity, doubleQuat.Identity, Vec.Zero);
 
         AssertClose(new double3(1, 2, 10), placed, "body with rotated travel");
     }
@@ -633,8 +633,8 @@ public class TubeGeometryTests
         double3 anchor = new(5, 5, 5);
         double3 travel = new(100, 0, 0);
 
-        double3 once = TubeGeometry.BodyPositionPartFrame(anchor, travel, doubleQuat.Identity, doubleQuat.Identity, doubleQuat.Identity);
-        double3 twice = TubeGeometry.BodyPositionPartFrame(anchor, travel * 2.0, doubleQuat.Identity, doubleQuat.Identity, doubleQuat.Identity);
+        double3 once = TubeGeometry.BodyPositionPartFrame(anchor, travel, doubleQuat.Identity, doubleQuat.Identity, doubleQuat.Identity, Vec.Zero);
+        double3 twice = TubeGeometry.BodyPositionPartFrame(anchor, travel * 2.0, doubleQuat.Identity, doubleQuat.Identity, doubleQuat.Identity, Vec.Zero);
 
         AssertClose(once - anchor, (twice - anchor) * 0.5, "travel scaling");
     }
@@ -849,7 +849,7 @@ public class TubeGeometryTests
             doubleQuat ecl2Asmb = doubleQuat.Conjugate(attitudeNow);
             double3 partFrame = TubeGeometry.BodyPositionPartFrame(
                 anchor, travelEcl, ecl2Asmb, doubleQuat.Identity,
-                doubleQuat.Concatenate(atLaunch, ecl2Asmb));
+                doubleQuat.Concatenate(atLaunch, ecl2Asmb), Vec.Zero);
             return attitudeNow * partFrame;         // back into the world the player watches
         }
 
@@ -862,12 +862,40 @@ public class TubeGeometryTests
         }
     }
 
+    // A wing rail 4 m off a jet's centre of mass, which is what the craft turns about and what the
+    // drawn body is converted back to the world through.
+    [Fact]
+    public void RollingACraftDoesNotSwingARoundOffARailFarFromItsCentreOfMass()
+    {
+        double3 anchor = new(1.73, 0.96, 4.1);
+        double3 pivot = new(1.97, -1.94, 0.0);
+        double3 travelEcl = new(400.0, -60.0, 12.0);
+        doubleQuat atLaunch = doubleQuat.CreateFromAxisAngle(Vec.Unit(new double3(0.3, -0.7, 0.5)), 1.1);
+
+        double3 WorldOf(doubleQuat attitudeNow)
+        {
+            doubleQuat ecl2Asmb = doubleQuat.Conjugate(attitudeNow);
+            double3 partFrame = TubeGeometry.BodyPositionPartFrame(
+                anchor, travelEcl, ecl2Asmb, doubleQuat.Identity,
+                doubleQuat.Concatenate(atLaunch, ecl2Asmb), pivot);
+            return attitudeNow * (partFrame - pivot);
+        }
+
+        double3 still = WorldOf(atLaunch);
+        foreach (double roll in new[] { 0.4, 1.6, 3.14159, 5.0 })
+        {
+            double3 rolled = WorldOf(doubleQuat.CreateFromAxisAngle(new double3(0, 1, 0), roll));
+            Assert.True(Vec.Len(still - rolled) < 1e-9,
+                $"rolling {roll:F2} rad moved the round {Vec.Len(still - rolled):F3} m");
+        }
+    }
+
     [Fact]
     public void AnUnturnedCraftLeavesTheAnchorExactlyWhereItWas()
     {
         double3 anchor = new(2.9, 1.8, 1.3);
         doubleQuat asmb2Part = doubleQuat.CreateFromAxisAngle(new double3(0, 0, 1), 0.7);
-        AssertClose(anchor, TubeGeometry.CarryAnchor(anchor, doubleQuat.Identity, asmb2Part),
+        AssertClose(anchor, TubeGeometry.CarryAnchor(anchor, doubleQuat.Identity, asmb2Part, new double3(0.4, -1.9, 4.0)),
                     "identity carry");
     }
 
@@ -875,7 +903,7 @@ public class TubeGeometryTests
     public void AnUnsetAttitudeLeavesTheAnchorAlone()
     {
         double3 anchor = new(2.9, 1.8, 1.3);
-        AssertClose(anchor, TubeGeometry.CarryAnchor(anchor, default, doubleQuat.Identity),
+        AssertClose(anchor, TubeGeometry.CarryAnchor(anchor, default, doubleQuat.Identity, new double3(0.4, -1.9, 4.0)),
                     "unset quaternion");
     }
 }

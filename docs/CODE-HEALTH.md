@@ -132,7 +132,7 @@ stale in two places at once.
   alone, where `GroundTest` puts a round on the waterline through `GroundSurface.Height`. So a decoy
   over the sea (`Countermeasures.LandIfUnderground`) sinks to the bottom before it lands, and the
   scenarios and the bridge read the seabed as the ground. Its near-ground gate also uses
-  `MaxTerrainHeightApprox`, which is not a sphere containing the terrain (`docs/ACCURACY-PLAN.md`
+  `Terrain.MaxTerrainHeightApprox`, which is not a sphere containing the terrain (`docs/ACCURACY-PLAN.md`
   3z). Unflown; wants a flare dropped over water before anything changes.
 
 - **Hand-copied counts in prose drift, and nothing checks most of them.** `check-docs.sh` reads
@@ -185,8 +185,9 @@ The first three change behaviour and want a flight; the rest are tests, tooling 
 **Behaviour**
 
 - [ ] **`KsaWorld.ArrivalCeilingRadius` reaps against a ceiling that can be too low.** Its job is to err
-  high, because it decides whether a round is destroyed, but it takes `body.MaxTerrainHeightApprox`,
-  which omits the modifiers and sits under the real terrain (5.7 km against 8.0 km on Earth,
+  high, because it decides whether a round is destroyed, but it takes `body.Terrain.MaxTerrainHeightApprox`,
+  a sampled maximum that can sit under the real terrain (5.7 km against 8.0 km on Earth before
+  2026.12.7.6067, which now samples it with the modifiers and has not been measured;
   `docs/KSA-TERRAIN.md`). On an airless body a store over high ground could be reaped before it lands.
   `KsaWorld.MaxTerrainHeightMetres` is the bound the terrain mask already uses. Fly on Luna.
 - [ ] **Nothing calls `Turret.Reset()`** (`Sim/Turret.cs`), so a system re-crewed onto a new platform

@@ -476,9 +476,9 @@ internal static partial class KsaWorld
                 above = air.Height;
             }
 
-            // MaxTerrainHeightApprox omits erosion and detail, so it is under the real terrain:
+            // MaxTerrainHeightApprox is a sampled maximum, so it can be under the real terrain:
             // the wrong way round for a test that destroys things (docs/KSA-TERRAIN.md).
-            above = Math.Max(above, body.MaxTerrainHeightApprox);
+            above = Math.Max(above, body.Terrain.MaxTerrainHeightApprox);
 
             return above > 0.0 ? radius + above : 0.0;
         }

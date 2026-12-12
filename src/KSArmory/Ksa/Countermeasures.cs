@@ -232,7 +232,7 @@ internal sealed class Countermeasures
     private static void LandIfUnderground(Decoy d, Celestial body, double3 groundVelocity)
     {
         double3 fromCentre = d.PositionEcl - body.GetPositionEcl();
-        double nearGround = body.MeanRadius + Math.Max(0.0, body.MaxTerrainHeightApprox) + 500.0;
+        double nearGround = body.MeanRadius + Math.Max(0.0, body.Terrain.MaxTerrainHeightApprox) + 500.0;
         if (Vec.Len(fromCentre) > nearGround) return;
 
         if (!KsaWorld.TrySnapToGround(d.PositionEcl, out double3 ground, out double3 centre)) return;

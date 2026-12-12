@@ -455,6 +455,53 @@ public class PackReaderTests
         Assert.Contains(pack.Faults, f => f.Reason.Contains("RateDegPerSecond"));
     }
 
+    private const string ASnakeye =
+        """
+        <Munition Name="Snake" DisplayName="Snake" Guidance="None" HitsTerrain="true" FuseRadius="0"
+                  ChuteSinkMetresPerSecond="85" ChuteOpensSeconds="0.4">
+          <Retarder BladeMarker="SnakeBlade" StrutMarker="SnakeStrut" CollarMarker="SnakeCollar" SpringMarker="SnakeSpring"
+                    HingeStation="-1.045" HingeRadius="0.058" OpenDeg="85" StrutAnchor="0.2" StrutLength="0.225"
+                    FootRadius="0.055" CollarHalfLength="0.02" SpringStop="-1.015" />
+          <ArmingVane Marker="SnakeVane" RevsPerSecond="12" />
+        </Munition>
+        """;
+
+    [Fact]
+    public void ARetardingTailAndAnArmingVaneAreRead()
+    {
+        PackContents pack = Read(Wrap(ASnakeye));
+
+        Assert.Empty(pack.Faults);
+        MunitionProfile round = Assert.Single(pack.Munitions);
+        Retarder tail = round.Retarder!;
+        Assert.Equal(("SnakeBlade", "SnakeStrut", "SnakeCollar", "SnakeSpring"),
+                     (tail.BladeMarker, tail.StrutMarker, tail.CollarMarker, tail.SpringMarker));
+        Assert.Equal((4, -1.045, 0.058, 85.0), (tail.Blades, tail.HingeStation, tail.HingeRadius, tail.OpenDeg));
+        Assert.Equal((0.2, 0.225, 0.055, 0.02, -1.015),
+                     (tail.StrutAnchor, tail.StrutLength, tail.FootRadius, tail.CollarHalfLength, tail.SpringStop));
+        Assert.Equal(("SnakeVane", 12.0), (round.ArmingVane!.Marker, round.ArmingVane.RevsPerSecond));
+    }
+
+    [Fact]
+    public void ARetardingTailWithNoChuteToOpenItIsRefused()
+    {
+        string noChute = ASnakeye.Replace("ChuteSinkMetresPerSecond=\"85\" ", "");
+
+        PackContents pack = Read(Wrap(noChute));
+
+        Assert.Empty(pack.Munitions);
+        Assert.Contains(pack.Faults, f => f.Reason.Contains("Retarder"));
+    }
+
+    [Fact]
+    public void ARetardingTailWithNoHingeIsRefused()
+    {
+        PackContents pack = Read(Wrap(ASnakeye.Replace("HingeStation=\"-1.045\" ", "")));
+
+        Assert.Empty(pack.Munitions);
+        Assert.Contains(pack.Faults, f => f.Reason.Contains("HingeStation"));
+    }
+
     [Fact]
     public void AFamilyOnAPacksRootIsRefusedAndOnTheCoresIsRead()
     {
