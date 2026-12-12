@@ -2762,6 +2762,27 @@
     Blender (f16_build.py and f16_export.py beside the .blend, not in this repository).
   -->
   <MeshAtlas Id="KSArmory_F16_Atlas" Path="Meshes/KSArmory_F16.glb" />
+  <!-- The hulls' meshes, from the same file: an atlas not marked HostOnly skips every "_Col" mesh. -->
+  <MeshAtlas Id="KSArmory_F16_CollisionAtlas" Path="Meshes/KSArmory_F16.glb" HostOnly="true">
+    <Meshes>
+      <Mesh>_ColMesh_F16Canopy</Mesh>
+      <Mesh>_ColMesh_F16Fin</Mesh>
+      <Mesh>_ColMesh_F16Fuselage1</Mesh>
+      <Mesh>_ColMesh_F16Fuselage2</Mesh>
+      <Mesh>_ColMesh_F16Fuselage3</Mesh>
+      <Mesh>_ColMesh_F16Fuselage4</Mesh>
+      <Mesh>_ColMesh_F16Fuselage5</Mesh>
+      <Mesh>_ColMesh_F16Fuselage6</Mesh>
+      <Mesh>_ColMesh_F16Fuselage7</Mesh>
+      <Mesh>_ColMesh_F16Fuselage8</Mesh>
+      <Mesh>_ColMesh_F16LerxL</Mesh>
+      <Mesh>_ColMesh_F16LerxR</Mesh>
+      <Mesh>_ColMesh_F16StabL</Mesh>
+      <Mesh>_ColMesh_F16StabR</Mesh>
+      <Mesh>_ColMesh_F16WingL</Mesh>
+      <Mesh>_ColMesh_F16WingR</Mesh>
+    </Meshes>
+  </MeshAtlas>
   <Texture Id="KSArmory_F16_Diffuse" Path="Textures/KSArmory_F16_Diffuse.png" Category="Vessel" />
   <Texture Id="KSArmory_F16_Normal" Path="Textures/KSArmory_F16_Normal.png" Category="Vessel" />
   <Texture Id="KSArmory_F16_PBR" Path="Textures/KSArmory_F16_PBR.png" Category="Vessel" />
