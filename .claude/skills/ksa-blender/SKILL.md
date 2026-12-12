@@ -517,6 +517,11 @@ takes the collider from `<Collider>` in the GameData XML. Authoring the node is 
 and a convenient place to measure from; declaring the box from the mesh bounds is equally valid,
 and is what the AMRAAM rail does.
 
+**A `_ColMesh_` hull is read out of the `.glb`, but only from a `HostOnly` atlas.** A `<ConvexHull>`
+names its mesh, and since KSA 2026.12.7.6067 an ordinary `<MeshAtlas>` registers no mesh named
+`_Col...`. Declare the file a second time with `HostOnly="true"` and a `<Meshes>` list of those names, as
+the F-16 does, or export them into a collision atlas of their own as Core does.
+
 ---
 
 ## 8. The generated parts that already exist

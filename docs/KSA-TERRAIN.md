@@ -358,13 +358,15 @@ already only asks near the surface (`SurfaceUnder` returns the mean sphere above
 ## Two smaller things worth knowing
 
 **`MaxTerrainHeightApprox` is a sample, not a bound.**
-`Celestial.UpdateApproxTerrainAltitudes` (`:921`) computes it once at construction from **16,384**
-Fibonacci-spiral directions at `accurate: true` — about one sample per **176 km** on Earth,
-not the 5.6 km this file claimed: 16,384 points over a sphere is `sqrt(4*pi/16384) x 6,371 km`,
-and the earlier figure was out by a factor of 31. Measured against the shipped
-`Earth_Height.ktx2` the spiral returns **~5,692 m** where the base field alone reaches
-**8,011 m** (and the template declares 8,631). So it can
-undershoot the true maximum. `Astronomical.MaxTerrainRadius` (`Astronomical.cs:114`) is
+Since 2026.12.7.6067 it lives on `Celestial.Terrain` (`CelestialTerrain.UpdateApproxTerrainAltitudes`),
+and on a body with terrain modifiers it is computed when `SetupModifierRenderData` builds them, so it
+now includes erosion, dunes and detail and is zero before that. It takes the highest of **4,096**
+Fibonacci-spiral directions, refines the sixteen highest and the height map's own brightest texels
+by a beam search, and keeps the largest. That is still a maximum over places it looked, so it can
+undershoot; how far on 6067 has not been measured. Before 6067 it was computed in the constructor,
+without the modifiers, from 16,384 directions, and returned **~5,692 m** on Earth where the base
+field alone reaches **8,011 m** (the template declares 8,631).
+`Celestial.MaxTerrainRadius` (`Astronomical.MaxTerrainRadius` before 6067) is
 `MeanRadius + HeightReference.Maximum` — a hard bound on the base texture that does not bound the
 modifiers standing on top of it. The mod's terrain-mask ceiling (`KsaWorld.MaxTerrainHeightMetres`)
 therefore takes `MaxTerrainRadius` plus 8,000 m of headroom over the modifiers' declared amplitudes,

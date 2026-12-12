@@ -2,7 +2,7 @@
 
 Everything here comes out of the shipped assemblies of **KSA build 2026.9.10.5438**, read with
 `tools/apidump`, or out of the StarMap sources, and was rechecked against **2026.9.22.5482**
-and again against **2026.10.7.5541**, **2026.10.10.5554**, **2026.10.13.5602**, **2026.10.19.5638**, **2026.10.25.5707**, **2026.11.10.5801**, **2026.11.16.5901** and **2026.11.25.5949** wherever those builds changed a type this mod uses. KSA is pre-release and unofficially moddable:
+and again against **2026.10.7.5541**, **2026.10.10.5554**, **2026.10.13.5602**, **2026.10.19.5638**, **2026.10.25.5707**, **2026.11.10.5801**, **2026.11.16.5901**, **2026.11.25.5949** and **2026.12.7.6067** wherever those builds changed a type this mod uses. KSA is pre-release and unofficially moddable:
 none of this is documented by RocketWerkz, and **it will drift between game builds**. Re-run
 the dumper rather than trusting this file after an update.
 
@@ -787,10 +787,12 @@ silent failures.
 - **The node graph is never walked.** The loader takes mesh data and ignores the scene hierarchy,
   so a parent transform, an armature or a nested empty contributes nothing. Geometry has to be
   *baked* into the mesh — that is a requirement, not a style preference.
-- **Every mesh in the file is registered**, including helper geometry. The `_` prefix that skips a
-  mesh belongs to `KSA.GlbImport`'s bundlers — the authoring tool that writes asset XML from a
-  `.glb` — and `MeshAtlasFileReference` does not honour it, so a helper mesh in a shipped atlas
-  takes a global Id like any other.
+- **Every mesh in the file is registered**, including helper geometry, **except** the `_ColPrim_`
+  primitives and, since 2026.12.7.6067, any mesh named `_Col...` in an atlas not marked
+  `HostOnly="true"` (`GetMeshId`). A `<ConvexHull>` naming a `_ColMesh_` then resolves to nothing and
+  the part fails to load, with an `unresolved ref` per hull in KSA's log. A `HostOnly` atlas registers
+  the `_Col` meshes on the host only; `<Meshes><Mesh>name</Mesh></Meshes>` limits an atlas to the names
+  listed, so the same `.glb` can be declared twice. Other `_` names are still registered.
 
 A consequence worth stating separately: because node transforms are not read, **an atlas is a
 library of bodies in their own local frames**, and placement lives entirely in the part XML's
@@ -1117,7 +1119,24 @@ graph draws on it, so a core whose chamber pressure is changed afterwards needs 
 `Ksa/DamagedEngines.cs` does that.
 A solid motor has to be declared `<SolidRocket>`; a `<Rocket>` round one throws at load.
 
-## A craft is controllable only with an able crew or a powered probe core
+## A craft is controllable only with an able crew or a powered probe core, and a signal
+
+**Since 2026.12.7.6067 a probe also needs a signal.** `IsControllable` (`Vehicle.cs:780`) is now
+`Authority == ControlAuthority.Full`, and `ComputeAuthority` (`:3870`) gives Full only to a controllable craft
+with an able crew aboard, or with `SignalStatus.Connected` or `NotTracked`, or where the save's rules say
+`RequireSignal="false"`. That rule defaults to **true** (`GameRules.cs:14`), so a save written before 6067 gets
+it. Short of Full a craft is left `AttitudeOnly` (`CommsRules.LossLeaves`, the default), and every frame
+`HoldWithoutSignal` (`:3941`) posts a main-engine shutdown while its engine is on and, under an Auto attitude
+with a track target, a rate hold over whatever the flight computer was pointing at — unless an uploaded Auto
+burn is flying. A signal comes only through a part with an `<Antenna>` (Core's command pods and probe cores
+carry one) to a ground station or a relay in sight (`CommsNetwork`); a craft with none is `NoAntenna` for ever.
+Without one, a bus-only rocket read `AttitudeOnly, signal NoAntenna` on the pad and its computer gave the
+craft up 40 ms after arming, so the Heavy MIRV Bus carries Core's medium probe core's antenna (1,000 km). A link
+reaches `sqrt(a x b)` of the two ends' `RangePower` (`RangeAndSightEvaluator`), and a ground station's is 250
+million km, so range never binds on Earth; what can is a body's mean sphere between the craft and every station.
+
+The rest of this section is as 5901 left it.
+
 
 Since 2026.11.16.5901 `Vehicle.IsControllable` (`Vehicle.cs:703`) is `_control == VehicleControl.Controllable`,
 from `ComputeControl(pod, probe)` (`:3820`): a command pod with no able kitten and no powered probe core is

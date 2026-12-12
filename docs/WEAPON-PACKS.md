@@ -680,6 +680,16 @@ subpart `Mk8200` so that `BodyMarker="Mk82"` matches it and nothing else.
 - **Every `<Rocket>` on a part needs a controller.** Since KSA 2026.11.25.5949 a rocket that no
   `RocketEngineController` or `RocketThrusterController` names throws when the part is created, unless it
   sits on a subpart; it used to load with a warning and never light.
+- **A craft flown by its own computer needs a signal.** Since KSA 2026.12.7.6067 a probe is fully
+  controllable only with a signal where the save's rules require one, which they do by default, and a
+  signal needs an `<Antenna>`. A part carrying `<Control/>` and no antenna, flying a rocket with nobody
+  aboard, is left attitude-only and has its main engine shut down every frame.
+- **A convex-hull collider's mesh comes from an atlas marked `HostOnly="true"`.** Since KSA 2026.12.7.6067
+  an ordinary `<MeshAtlas>` skips every mesh whose name starts with `_Col`, so a `<ConvexHull>` naming
+  `_ColMesh_...` out of the part's own `.glb` resolves to nothing and the part is hidden from the editor.
+  Core keeps them in a separate collision atlas; declaring the same file a second time, `HostOnly` and with
+  a `<Meshes>` list of the `_Col` names, does the same (the F-16 in `KSArmoryAssets.xml`).
+  `validate-parts.py --mod-root` checks it.
 - **File names are case-sensitive on Linux.** A path that differs only in case works on Windows and
   fails on Linux.
 
