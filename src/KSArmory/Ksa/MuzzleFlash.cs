@@ -46,7 +46,8 @@ internal sealed class MuzzleFlash
     public void Update(IEffectSource system)
     {
         bool wanted = system.PlumesEnabled
-                      && ShotFlash.Lit(system.GunsFiring, system.GunSecondsSinceShot, system.Profile.GunRoundInterval)
+                      && system.ActiveGunSpec is { } gun
+                      && ShotFlash.Lit(system.GunsFiring, system.GunSecondsSinceShot, gun.RoundInterval)
                       && system.Platform is not null
                       && system.HasGunFlash();
 
@@ -91,7 +92,7 @@ internal sealed class MuzzleFlash
 
         if (!_firing.TryGetValue(system, out Live? live))
         {
-            if (Acquire(platform, count, EmitterPool.Chosen(system.Profile.MuzzleFlashEffect, FlashId)) is not { } fresh) return;
+            if (Acquire(platform, count, EmitterPool.Chosen(system.ActiveGunSpec?.MuzzleFlashEffect, FlashId)) is not { } fresh) return;
 
             live = fresh;
             _firing[system] = live;

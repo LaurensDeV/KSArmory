@@ -397,6 +397,11 @@ internal sealed class Bridge : IViewPose
                               + (north * command.Number("north_m", 0.0)) + (up * command.Number("up_m", -agl));
         double3 at = PointEcl();
         int before = weapon.Rounds.Count;
+        if (command.Has("gun"))
+        {
+            weapon.TriggerArmament = ArmamentKind.Belt;
+            weapon.TriggerGun = (int)command.Number("gun", 0.0);
+        }
 
         // Designated as a shift-click would, and the shot waits for the lay: nothing points the
         // launcher here, and a round would leave along the rest line.
@@ -1109,6 +1114,7 @@ internal sealed class Bridge : IViewPose
 
             string trigger = command.String("trigger");
             if (trigger == "cannon") e.Weapon.TriggerArmament = ArmamentKind.Belt;
+            if (command.Has("gun")) e.Weapon.TriggerGun = (int)command.Number("gun", 0.0);
             else if (trigger == "tubes") e.Weapon.TriggerArmament = ArmamentKind.Tubes;
             else if (trigger == "beam") e.Weapon.TriggerArmament = ArmamentKind.Beam;
 
@@ -1139,6 +1145,7 @@ internal sealed class Bridge : IViewPose
                     ArmamentKind.Beam => "beam",
                     _ => "tubes",
                 },
+                ["gun"] = e.Weapon.Profile.Guns.Count > 1 ? e.Weapon.Profile.Guns[e.Weapon.TriggerGun].Label : null,
                 ["hold"] = e.Weapon.Hold,
                 ["turret"] = p.TurretSpin ? "spin" : p.TurretManual ? "manual" : p.TurretTracking ? "track" : "stow",
                 ["ring_on_gun_lead"] = e.Weapon.RingClaimsGunLead,

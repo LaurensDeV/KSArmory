@@ -1,3 +1,5 @@
+using Brutal.Numerics;
+
 namespace KSArmory;
 
 /// <summary>How a round is told where to go.</summary>
@@ -150,6 +152,15 @@ public sealed class MunitionProfile
 
     /// <summary>How long a tracer burns (s). After it the round is drawn like any other.</summary>
     public float TracerBurnSeconds = 3f;
+
+    /// <summary>A tracer's colour, linear RGB; null is the burning compound's orange.</summary>
+    public double3? TracerColour { get; init; }
+
+    /// <summary>How wide a tracer burns (m).</summary>
+    public float TracerWidthMetres { get; init; } = (float)TracerLook.GlowWidthMetres;
+
+    /// <summary>A tracer's streak (m) whatever the speed and the exposure; zero is the eye's own blend.</summary>
+    public float TracerLengthMetres { get; init; }
 
     /// <summary>
     /// Seconds the fins take to snap from stowed to full span after launch.

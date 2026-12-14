@@ -300,8 +300,11 @@ public sealed class KSArmoryMod
         }
         foreach (LauncherProfile launcher in Catalogue.Launchers)
         {
-            if (launcher.MuzzleFlashEffect is { } flash && !EmitterPool.Declared(flash))
-                Log.Warn($"{launcher.PartId}: MuzzleFlashEffect=\"{flash}\" is not a particle emitter any mod declares; it flashes with KSArmory's");
+            foreach (IGunSpec gun in launcher.Guns)
+            {
+                if (gun.MuzzleFlashEffect is { } flash && !EmitterPool.Declared(flash))
+                    Log.Warn($"{launcher.PartId}: MuzzleFlashEffect=\"{flash}\" is not a particle emitter any mod declares; it flashes with KSArmory's");
+            }
         }
     }
 
@@ -1172,8 +1175,8 @@ public sealed class KSArmoryMod
                             ? 0.0
                             : p.StoreMassKg;
 
-            double shed = StoreLoad.ShedKg(perRound, w.MagazineFull, w.Ammo)
-                        + StoreLoad.ShedKg(p.GunRoundMassKg, p.GunAmmo, w.GunAmmo);
+            double shed = StoreLoad.ShedKg(perRound, w.MagazineFull, w.Ammo);
+            for (int g = 0; g < p.Guns.Count; g++) shed += StoreLoad.ShedKg(p.Guns[g].RoundMassKg, p.Guns[g].Ammo, w.GunAmmoOf(g));
 
             StoreMass.Want(craft, part, shed);
         }

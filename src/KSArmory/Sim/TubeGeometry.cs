@@ -115,9 +115,9 @@ public static class TubeGeometry
                                              out double3 partFrame)
     {
         partFrame = Vec.Zero;
-        if (barrelIndex < 0 || barrelIndex >= profile.GunMuzzles.Length) return false;
+        if (barrelIndex < 0 || barrelIndex >= profile.AllGunMuzzles.Length) return false;
 
-        partFrame = gunPosition + gunRotation * profile.GunMuzzles[barrelIndex];
+        partFrame = gunPosition + gunRotation * profile.AllGunMuzzles[barrelIndex];
         return Vec.IsFinite(partFrame);
     }
 

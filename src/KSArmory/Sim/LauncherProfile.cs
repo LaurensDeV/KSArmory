@@ -32,7 +32,7 @@ public readonly record struct Tube(double3 Position, double3 Direction)
 /// <para>A generated launcher's geometry is pasted from what <c>tools/model/pantsir.py</c> prints
 /// and checked against the mesh by <c>tools/validate-parts.py</c>. Do not hand-edit it.</para>
 /// </summary>
-public sealed class LauncherProfile
+public sealed class LauncherProfile : IGunSpec
 {
     /// <summary>
     /// What a weapons system is running before it has found its launcher part.
@@ -413,6 +413,56 @@ public sealed class LauncherProfile
     public double GunRoundInterval => GunRoundsPerMinute > 0f ? 60.0 / GunRoundsPerMinute : 0.0;
 
     public bool HasCannon => GunMunition is not null && GunMuzzles.Length > 0;
+
+    /// <summary>The cannon after the first, each with its own round, muzzles and rate. All ride <see cref="GunsMarker"/>.</summary>
+    public GunProfile[] ExtraGuns { get; init; } = [];
+
+    /// <summary>Every cannon, the launcher's own first; empty without one.</summary>
+    public IReadOnlyList<IGunSpec> Guns => _guns ??= HasCannon ? [this, .. ExtraGuns] : [];
+
+    private IGunSpec[]? _guns;
+
+    /// <summary>
+    /// Where each cannon's barrels start in one count across all of them, which is how a round names
+    /// its barrel. The muzzles are fixed at load, so this is too.
+    /// </summary>
+    public int FirstBarrelOf(int gun)
+    {
+        int first = 0;
+        for (int i = 0; i < gun && i < Guns.Count; i++) first += Guns[i].Muzzles.Length;
+        return first;
+    }
+
+    /// <summary>Which cannon fired a barrel numbered across all of them, or -1 for none.</summary>
+    public int GunOfBarrel(int barrel)
+    {
+        if (barrel < 0) return -1;
+        for (int i = 0; i < Guns.Count; i++)
+        {
+            if (barrel < Guns[i].Muzzles.Length) return i;
+            barrel -= Guns[i].Muzzles.Length;
+        }
+        return -1;
+    }
+
+    /// <summary>Every cannon's muzzles in that one count.</summary>
+    public double3[] AllGunMuzzles => _allMuzzles ??= [.. Guns.SelectMany(g => g.Muzzles)];
+
+    private double3[]? _allMuzzles;
+
+    string IGunSpec.Label => GunArmamentLabel;
+    string? IGunSpec.Munition => GunMunition;
+    double3[] IGunSpec.Muzzles => GunMuzzles;
+    int IGunSpec.Ammo => GunAmmo;
+    float IGunSpec.RoundMassKg => GunRoundMassKg;
+    float IGunSpec.RoundsPerMinute => GunRoundsPerMinute;
+    int IGunSpec.BurstRounds => GunBurstRounds;
+    float IGunSpec.BurstGapSeconds => GunBurstGapSeconds;
+    float IGunSpec.ReloadSeconds => GunReloadSeconds;
+    string? IGunSpec.SoundId => GunSoundId;
+    string? IGunSpec.GunshotSoundId => GunshotSoundId;
+    string? IGunSpec.MuzzleFlashEffect => MuzzleFlashEffect;
+    double IGunSpec.RoundInterval => GunRoundInterval;
 
     public double SlewRateRad => float.DegreesToRadians(SlewRateDeg);
     public double ElevationRateRad => float.DegreesToRadians(ElevationRateDeg);

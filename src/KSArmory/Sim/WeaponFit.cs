@@ -27,6 +27,9 @@ public readonly record struct Armament
     /// <summary>Registry key of the round it throws, for the reader to resolve and tune.</summary>
     public required string Munition { get; init; }
 
+    /// <summary>Which of the launcher's cannon a belt is, in <see cref="LauncherProfile.Guns"/> order; zero otherwise.</summary>
+    public int Gun { get; init; }
+
     /// <summary>Rounds a full load holds, or seconds of lasing for a beam.</summary>
     public required int Capacity { get; init; }
 
@@ -136,10 +139,16 @@ public sealed class WeaponFit
     /// <see cref="Armament.Label"/>: "Cannon" against "2A38M 30 mm cannon" never agrees.
     /// </summary>
     public bool Describes(ArmamentKind kind, string displayName)
-        => kind != ArmamentKind.Beam
-           && FirstOf(kind) is { } arm
-           && string.Equals(Catalogue.TryMunitionNamed(arm.Munition)?.DisplayName, displayName,
-                            StringComparison.Ordinal);
+    {
+        if (kind == ArmamentKind.Beam) return false;
+        for (int i = 0; i < Armaments.Count; i++)
+        {
+            if (Armaments[i].Kind == kind
+                && string.Equals(Catalogue.TryMunitionNamed(Armaments[i].Munition)?.DisplayName, displayName,
+                                 StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
 
     public Armament? FirstOf(ArmamentKind kind)
     {
@@ -172,15 +181,17 @@ public sealed class WeaponFit
             });
         }
 
-        if (launcher.HasCannon)
+        for (int i = 0; i < launcher.Guns.Count; i++)
         {
+            IGunSpec gun = launcher.Guns[i];
             armaments.Add(new Armament
             {
                 Kind = ArmamentKind.Belt,
-                Label = launcher.GunArmamentLabel,
-                Munition = launcher.GunMunition!,
-                Capacity = launcher.GunAmmo,
-                ReloadSeconds = launcher.GunReloadSeconds,
+                Label = gun.Label,
+                Munition = gun.Munition!,
+                Capacity = gun.Ammo,
+                ReloadSeconds = gun.ReloadSeconds,
+                Gun = i,
             });
         }
 

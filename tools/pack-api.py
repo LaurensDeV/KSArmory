@@ -50,6 +50,7 @@ ELEMENTS = [
 CHILDREN = [
     ("Tube", "public Tube[] Tubes()", "return [", "Launcher"),
     ("Muzzle", "public double3[] Muzzles()", "return [", "Launcher"),
+    ("Gun", "public GunProfile[] Guns(", "if (g.Sound())", "Launcher"),
     ("Stage", "public BoostStage[] Stages()", "return [", "Munition"),
     ("Provides", "public List<BuiltInComponent> Provides()", "return rows;", "Launcher"),
     ("Beam", "public BeamProfile? Beam()", "if (b.Sound())", "Optic"),
@@ -69,6 +70,7 @@ VALUES = {
     "Flag": "`true` or `false`",
     "Angle": "degrees",
     "Vector": "three numbers, `x, y, z`",
+    "Colour": "three numbers, `r, g, b`",
     "Reference": "name",
     "OptionalReference": "name",
 }
@@ -85,13 +87,14 @@ KINDS = {
     "Flag": "true or false",
     "Angle": "degrees",
     "Vector": "three numbers",
+    "Colour": "three numbers, r g b",
     "Choice": "one of",
     "Reference": "name, required",
     "OptionalReference": "name",
 }
 
 CALL = re.compile(
-    r'\b[a-z]\.(Required|Text|Number|Count|Flag|Angle|Vector|Choice|Reference|OptionalReference)'
+    r'\b[a-z]\.(Required|Text|Number|Count|Flag|Angle|Vector|Colour|Choice|Reference|OptionalReference)'
     r'\("([A-Za-z0-9]+)"(?:,\s*([^,)]+))?')
 
 FALLBACK = re.compile(

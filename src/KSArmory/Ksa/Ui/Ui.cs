@@ -1046,7 +1046,7 @@ internal sealed partial class Ui(Config config, WeaponSystems roster, OpticalHea
     private static (int Remaining, bool Firing) LiveState(WeaponSystem system, Armament arm)
         => arm.Kind switch
         {
-            ArmamentKind.Belt => (system.GunAmmo, system.GunsFiring),
+            ArmamentKind.Belt => (system.GunAmmoOf(arm.Gun), system.GunsFiring && system.ActiveGunIndex == arm.Gun),
             ArmamentKind.Beam => (system.BeamSecondsLeft, system.BeamLasing),
             _ => (system.Ammo, false),
         };

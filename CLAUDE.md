@@ -633,6 +633,12 @@ pipper's solid orange one, and the store released last gets its blue reach ring 
 and a sight, so sectioning by role listed it under three headings; one section per kind holds all
 of a part's rows once, however many stations of it are fitted.
 
+**And a mount carrying several cannon is one weapon per cannon.** A `<Gun>` is a further cannon on the
+launcher's mount, with its own belt and switcher row, and the trigger fires the one picked there
+(`WeaponSystem.TriggerGun`). Every cannon rides one mount, so only one is laid for at a time: auto-engage
+takes the first whose round reaches the lock (`FireGate.ChooseGun`) and keeps it through the burst.
+Barrels are numbered across every cannon, so a round's barrel still says which one fired it.
+
 **And a launcher carrying tubes and a belt is two weapons.** The switcher lists the Pantsir's
 missiles and its cannon as two rows, and `WeaponSystem.TriggerArmament` is which one the trigger
 fires — set on every station of the group, because the trigger steps between them. A trigger that

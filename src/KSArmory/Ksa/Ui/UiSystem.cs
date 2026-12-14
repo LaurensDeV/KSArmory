@@ -484,15 +484,18 @@ internal sealed partial class Ui
 
     private void DrawArmamentTally(ArmamentKind kind)
     {
-        if (_fit.FirstOf(kind) is not { } arm) return;
+        foreach (Armament arm in _fit.Armaments)
+        {
+            if (arm.Kind != kind) continue;
 
-        (int remaining, bool firing) = LiveState(_system, arm);
+            (int remaining, bool firing) = LiveState(_system, arm);
 
-        if (firing) ImGui.TextColored(Red, arm.Describe(remaining, firing));
-        else ImGui.Text(arm.Describe(remaining, firing));
+            if (firing) ImGui.TextColored(Red, arm.Describe(remaining, firing));
+            else ImGui.Text(arm.Describe(remaining, firing));
 
-        ImGui.SameLine();
-        ImGui.Checkbox($"live##{kind}", ref Armament.EnabledIn(_policy, kind));
+            ImGui.SameLine();
+            ImGui.Checkbox($"live##{kind}{arm.Gun}", ref Armament.EnabledIn(_policy, kind));
+        }
     }
 
     // By position: KsaWorld.SurveyParts and OpticParts.FindAll both walk the part span in index

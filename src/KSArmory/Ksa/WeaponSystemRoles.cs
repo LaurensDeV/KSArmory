@@ -81,6 +81,9 @@ internal interface IEffectSource : IRoundsInFlight
     /// <summary>Simulated seconds; infinite before the first round.</summary>
     double GunSecondsSinceShot { get; }
 
+    /// <summary>The cannon the mount is laid for, whose flash and sound these are; null with none.</summary>
+    IGunSpec? ActiveGunSpec { get; }
+
     /// <summary>
     /// Whether this shell is drawn as a body, or will be once the next sync lends it the free one —
     /// so what marks a shell that has no body can stand aside for one that does.
