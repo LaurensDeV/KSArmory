@@ -114,6 +114,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `Sim/TravelSweep.cs` | which poses of that map to test — **coarse first, then only where the answer changes**, so an obstacle smaller than 10 deg both ways can be missed |
 | `Sim/ActuatorLinkage.cs` | a cylinder on the traverse and a rod on the cannon, posed from the elevation — drawn only |
 | `Sim/GunRotor.cs` | a rotary cannon's barrel cluster, spun up to a barrel per round while it fires and run down after — drawn only |
+| `Sim/ShotFlash.cs` | whether a gun's muzzle flash is lit — **through a burst only on a gun firing faster than one flash lasts**, 0.12 s, so the 5"/54 flashes once a round rather than burning for the whole burst |
 | `Sim/AircraftRig.cs` | a control surface turning about its hinge, and a body's travel through a landing gear's sequence sampled evenly from down to up |
 | `Sim/F16Rig.cs` | the F-16's control mixing — stabilators, flaperons drooping as flaps with the gear down, rudder — its gear on simulated time, and **the forward-right-down frame KSA steers in**, turned onto the nose; its three wheels; its lifting panels, measured off the hulls, with the strakes and forebody that make it unstable; the stabilators' travel held short of their stall; and its fly-by-wire law |
 | `Sim/F16Rig.Generated.cs` | **generated** by `f16_export.py` from the F-16's Blender rig: every hinge, and fifteen gear bodies sampled a frame apart, so the gear moves exactly as its clearances were swept |

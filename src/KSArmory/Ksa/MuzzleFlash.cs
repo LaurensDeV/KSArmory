@@ -5,8 +5,8 @@ using KSA.Rendering.Particles;
 namespace KSArmory;
 
 /// <summary>
-/// The flash at the cannon's muzzles: one endless emitter per barrel cluster, held open while the
-/// gun is firing and for a moment after each round, then handed back.
+/// The flash at the cannon's muzzles: one endless emitter per barrel cluster, open for a moment after
+/// each round and, on a gun firing faster than that, through the burst; <see cref="ShotFlash"/> decides.
 ///
 /// <para>Per system rather than per round: a CIWS cycles at 75 rounds a second, and taking an emitter
 /// from the pool that often would drain it within a second.</para>
@@ -29,9 +29,6 @@ internal sealed class MuzzleFlash
 {
     private const string FlashId = "KSArmoryMuzzleFlash";
 
-    // Simulated time, so a paused world holds the flash rather than letting it expire unseen.
-    private const double ShotFlashSeconds = 0.12;
-
     private sealed class Live
     {
         public required Celestial Body;
@@ -49,7 +46,7 @@ internal sealed class MuzzleFlash
     public void Update(IEffectSource system)
     {
         bool wanted = system.PlumesEnabled
-                      && (system.GunsFiring || system.GunSecondsSinceShot < ShotFlashSeconds)
+                      && ShotFlash.Lit(system.GunsFiring, system.GunSecondsSinceShot, system.Profile.GunRoundInterval)
                       && system.Platform is not null
                       && system.HasGunFlash();
 
