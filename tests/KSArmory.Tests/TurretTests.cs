@@ -509,4 +509,22 @@ public class TurretTests
 
         Assert.Equal(55.0, double.RadiansToDegrees(turret.BearingRad), 9);
     }
+
+    [Fact]
+    public void ANewOrderInsideTheToleranceIsNotLaidUntilItHasSettled()
+    {
+        var turret = new Turret();
+        turret.Point(0.0, double.DegreesToRadians(20.0));
+        for (int i = 0; i < 120; i++) turret.Update(1.0 / 60.0, ElevRate, ElevRate);
+        Assert.True(turret.IsLaid(0.5));
+
+        // 1.5 degrees on, as a place 3 km out is from a head at rest: inside the band, so nothing breaks the settle.
+        turret.Point(0.0, double.DegreesToRadians(21.5));
+        turret.Reorder();
+        turret.Update(1.0 / 60.0, ElevRate, ElevRate);
+        Assert.False(turret.IsLaid(0.5));
+
+        for (int i = 0; i < 30; i++) turret.Update(1.0 / 60.0, ElevRate, ElevRate);
+        Assert.True(turret.IsLaid(0.5));
+    }
 }

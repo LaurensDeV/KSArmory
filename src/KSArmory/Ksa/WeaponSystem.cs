@@ -221,6 +221,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         Designation = aim;
         DesignationName = what;
         _whyNotDesignated = "";
+        Turret.Reorder();
 
         // The cursor wins the branch order, so a designation with mouse aim on would never drive.
         // Switched off, so the tick boxes say the order was replaced -- except a craft named for a gun

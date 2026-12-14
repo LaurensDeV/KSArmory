@@ -294,6 +294,12 @@ public sealed class Turret
         return angle;
     }
 
+    /// <summary>
+    /// Restarts the settle for a new order. A gun within <see cref="OnTargetToleranceRad"/> of the old
+    /// one is not laid on the new: 2.9 degrees is a bolt fired level, a kilometre short of 3 km.
+    /// </summary>
+    public void Reorder() => SecondsOnTarget = 0.0;
+
     /// <summary>Forgets everything.</summary>
     public void Reset()
     {
