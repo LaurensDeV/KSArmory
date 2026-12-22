@@ -150,6 +150,14 @@ names `FileReference.DoLoad()`'s empty parameter list, since 6067 added an overl
 - [x] **The F-16 loads**, 2026-12-12: on the first launch KSA logged sixteen `unresolved ref: no MeshReference
       named "_ColMesh_F16..."` and `Part 'KSArmory_Prefab_F16' failed to load`; with the `HostOnly` collision
       atlas, nothing.
+- [x] **The F-16 brakes on B**, 2026-12-22: 25 m/s to a stand in 7 s in a straight line, held there, with the rocking
+      on its wheels under 1°/s where it was 9°/s.
+- [x] **The F-16 turns on its wheels at speed without going over**, 2026-12-22: full pedal one way and then the other,
+      four seconds each, on the Uyuni flats at -20.69, -67.9135: most bank 4.5° at 36 m/s and 6.5° at 60. With the stick
+      held forward at 60 and then B, 4.3°, and a full-throttle roll with it held forward runs straight past 88 m/s,
+      where it went over at 77. It takes off as before.
+- [ ] **The F-16 stays up on full pedal at 85 m/s over dunes**: right then left held at 4.5°; left then right broke it
+      up landing from a hop.
 - [ ] **The F-16 flies** with KSA's aero voxel gather running every frame (`TryAdd` answering false).
 - [ ] **A director's camera window centres its bracket and pipper.** A secondary viewport's `Camera.ScreenSize`
       is now its `DisplaySize`, latched from KSA's own window before the mod hides it, so a window resized to
