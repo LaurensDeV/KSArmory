@@ -47,7 +47,7 @@ public static class TubeGeometry
 
     /// <summary>
     /// Which way <em>one</em> tube points in the pods' own frame. A tube with no direction of its
-    /// own follows the pod axis, which is the parallel-bundle case the model generator emits.
+    /// own follows the pod axis, which is the parallel-bundle case.
     ///
     /// <para>Out-of-range indices fall back to the pod axis rather than throwing: a tube number
     /// comes from a magazine slot, and firing into empty air beats taking the game down.</para>
@@ -252,7 +252,7 @@ public static class TubeGeometry
     ///
     /// <para>Comfortably above the spacing inside a barrel cluster and comfortably below the gap
     /// between two of them: a Phalanx's six sit within 0.2 m of each other, and a Pantsir's four
-    /// are in two sponsons 3.5 m apart.</para>
+    /// are in two pairs 1.7 m apart.</para>
     /// </summary>
     public const double GunFlashClusterMetres = 0.6;
 

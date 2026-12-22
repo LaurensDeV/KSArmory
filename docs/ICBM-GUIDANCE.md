@@ -561,7 +561,7 @@ rotation axis at a thrust share of **0.1**, not the 0.5 translation uses, and su
 `MinRotationalImpulse` — so a nozzle nobody meant to steer with still coarsens the quantum that does.
 What decides enrolment is the axial gap between the ring and where the part declares its mass, which
 defaults to the mounting face where nothing physically is. `tools/model/checkring.py` gates it, and
-nothing else can: the mesh is clean, the pivots agree and `checkswept.py` finds no intersection.
+nothing else can: the mesh is clean and the pivots agree.
 `docs/MIRV-NEXT.md` has the measurement.
 
 **Commands other than the attitude take a frame to arrive.** KSA copies a vehicle's control inputs

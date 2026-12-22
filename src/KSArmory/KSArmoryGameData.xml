@@ -113,47 +113,92 @@
       </Battery>
       <Collider Key="KSArmory_Collider">
         <Colliders>
-          <!-- Chassis and running gear, resting on the ground plane at X = 0. -->
+          <!-- Chassis and cab, clear of the ground by the running gear's height so it can drive over some. -->
           <Box Key="KSArmory_HullCollider">
-            <LocationAsmb X="1.03" Y="0.05" Z="0" />
+            <LocationAsmb X="1.68" Y="-0.2" Z="0" />
             <Collider2Asmb X="0" Y="0" Z="0" />
-            <LengthX M="2.06" />
-            <LengthY M="7.98" />
-            <LengthZ M="2.96" />
+            <LengthX M="2.36" />
+            <LengthY M="9.90" />
+            <LengthZ M="2.78" />
           </Box>
-          <!-- Cab. -->
+          <!-- The cab roof and the generator behind it, above the hull box. -->
           <Box Key="KSArmory_CabCollider">
-            <LocationAsmb X="2.55" Y="2.77" Z="0" />
+            <LocationAsmb X="3.11" Y="2.65" Z="0" />
             <Collider2Asmb X="0" Y="0" Z="0" />
-            <LengthX M="1.00" />
-            <LengthY M="2.18" />
+            <LengthX M="0.50" />
+            <LengthY M="3.80" />
             <LengthZ M="2.60" />
           </Box>
-          <!-- Turret body. -->
+          <!-- Turret body and cannon. -->
           <Box Key="KSArmory_TurretCollider">
-            <LocationAsmb X="2.75" Y="-1.42" Z="0" />
+            <LocationAsmb X="3.68" Y="-2.485" Z="0" />
             <Collider2Asmb X="0" Y="0" Z="0" />
-            <LengthX M="1.40" />
-            <LengthY M="3.20" />
-            <LengthZ M="2.50" />
+            <LengthX M="1.64" />
+            <LengthY M="3.13" />
+            <LengthZ M="2.06" />
           </Box>
-          <!-- Elevated missile pods and the search radar above them. -->
+          <!-- The missile racks at their modelled elevation, one each side. -->
           <Box Key="KSArmory_PodCollider">
-            <LocationAsmb X="4.30" Y="-0.90" Z="0" />
+            <LocationAsmb X="5.14" Y="-2.295" Z="1.375" />
             <Collider2Asmb X="0" Y="0" Z="0" />
-            <LengthX M="2.70" />
-            <LengthY M="2.60" />
-            <LengthZ M="2.90" />
+            <LengthX M="3.34" />
+            <LengthY M="2.53" />
+            <LengthZ M="0.55" />
+          </Box>
+          <Box Key="KSArmory_PodColliderRight">
+            <LocationAsmb X="5.14" Y="-2.295" Z="-1.375" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="3.34" />
+            <LengthY M="2.53" />
+            <LengthZ M="0.55" />
+          </Box>
+          <!-- Search radar. -->
+          <Box Key="KSArmory_RadarCollider">
+            <LocationAsmb X="5.27" Y="-3.69" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="1.54" />
+            <LengthY M="0.94" />
+            <LengthZ M="1.31" />
+          </Box>
+          <!-- What it stands on with the levelling legs down, at X = 0: one plate over all four feet, since KSA
+               divides a landing by the area of the box that took it and breaks the truck on one foot's at 0.5 m/s.
+               Ksa/Trucks.cs lifts it into the hull while the truck is on its wheels. -->
+          <Box Key="KSArmory_PantsirFootCollider">
+            <LocationAsmb X="0.05" Y="-2.21" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="0.10" />
+            <LengthY M="5.43" />
+            <LengthZ M="2.67" />
+          </Box>
+          <!-- What it rests on when the wheels are not stepped, one across each pair of axles, as wide as they are
+               for the reason above: 15 cm up, which leaves the bump stops room to take a 3 m/s drop first. -->
+          <Box Key="KSArmory_PantsirBogieCollider1">
+            <LocationAsmb X="0.40" Y="2.35" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="0.50" />
+            <LengthY M="2.94" />
+            <LengthZ M="2.47" />
+          </Box>
+          <Box Key="KSArmory_PantsirBogieCollider2">
+            <LocationAsmb X="0.40" Y="-3.02" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="0.50" />
+            <LengthY M="2.28" />
+            <LengthZ M="2.47" />
           </Box>
         </Colliders>
       </Collider>
     </Components>
     <InertMasses Modify="Extend">
-      <!-- Combat weight of a real Pantsir-S1 on its KAMAZ-6560: about thirty tonnes. -->
-      <SolidSphereMass>
+      <!-- Combat weight of a real Pantsir-S1 on its KAMAZ-6560: about thirty tonnes, spread over the truck.
+           Centred on the part's origin, not where a truck's would be: a save places a craft by its centre of
+           mass, so moving this buries every saved one. -->
+      <SolidCuboidMass>
         <Mass Kg="30000" />
-        <Radius M="2.00" />
-      </SolidSphereMass>
+        <LengthX M="2.90" />
+        <LengthY M="10.00" />
+        <LengthZ M="2.80" />
+      </SolidCuboidMass>
     </InertMasses>
   </Part>
   <Part Id="KSArmory_Prefab_NukeRack" Modify="Patch" DisplayName="B61 Nuclear Bomb">

@@ -277,8 +277,8 @@ what is confirmed and what is still open, in risk order.
 
 `./tools/test.sh` runs the headless suite — whole engagements at ecliptic speeds, the drives,
 launch and lead geometry, the fuses and the registry — with no game present.
-`./tools/model/checkswept.py` sweeps the mount through its travel and reports any assembly that
-comes adrift or passes through another, needing neither Blender nor the game.
+`./tools/validate-parts.py` measures the committed meshes and fails where a tube, a muzzle or a pivot
+is not where its definition says, needing neither Blender nor the game.
 
 ## Build
 
@@ -383,8 +383,8 @@ The loader's `StarMap.API` and `Lib.Harmony` are NuGet packages and restore with
 
 ## How it works
 
-**Three of the parts are generated rather than authored.** The Pantsir, the LAU-7 rail and the
-EO director have no `.blend` file: `tools/model/pantsir.py` builds them out of primitives
+**Two of the parts are generated rather than authored.** The LAU-7 rail and the EO director have
+no `.blend` file: `tools/model/atlas.py` builds them out of primitives
 in headless Blender and exports the mesh atlas, while `palette.py` writes the textures as a grid of
 flat swatches that every face is UV-mapped into. One command rebuilds all of it:
 

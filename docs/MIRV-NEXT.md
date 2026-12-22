@@ -576,7 +576,7 @@ with a deadband ratcheted wide by the separation transient — which makes those
 large and frequent — that is the whole path from a missing `<LocationAsmb>` to a kilometre of miss.
 
 `tools/model/checkring.py` gates it. Nothing else here could: the mesh is clean, the pivots agree,
-`checkswept.py` finds no intersection, and the vehicle simply holds its nose less well than it
+and the vehicle simply holds its nose less well than it
 could. **Flown alone and UNRESOLVED** — ratio 1.18, p 0.505. It shipped inside the arm that
 re-derived the pointing deadband, which won as a unit, so it is a correctness change rather than a
 measured one.

@@ -183,8 +183,7 @@ and a `_ColPrim_Cylinder` carrying the collider; node names matching mesh names;
 the origin on the mounting face. An authored asset obeying all of that needs no import step —
 copied in as exported and declared, the way the suspension rail is.
 
-Run `tools/model/checkmesh.py` and `tools/validate-parts.py`. `checkswept.py` has nothing to say:
-nothing on this part moves.
+Run `tools/model/checkmesh.py` and `tools/validate-parts.py`.
 
 ## The panel
 
@@ -220,7 +219,7 @@ a ring would give it an ordinal to key on — the same shape as two rails on one
   station, with the tank at X 0.72 (`KSArmoryGameData.xml`). 450 kg at X ≈ −0.275 below the bus's
   origin moves the combined centroid down off the ring, giving the non-axial nozzles a lever arm —
   which enrols them in pitch and yaw and coarsens the attitude quantum that aims the release. The
-  figures for this were worked on the six-RV bus and want re-deriving. Same blind spot as `checkswept.py`'s per-vehicle one: **when a part stops being
+  figures for this were worked on the six-RV bus and want re-deriving. **When a part stops being
   the only thing in the stack, check what still assumes it is.** Either teach `checkring.py` a
   stack, or re-seat the bus's mass for the assembly it will actually fly in.
 - **Existing test craft need refitting.** Pre-1.0, so this is a cost rather than a blocker, but

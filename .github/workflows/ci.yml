@@ -80,11 +80,6 @@ jobs:
       - name: Everything that does not need the game
         run: ./tools/check-all.sh
 
-      # Separate because it is ~43 s against the rest of the set's ~7 s, which is why the
-      # pre-push hook leaves it out. Here there is no reason not to run it.
-      - name: Nothing adrift, standing proud, or passing through anything
-        run: ./tools/model/checkswept.py --step 2 --bearing-step 5
-
   build:
     name: Build and test
     runs-on: ubuntu-latest
@@ -136,7 +131,7 @@ jobs:
 
       # The instruments, which tools/test.sh leaves out of the local push loop because they assert
       # no behaviour and cost half its wait. Nothing skips them before a merge: this is the step
-      # that runs them, the same arrangement checkswept.py has below.
+      # that runs them.
       - name: Flight-model studies
         if: env.HAVE_KEY == 'true'
         env:

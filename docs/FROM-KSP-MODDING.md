@@ -89,7 +89,7 @@ This part is for working on KSArmory's own C# code, not for making a pack.
 - [CLAUDE.md](../CLAUDE.md) sets the commit message format, which decides releases.
 - [KSA-MODDING-NOTES.md](KSA-MODDING-NOTES.md) covers calling into KSA, and
   [BLOCKED-ON-KSA.md](BLOCKED-ON-KSA.md) lists what the engine does not allow yet.
-- New art is authored in Blender, not generated. `tools/model/pantsir.py` builds three existing
+- New art is authored in Blender, not generated. `tools/model/atlas.py` builds two existing
   parts and is not extended.
 - Code under `src/KSArmory/Sim/` uses no KSA types, and the test project runs it without the game.
   You still need KSA's assemblies to build the tests, because `double3` comes from

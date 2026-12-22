@@ -237,8 +237,6 @@ The first three change behaviour and want a flight; the rest are tests, tooling 
   `scenario.sh`'s misses the `KSARMORY_SCENARIO_*` options below line 40.
 - [ ] `checkmesh.py` run bare prints the last example line, not the basic usage.
 - [ ] `ksa-user-dir.sh` searches the Linux folders in a different order from `Log.cs`.
-- [ ] `tools/model/pantsir.py` prints the tube block as C# under a heading saying it goes into
-  `Pantsir.xml` as `<Tube>`, and its `cyl()` docstring disagrees with the code about the hexagon spin.
 - [ ] `repair-saves.py` says renaming a subpart is free; CLAUDE.md says a `SubPartRef` rename is untested.
 
 ## Did not survive
@@ -263,5 +261,3 @@ Reported and checked; leave these alone.
 - **`WatchCamera` outside the claim ladder.** It borrows nothing and restores nothing; folding it
   in would need the takeover its design note rules out.
 
-- **`tools/model/pantsir.py` at 1,194 lines.** CLAUDE.md already declares the headless generator
-  frozen.

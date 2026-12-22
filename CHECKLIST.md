@@ -536,8 +536,9 @@ made from reading.
 
 ## Status: the Pantsir model renders in game
 
-The launcher is a full Pantsir-S1: an 8×8 vehicle 8 m long and 5.6 m tall carrying twelve rounds,
-built from `tools/model/pantsir.py` and shipping **its own mesh atlas and textures**.
+The launcher is a full Pantsir-S1: an 8×8 vehicle carrying twelve rounds and shipping **its own mesh
+atlas and textures**. The ticks below were flown on the generated model; the authored one that replaced it
+has its own list in 0.1.
 
 The vehicle renders correctly and is recognisable, which settles the biggest open question in this
 file: **a user mod can ship its own `<MeshAtlas>` and `<PbrMaterial>`, with PNG textures, resolved
@@ -545,8 +546,7 @@ relative to the mod root.** The tube markers land on the container mouths, so th
 geometry agrees with the mesh in game and not just in `validate-parts.py`.
 
 Coplanar faces where two boxes abut on a shared plane z-fight, and the whole vehicle then flickers
-with white speckle. `box()` inflates every primitive by 8 mm to separate them, and **Blender's
-preview render does not reproduce the defect**, so the game is the only place it can be checked.
+with white speckle. **Blender's preview render does not reproduce the defect**; `checkmesh.py` finds it.
 
 Still untested:
 
@@ -554,6 +554,23 @@ Still untested:
 - **Round count** — `12/12` in the panel, twelve markers, a full twelve-round salvo.
 
 Guidance, radar, fuse and the draw anchor are unaffected by the model and stay ticked.
+
+### 0.1 The authored Pantsir
+
+The same part Id with new art: an authored mesh on its own 4096 sheet, new pivots, tubes, muzzles and
+colliders, and a tracking radar that is a subpart of its own.
+
+- [x] A save holding a Pantsir from before loads, and every body is in its place, the roof director
+      included.
+- [x] It draws with its paint, and raised detail is lit as raised rather than sunken.
+- [x] The turret traverses, and the racks, the cannon and the tracking drum elevate without parting from
+      it or passing through it.
+- [x] Twelve rounds leave the tube mouths, and the shells leave the barrels.
+- [x] The search radar turns and the roof director looks where it is pointed.
+- [x] It stands on its wheels on the ground, neither sunk nor floating.
+
+Flown on 2026.12.7.6067 off a save made with the old art: six bearings and elevations, all twelve tubes,
+60 shells by hand, then auto-engage on a crossing drone, which broke up. No shimmer on the bodies at 0.02x.
 
 ---
 
@@ -735,7 +752,7 @@ this is the only thing that exercises the loader path resolving them relative to
 | Nothing at all, part missing | `<MeshAtlas Path>` did not resolve. Try `Assets/Meshes/…` — the path may be relative to the mod root rather than to the XML. |
 | Correct shape, **magenta** patches | UVs landed on an unpainted palette cell. Rerun `tools/model/build.sh`. |
 | Correct shape, flat white / black / untextured | `<PbrMaterial>` paths did not resolve, or `.png` is not accepted for these slots after all. Fall back to `.ktx2` (needs `toktx`, not installed). |
-| Correct shape, wrong proportions — short and wide | The glTF Y-up conversion got applied somewhere. `export_yup=False` in `pantsir.py` is the knob. |
+| Correct shape, wrong proportions — short and wide | The glTF Y-up conversion got applied somewhere. *+Y Up* has to be off in the export. |
 | Shape right, lying on its side or buried | The part origin or the connector transform is wrong, not the mesh. |
 
 Take a screenshot (`./tools/screenshot.sh`) either way — the preview renders in
@@ -806,7 +823,7 @@ node, rather than a subpart.
 
 **If the turret swings round the chassis instead of spinning in place:** the mesh recentring and
 the XML `<Position>` disagree, or KSA composes child transforms rotate-then-translate rather
-than translate-then-rotate. Compare `TURRET_PIVOT` in `pantsir.py` against the `<Position>` on
+than translate-then-rotate. Compare `TurretPivot` in `Pantsir.xml` against the `<Position>` on
 `KSArmory_Launcher_Turret`.
 
 ### 3.2 The search cone is drawn
@@ -1317,8 +1334,8 @@ the mesh and the XML, and the suite.
 - [ ] The barrel stays in the cannon through a full traverse and from -15 to +85. It rides the
       cannon's trunnion, so it should never part from the breech; if it does, the barrel's `<Position>`
       and the trunnion disagree. Seen seated at about +82° and traversed due south on 2026.9.22.5482; depression not flown.
-- [ ] Nothing checks the barrel against the gun house roof at high elevation: `checkswept.py` sweeps
-      only the vehicles named in `vehicles()`, and this is not one.
+- [ ] Nothing checks the barrel against the gun house roof at high elevation: its travel has not been
+      swept.
 
 **Recoil**
 
@@ -2183,15 +2200,12 @@ when a target dies mid-engagement. Run them still — expect fewer surprises.
 ### 7.4 Unproven
 
 Closed: the pod frame rings and spine, the search array's turntable, the gun sponsons tied back to
-their cheeks, the tube covers and the raised optical head all render correctly. `checkswept.py`
-guards that class of defect, so a regression is caught before a build rather than by eye.
+their cheeks, the tube covers and the raised optical head all render correctly on the generated model.
 
 Still open below.
 
 - [ ] **Pods clear the bodywork off the bow** - traverse into the forward sector at low elevation
-      and confirm the tubes lift rather than passing through the APU box. The depression floor
-      holds its full height across the sector it protects; only flight proves the arc is wide
-      enough.
+      and confirm the tubes lift over the cab.
 - [ ] **A refused drive holds fire** - cannot be forced on demand, since it needs KSA to reject a
       transform write. If it ever happens the panel says which assembly froze and whether the
       launcher is holding fire; report the line rather than trying to reproduce it.
@@ -3177,7 +3191,7 @@ same three subparts; the pivots, muzzles and colliders moved with the geometry.
 - [ ] A save holding the old CIWS loads with the new art and nothing in either log complains. The
       subpart Ids did not change, so it should.
 - [ ] Nothing on the head passes through the cheeks from −25° to +85°, the FLIR included. That was
-      swept in Blender, not by `checkswept.py`, which cannot sweep an authored mesh.
+      swept in Blender.
 - [ ] Tracers leave from the muzzle clamp, not from inside the barrels or ahead of them.
 - [ ] No speckle or flicker on the truss plates at range — they are the thinnest geometry in the
       atlas and the likeliest place for a mip to find the background.

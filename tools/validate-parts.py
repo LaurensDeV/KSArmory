@@ -242,148 +242,6 @@ def check_file(path, core_subparts, core_materials, core_substances, own_prefixe
     return problems, checked
 
 
-def check_turret_launcher_geometry(profile, key, label):
-    """Verifies one turreted launcher's profile still agrees with the mesh it was modelled in.
-
-    The launch positions exist twice: once in the model script, which places the containers and
-    the barrels, and once in its definition file, which draws markers on them and spawns rounds from
-    them. Nothing at build or run time connects the two, and a silent disagreement puts the
-    launch markers in mid-air beside the vehicle. So compare them here.
-
-    `key` names the muzzles.json block; None means the top-level one, which is the Pantsir's.
-    Every regex is scoped to the profile's own initialiser for the same reason
-    check_fixed_launcher_geometry is: an unscoped search binds to whichever launcher appears
-    first in the file and passes whatever every other one says.
-
-    Fields absent from the block are skipped rather than missing, because a turret is not
-    obliged to carry all of them -- the CIWS has no tubes and no pods.
-
-    Skips quietly if the model has not been built in this checkout -- muzzles.json is written
-    by tools/model/build.sh, which needs Blender.
-    """
-    muzzles = REPO / "tools" / "model" / "muzzles.json"
-    if not muzzles.is_file():
-        print("  (no tools/model/muzzles.json -- run tools/model/build.sh to enable this check)")
-        return 0, 0
-
-    document = json.loads(muzzles.read_text())
-    expected = document if key is None else document.get(key)
-    if expected is None:
-        return 0, 0
-
-    text = arsenal_text()
-
-    problems = 0
-    checked = 0
-
-    import math
-
-    found = _as_match(profile_block(text, profile))
-    if found is None:
-        print(f"  MISSING {profile}", file=sys.stderr)
-        return 1, 1
-    text = found.group(1)
-
-    scalars = []
-    for field, name in (("MuzzleForwardOffset", "muzzle_forward_offset"),
-                        ("TubeRingRadius", "tube_ring_radius")):
-        if name in expected:
-            scalars.append((field, expected[name]))
-    for field, name in (("PodReferenceElevationRad", "pod_reference_elevation_deg"),
-                        ("GunReferenceElevationRad", "gun_reference_elevation_deg")):
-        if name in expected:
-            scalars.append((field, math.radians(expected[name])))
-
-    for field, want in scalars:
-        checked += 1
-        match = re.search(rf"{field}\s*=\s*([0-9.]+)\s*,", text)
-        if match is None:
-            print(f"  MISSING {profile}.{field}", file=sys.stderr)
-            problems += 1
-        elif abs(float(match.group(1)) - want) > 5e-4:
-            print(f"  STALE {profile}.{field} = {match.group(1)}, "
-                  f"mesh says {want:.5f}", file=sys.stderr)
-            problems += 1
-
-    # Every slew pivot. Getting one wrong swings that assembly around the chassis rather than
-    # spinning it in place, and the runtime writes the stale value back every frame -- so in game
-    # it looks like the model change never happened.
-    for field, name in (("PodPivotFromTurret", "pod_pivot_from_turret"),
-                        ("TurretPivot", "turret_pivot"),
-                        ("GunPivotFromTurret", "gun_pivot_from_turret"),
-                        ("RadarPivotFromTurret", "radar_pivot_from_turret"),
-                        ("OpticBaseFromTurret", "optic_base_from_turret")):
-        if name not in expected:
-            continue
-        checked += 1
-        match = re.search(rf"{field}\s*=\s*new\(\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)\s*\)", text)
-        if match is None:
-            print(f"  MISSING {profile}.{field}", file=sys.stderr)
-            problems += 1
-        else:
-            got = [float(v) for v in match.groups()]
-            if any(abs(a - b) > 5e-4 for a, b in zip(got, expected[name])):
-                print(f"  STALE {profile}.{field} = {tuple(got)}, "
-                      f"mesh says {tuple(expected[name])}", file=sys.stderr)
-                problems += 1
-
-    # Scope this to the Tubes initialiser. The pivots beside it are also `new(x, y, z),` and
-    # sweeping the whole profile picks those up as extra tubes.
-    #
-    # Only the bare `new(x, y, z)` form is a generated tube position. A tube that declares its own
-    # direction is written `new(new double3(...), new double3(...))` and is hand-authored for a
-    # splayed launcher -- the generator only knows parallel bundles, because it reads them off a
-    # mesh that has parallel tubes. Such a tube is skipped here rather than mismatched.
-    block = re.search(r"Tubes\s*=\s*\[(.*?)\]", text, re.S)
-    found = [] if block is None else [
-        tuple(float(v) for v in m)
-        for m in re.findall(r"new\(\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)\s*\)", block.group(1))]
-    want = [tuple(t) for t in expected.get("tubes", [])]
-    checked += max(len(want), 1)
-
-    if block is None:
-        print(f"  MISSING {profile}.Tubes", file=sys.stderr)
-        return problems + 1, checked
-
-    if found != want:
-        print(f"  STALE {profile}.Tubes: {len(found)} entries, "
-              f"mesh has {len(want)}", file=sys.stderr)
-        for i, (a, b) in enumerate(zip(found + [None] * len(want), want)):
-            if a != b:
-                print(f"    tube {i}: file {a}, mesh {b}", file=sys.stderr)
-        print("    rerun ./tools/model/build.sh and paste the block it prints", file=sys.stderr)
-        problems += 1
-    elif want:
-        print(f"  {label} launch geometry: {len(want)} tubes match the mesh")
-    else:
-        print(f"  {label} carries no missiles, and the mesh models none")
-
-    # The cannon barrels, the same way and for the same reason.
-    if "gun_muzzles" in expected:
-        guns = re.search(r"GunMuzzles\s*=\s*\[(.*?)\n\s*\]", text, re.S)
-        want_guns = [tuple(m) for m in expected["gun_muzzles"]]
-        checked += len(want_guns)
-        if guns is None:
-            print(f"  MISSING {profile}.GunMuzzles", file=sys.stderr)
-            problems += 1
-        else:
-            found_guns = [
-                tuple(float(v) for v in m)
-                for m in re.findall(r"new\(\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)\s*\)",
-                                    guns.group(1))]
-            if found_guns != want_guns:
-                print(f"  STALE {profile}.GunMuzzles: {len(found_guns)} entries, "
-                      f"mesh has {len(want_guns)}", file=sys.stderr)
-                for i, (a, b) in enumerate(zip(found_guns + [None] * len(want_guns), want_guns)):
-                    if a != b:
-                        print(f"    barrel {i}: file {a}, mesh {b}", file=sys.stderr)
-                problems += 1
-            else:
-                print(f"  {label} cannon geometry: {len(want_guns)} barrels match the mesh")
-
-    return problems, checked
-
-
 def check_fixed_launcher_geometry(profile, munition, key, label):
     """Checks one fixed launcher's tube against what the model script emitted.
 
@@ -456,6 +314,12 @@ def check_fixed_launcher_geometry(profile, munition, key, label):
     return problems, checked
 
 
+# Bodies cut out of one another: a closed door meets the walls of its own hole edge to edge, and
+# neither edge can be seen.
+CUT_FROM = {("KSArmory_Subpart_F16Body", "KSArmory_Subpart_F16MainGearLDoor"),
+            ("KSArmory_Subpart_F16Body", "KSArmory_Subpart_F16MainGearRDoor")}
+
+
 def check_cross_body_planes():
     """Looks for faces shared between two different subparts, placed as the XML places them.
 
@@ -472,13 +336,6 @@ def check_cross_body_planes():
     for path in sorted(MOD.glob("KSArmory*.xml")):
         root = ET.parse(path).getroot()
 
-        atlas = root.find(".//MeshAtlas")
-        if atlas is None or atlas.get("Path") is None:
-            continue
-        glb = MOD / atlas.get("Path")
-        if not glb.is_file():
-            continue
-
         # Definition Id -> the mesh it draws with. The MeshView copy is the same geometry under
         # another name, so it would report every body as fighting itself.
         mesh_of = {}
@@ -487,7 +344,12 @@ def check_cross_body_planes():
             if sub.get("Id") and model is not None and model.get("Ref"):
                 mesh_of[sub.get("Id")] = model.get("Ref")
 
-        gltf, binary = checkmesh.read_glb(str(glb))
+        atlases = []
+        for atlas in root.findall(".//MeshAtlas"):
+            glb = MOD / (atlas.get("Path") or "")
+            if glb.is_file() and atlas.get("HostOnly") != "true":
+                gltf, binary = checkmesh.read_glb(str(glb))
+                atlases.append((gltf, binary, {m.get("name") for m in gltf.get("meshes", [])}))
 
         # One part at a time. Two bodies can only z-fight if they are drawn together, and bodies
         # belonging to different parts never are -- they are separate things a player attaches
@@ -509,11 +371,17 @@ def check_cross_body_planes():
                 # its own copies at rest, which is how they are stowed.
                 placements.setdefault(mesh, (origin, euler))
 
-            checked += len(placements)
-            for area, (a, b) in checkmesh.cross_body_overlaps(gltf, binary, placements):
-                print(f"  COPLANAR {area * 1e4:.1f} cm² shared by {a} and {b} "
-                      f"in {part.get('Id')}", file=sys.stderr)
-                problems += 1
+            for gltf, binary, names in atlases:
+                here = {mesh: at for mesh, at in placements.items() if mesh in names}
+                if len(here) < 2:
+                    continue
+                checked += len(here)
+                for area, (a, b) in checkmesh.cross_body_overlaps(gltf, binary, here):
+                    if (a, b) in CUT_FROM or (b, a) in CUT_FROM:
+                        continue
+                    print(f"  COPLANAR {area * 1e4:.1f} cm² shared by {a} and {b} "
+                          f"in {part.get('Id')}", file=sys.stderr)
+                    problems += 1
 
     return problems, checked
 
@@ -521,7 +389,7 @@ def check_cross_body_planes():
 def check_subpart_positions():
     """Verifies the asset XML places each articulated subpart where the definitions say its pivot is.
 
-    Every pivot exists three times: in pantsir.py, which recentres that mesh on it; in its definition,
+    Every pivot exists three times: in the model, which recentres that mesh on it; in its definition,
     which composes the runtime pose from it; and in the XML, which places the subpart at rest. The
     mod rewrites PositionParentAsmb every frame from the definition's value, so an XML that disagrees
     looks correct until the drives run and then snaps.
@@ -1001,12 +869,11 @@ def check_editor_tags(core_dir):
     return problems, checked
 
 
-# Which muzzles.json block each registered launcher's geometry was emitted into, and what to call
-# it in a message. The key cannot be derived from the profile name -- the Pantsir's block is the
-# top-level document rather than a named one -- so it is written down, and main() fails on a
-# registered launcher missing from here rather than skipping it.
+# Which muzzles.json block each registered launcher's geometry was emitted into, or None where the art
+# is authored, and what to call it in a message. main() fails on a registered launcher missing from
+# here rather than skipping it.
 LAUNCHER_GEOMETRY = {
-    "PantsirS1": (None, "Pantsir"),
+    "PantsirS1": (None, "Pantsir"),           # authored turret -- AUTHORED_TURRETS below
     "Ciws": (None, "CIWS"),                  # authored gun -- AUTHORED_GUNS below
     "SidewinderRail": ("sidewinder", "rail"),
     "NukeRack": (None, "nuclear rack"),       # beam generated, round authored -- as above
@@ -1079,6 +946,133 @@ AUTHORED_LAUNCHERS = {
     "NukeRack": ("KSArmory_Prefab_NukeRack", "KSArmory_NukeRack_B6100",
                  "KSArmory_Subpart_B61", "NukeB61", "nuclear rack"),
 }
+
+
+# Authored launchers that traverse and carry both tubes and barrels. Their pivots are held to the part
+# XML by check_subpart_positions; what is measured here is the mesh.
+#
+#   profile -> (elevating tube mesh, barrel mesh, round mesh, munition profile, label)
+AUTHORED_TURRETS = {
+    "PantsirS1": ("KSArmory_Subpart_PantsirPods", "KSArmory_Subpart_PantsirGuns",
+                  "KSArmory_Subpart_PantsirMissile", "Missile57E6", "Pantsir"),
+}
+
+# How far around a bore's axis its own mouth is looked for (m): under half the 0.30 m between the
+# Pantsir's tubes, and short of the 44 mm at which one barrel's velocity gauge reaches its neighbour.
+TUBE_REACH, BARREL_REACH = 0.14, 0.04
+
+
+def check_authored_turret_geometry(profile, tube_mesh, barrel_mesh, round_mesh, munition, label):
+    """Measures one authored turret's tube mouths, muzzles and round on the committed mesh.
+
+    A tube or muzzle in the wrong place fails nothing in a build: the launcher trains, and rounds
+    appear in mid-air beside it.
+    """
+    checkmesh = import_module("checkmesh")
+    text = arsenal_text()
+    block, round_block = profile_block(text, profile), profile_block(text, munition)
+    if block is None or round_block is None:
+        print(f"  MISSING {profile} or {munition}", file=sys.stderr)
+        return 1, 1
+
+    wanted = (tube_mesh, barrel_mesh, round_mesh)
+    points = {}
+    for path in sorted(MOD.glob("KSArmory*.xml")):
+        for atlas in ET.parse(path).getroot().findall(".//MeshAtlas"):
+            glb = MOD / atlas.get("Path", "")
+            if not glb.is_file():
+                continue
+            names = {m.get("name") for m in meshinfo.read_glb_json(str(glb)).get("meshes", [])}
+            if not names.intersection(wanted):
+                continue
+            gltf, binary = checkmesh.read_glb(str(glb))
+            for mesh in gltf["meshes"]:
+                if mesh.get("name") in wanted:
+                    points[mesh["name"]] = [p for prim in mesh["primitives"] for p in
+                                            checkmesh.read_accessor(gltf, binary, prim["attributes"]["POSITION"])]
+
+    problems = checked = 0
+
+    def report(kind, message):
+        nonlocal problems
+        print(f"  {kind} {message}", file=sys.stderr)
+        problems += 1
+
+    for name in wanted:
+        if name not in points:
+            report("MISSING", f"mesh {name} in any declared atlas")
+    if problems:
+        return problems, len(wanted)
+
+    def number(field, scope=block):
+        m = re.search(rf"{field}\s*=\s*(-?[\d.]+)f?\s*,", scope)
+        return float(m.group(1)) if m else None
+
+    def vectors(field):
+        m = re.search(rf"{field}\s*=\s*\[(.*?)\]", block, re.S)
+        return [tuple(float(v) for v in t) for t in re.findall(
+            r"new\(\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)\s*\)", m.group(1))] if m else []
+
+    def pivot(field):
+        m = re.search(rf"{field}\s*=\s*new\(\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)\s*\)", block)
+        return [float(v) for v in m.groups()] if m else None
+
+    # Each bore is looked for where the definition puts it: the mesh's own mouth has to be there, at
+    # that reach, with the axis through its middle.
+    def bores(field, reference, mesh, reach):
+        nonlocal checked
+        found, elevation = vectors(field), number(reference)
+        if not found or elevation is None:
+            report("MISSING", f"{profile}.{field} or .{reference}")
+            return []
+        ahead = (math.sin(elevation), math.cos(elevation), 0.0)
+        above = (math.cos(elevation), -math.sin(elevation), 0.0)
+        for i, bore in enumerate(found):
+            checked += 1
+            tip = sum(a * b for a, b in zip(bore, ahead))
+            height = sum(a * b for a, b in zip(bore, above))
+            near = []
+            for p in points[mesh]:
+                along = p[0] * ahead[0] + p[1] * ahead[1]
+                up, side = p[0] * above[0] + p[1] * above[1] - height, p[2] - bore[2]
+                if along > tip - 0.06 and up * up + side * side < reach * reach:
+                    near.append((along - tip, up, side))
+            if not near:
+                report("STALE", f"{profile}.{field}[{i}] = {bore}: {mesh} has no mouth there")
+                continue
+            off = [max(q[0] for q in near)] + [(max(q[k] for q in near) + min(q[k] for q in near)) / 2
+                                               for k in (1, 2)]
+            if max(abs(v) for v in off) > 0.01:
+                report("STALE", f"{profile}.{field}[{i}] = {bore}: the mouth in {mesh} is "
+                                f"{off[0]:+.3f} m ahead, {off[1]:+.3f} up and {off[2]:+.3f} across from it")
+        return found
+
+    tubes = bores("Tubes", "PodReferenceElevationRad", tube_mesh, TUBE_REACH)
+    muzzles = bores("GunMuzzles", "GunReferenceElevationRad", barrel_mesh, BARREL_REACH)
+
+    # Both describe the mouths in part space, at the pose they are modelled in.
+    turret, pods = pivot("TurretPivot"), pivot("PodPivotFromTurret")
+    if tubes and turret and pods:
+        mouths = [[t[k] + turret[k] + pods[k] for k in range(3)] for t in tubes]
+        for field, want in (("MuzzleForwardOffset", sum(m[0] for m in mouths) / len(mouths)),
+                            ("TubeRingRadius", sum(math.hypot(m[1], m[2]) for m in mouths) / len(mouths))):
+            checked += 1
+            got = number(field)
+            if got is None or abs(got - want) > 1e-3:
+                report("STALE", f"{profile}.{field} = {got}, its tubes say {want:.3f}")
+
+    checked += 2
+    lo, hi = min(p[0] for p in points[round_mesh]), max(p[0] for p in points[round_mesh])
+    length = number("BodyLength", round_block)
+    if length is None or abs(hi - lo - length) > 5e-4:
+        report("STALE", f"{munition}.BodyLength = {length}, but {round_mesh} is {hi - lo:.4f} long")
+    if abs(lo + hi) > 5e-4:
+        report("OFF-CENTRE", f"mesh {round_mesh}: spans {lo:.4f}..{hi:.4f} along its own axis, "
+                             "so its origin is not its centre")
+
+    if problems == 0:
+        print(f"  {label} geometry: {len(tubes)} tubes, {len(muzzles)} muzzles and the round match the mesh")
+    return problems, checked
 
 
 def check_authored_gun_geometry(profile, part_id, cannon_id, barrel_id, muzzle_mesh, munition,
@@ -1872,8 +1866,12 @@ def check_launcher_geometry():
             p, c = check_authored_gun_geometry(profile, *AUTHORED_GUNS[profile])
         elif profile in AUTHORED_LAUNCHERS:
             p, c = check_authored_launcher_geometry(profile, *AUTHORED_LAUNCHERS[profile])
+        elif profile in AUTHORED_TURRETS:
+            p, c = check_authored_turret_geometry(profile, *AUTHORED_TURRETS[profile])
         elif trains(text, profile):
-            p, c = check_turret_launcher_geometry(profile, key, label)
+            print(f"  UNCHECKED {profile}: it trains and is in neither AUTHORED_GUNS nor "
+                  f"AUTHORED_TURRETS", file=sys.stderr)
+            p, c = 1, 1
         else:
             p, c = check_fixed_launcher_geometry(
                 profile, FIXED_LAUNCHER_MUNITION.get(profile, ""), key, label)
@@ -1883,13 +1881,12 @@ def check_launcher_geometry():
     return problems, checked
 
 
-# Which model script emitted each optical head's geometry. Two profiles share the mast director's
-# block because they are the same instrument on different hosts; the pod is its own model, its own
-# mechanism and its own tool. A profile absent from here is checked against nothing, so a new head
-# has to be named -- the same trap tools/model/checkswept.py's vehicles() has.
+# Which block holds each optical head's geometry: the mast director's in the generated muzzles.json,
+# every authored head's in AUTHORED_GEOMETRY. A profile absent from here is checked against nothing,
+# so a new head has to be named.
 OPTIC_GEOMETRY = {
     "EoDirector": "optic",
-    "PantsirDirector": "optic",
+    "PantsirDirector": "pantsir",
     "Litening": "litening",
     "Yal1Turret": "yal1",
 }

@@ -126,8 +126,7 @@ gated for being on `dev`.
 ```
 
 That is the whole list, and it is the same script CI calls, so the two cannot drift.
-`./tools/check-all.sh --list` names the checks; `--with-sweep` adds the drive sweep, which is left
-out by default because it takes ~43 s on its own.
+`./tools/check-all.sh --list` names the checks.
 
 `./tools/install-hooks.sh` wires it to `pre-push`, so you get it without remembering. Push
 anyway with `git push --no-verify`.

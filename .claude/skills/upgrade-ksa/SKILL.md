@@ -247,7 +247,6 @@ Then regenerate the surface, because fixing breakages usually changes what the m
 ```bash
 ./tools/check-all.sh                 # every check CI runs; the pre-push hook runs it anyway
 ./tools/validate-parts.py            # against the install, NOT --offline, so Core is readable
-./tools/model/checkswept.py          # nothing adrift or passing through anything
 ```
 
 `check-all.sh` is the one that matters and is easy to skip in favour of the handful of checks that

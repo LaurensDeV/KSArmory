@@ -796,8 +796,7 @@ silent failures.
 
 A consequence worth stating separately: because node transforms are not read, **an atlas is a
 library of bodies in their own local frames**, and placement lives entirely in the part XML's
-`<Transform><Position>`. That is what makes a pose reconstructible outside the game — see
-`tools/model/checkswept.py`.
+`<Transform><Position>`. That is what makes a pose reconstructible outside the game.
 - **`AoRoughMetal` is R=occlusion, G=roughness, B=metalness** (glTF ORM). Core's own
   `Textures/default_pbr.png` is `(255, 180, 0)` and `EmptyAoRoughMetallic.png` is
   `(255, 255, 0)`: unoccluded, rough, non-metal.

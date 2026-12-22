@@ -1,11 +1,11 @@
-# Model pipeline — the three generated parts
+# Model pipeline — the two generated parts
 
 **This is not how new assets are made.** New art is authored in Blender over MCP; see
-`.claude/skills/ksa-blender/SKILL.md`. What follows builds the three parts that already exist this
+`.claude/skills/ksa-blender/SKILL.md`. What follows builds the two parts that already exist this
 way, and has to keep working.
 
-Those three — the Pantsir-S1, the LAU-7 rail and the EO director — are **generated,
-not authored**: `pantsir.py` builds them out of primitives in headless Blender, `palette.py` writes
+Those two — the LAU-7 rail and the EO director — are **generated,
+not authored**: `atlas.py` builds them out of primitives in headless Blender, `palette.py` writes
 the textures, and `build.sh` runs both and installs the results. Nothing here needs the Blender
 UI, and there is no `.blend` to keep in sync — the script *is* the model, which is the one real
 advantage it still has.
@@ -21,18 +21,15 @@ Outputs land in `src/KSArmory/`:
 | --- | --- |
 | `Meshes/KSArmory_MeshAtlas.glb` | one `KSArmory_Subpart_*` body per moving assembly, each with its `_VM` twin |
 | `Textures/KSArmory_{Diffuse,PBR,Normal}.png` | the palette |
-| `tools/model/muzzles.json` | launch geometry, checked against the launcher profiles |
+| `tools/model/muzzles.json` | the rail's and the director's geometry, checked against their definitions |
 
-Previews (`preview_*.png` — five of the vehicle, and one set each for the missile and the rail)
-go to `C:\Windows\Temp\airdefence-model`, readable from WSL at
+Previews (`preview_*.png`) go to `C:\Windows\Temp\airdefence-model`, readable from WSL at
 `/mnt/c/Windows/Temp/airdefence-model`.
 
 ## The loop
 
-Edit `pantsir.py`, run `build.sh`, **read the PNGs**, adjust, repeat. This is verified working
-end to end — the model in the repo was built that way, not guessed at. `./tools/meshinfo.py`
-on the exported GLB gives exact bounds, so "is the vehicle 3 m or 4 m wide" is a fact rather
-than an opinion.
+Edit `sidewinder.py` or `optic.py`, run `build.sh`, **read the PNGs**, adjust, repeat. This is verified working
+end to end. `./tools/meshinfo.py` on the exported GLB gives exact bounds.
 
 ## Coordinate system
 
@@ -40,15 +37,13 @@ Part space, which is also glTF file space — the export runs with `export_yup=F
 Blender coordinates *are* what KSA reads out of the atlas and what `<Transform>` and
 `<LocationAsmb>` in the part XML mean.
 
-- **+X is up.** It is the part's forward axis in KSA's sense, and the launcher's boresight.
-- **+Y is the direction the vehicle drives.** The cab is at +Y.
-- **+Z is the vehicle's right.**
+- **+X is out of the face the part attaches to.**
+- **+Y is along its host's long axis.** The rail's round points +Y.
 
-The origin sits on the ground between the wheels, so every height in the script reads as a
-height and the part rests on its underside when mounted.
+The origin sits on the mounting face, so every X reads as a height off it.
 
 Object transforms are applied before export. A body that does not move sits in the mesh at its
-final position; one that turns — the turret, the pods — is exported recentred on its pivot, because
+final position; one that turns, as the director's head does, is exported recentred on its pivot, because
 a subpart rotates about its own mesh origin, and the part XML puts it back with `<Position>`.
 
 ## Texturing without unwrapping
@@ -68,16 +63,12 @@ guess: KSA's own `Content/Core/Textures/default_pbr.png` is `(255, 180, 0)` and
 mixes `.ktx2` and `.png` in the same `<PbrMaterial>`. This is why `toktx` never had to be
 installed.
 
-## Launch geometry is generated too
+## The geometry exists twice
 
-The tube muzzle positions exist in two places: here, where the containers are placed, and in the
-launcher's definition in `KSArmory/` — which draws markers on them
-and spawns rounds from them. `build.sh` writes `muzzles.json` and
-**`tools/validate-parts.py` fails if the two disagree**, because geometry duplicated across a
-boundary drifts.
-
-After changing anything about the pods, rerun `build.sh` and paste the block it prints. The tube
-count is `LauncherProfile.Tubes.Length`, so it follows the block and nothing else has to change.
+The rail's muzzle and the director's pivot exist here and in their definitions in `KSArmory/`.
+`build.sh` writes `muzzles.json` and **`tools/validate-parts.py` fails if the two disagree**, because
+geometry duplicated across a boundary drifts. After moving either, rerun `build.sh` and paste what it
+prints.
 
 ## Every face needs UV *area* — this is the one that cost the most
 
@@ -145,12 +136,12 @@ byte comparison cannot answer the question you actually have. Ask it properly:
 ```
 
 which compares the surface itself — every triangle canonicalised and sorted — and tells you
-whether an edit to `pantsir.py` moved anything. If it reports *same geometry*, **revert the
+whether an edit moved anything. If it reports *same geometry*, **revert the
 atlas** rather than committing several hundred bytes of noise into a binary file.
 
 ## Three traps that only bite hand-built meshes
 
-Most of `pantsir.py` comes from `bpy.ops.mesh.primitive_*_add`. Those operators do
+Most of the geometry comes from `bpy.ops.mesh.primitive_*_add`. Those operators do
 three things for you that are invisible until you build a mesh yourself with
 `bpy.data.objects.new` and `from_pydata`, as `fin()` does:
 
@@ -167,8 +158,7 @@ three things for you that are invisible until you build a mesh yourself with
 **Neither of the first two shows up in a preview render.** Blender does not backface-cull by
 default, so a hollow face looks solid, and a side view cannot show a radial placement error at
 all — the fins are placed by rolling one shape about the body axis, so an error there is only
-visible looking straight down it. `preview_missile_axial.png` exists for that, and `show_only`
-takes several groups so the body and its fins render together rather than as a fin-less stick.
+visible looking straight down it.
 
 ## Four more traps, all already hit
 

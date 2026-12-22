@@ -14,8 +14,8 @@ namespace KSArmory;
 /// <para>The moment after each round is for a gun too slow to hold a burst open: a one-round burst
 /// opens and closes inside a single step, so a flash gated on firing alone never appears.</para>
 ///
-/// <para>One per cluster rather than one per mount: a Pantsir's sponsons are 3.7 m apart and their
-/// mean is on the hull, where no barrel is. Within a cluster it is anchored to the mean of its
+/// <para>One per cluster rather than one per mount: a Pantsir's two pairs are 1.8 m apart and their
+/// mean is on the centreline, where no barrel is. Within a cluster it is anchored to the mean of its
 /// muzzles, so the flash stays on the cluster axis rather than hopping between barrels.</para>
 ///
 /// <para>Tracers cannot be emitted here: the engine assigns <c>EmitterVelocity</c> only for a

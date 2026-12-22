@@ -430,7 +430,7 @@ the launcher is refused.
 | --- | --- | --- | --- |
 | `GunBarrelMarker`, `GunRecoilMetres`, `GunRecoilSeconds`, `GunReturnSeconds` | text; number; number; number | none, `0`, `0.08`, `0.6` | A barrel that recoils when the gun fires and then returns. |
 | `GunCylinderMarker` + `GunCylinderPinFromTurret`, `GunRodMarker` + `GunRodPinFromTurret` | text; three numbers, `x, y, z`; text; three numbers, `x, y, z` | none | An elevation ram: a cylinder on the turret and a rod on the gun. |
-| `GunFeedMarker` + `GunFeedPivotFromTurret`, `GunFeedRatio` | text; three numbers, `x, y, z`; number | none, `0` | An ammunition feed that turns by this fraction of the gun's elevation. |
+| `GunFeedMarker` + `GunFeedPivotFromTurret`, `GunFeedRatio` | text; three numbers, `x, y, z`; number | none, `0` | A body on the turret that turns by this fraction of the gun's elevation about its own pin: an ammunition feed, or a tracking radar. |
 | `GunRotorMarker` + `GunRotorPivotFromTurret`, `GunRotorSpinUpSeconds`, `GunRotorSpinDownSeconds` | text; three numbers, `x, y, z`; number; number | none, `0.2`, `1.0` | A rotary barrel cluster that spins while firing. |
 
 **Post-boost bus.** For a missile bus that carries warheads to several targets, as the built-in

@@ -138,9 +138,8 @@ public sealed class MunitionProfile
     public string? FinMarker { get; init; }
 
     /// <summary>
-    /// Length of the round's body mesh (m). The mesh is modelled about its centre — see
-    /// build_missile in tools/model/pantsir.py — so a round placed at a tube mouth sits half
-    /// out of it. This is what lets the mod seat it properly instead.
+    /// Length of the round's body mesh (m). The mesh is modelled about its centre, so a round placed
+    /// at a tube mouth sits half out of it. This is what lets the mod seat it properly instead.
     /// </summary>
     public float BodyLength = 3.10f;
 

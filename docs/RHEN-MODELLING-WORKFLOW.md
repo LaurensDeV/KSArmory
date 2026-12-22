@@ -20,9 +20,9 @@ in the skill; this file holds the reasoning and the parts kept for later.
   alone loads invisible.
 
 **Kept for later, not adopted:** the high-to-low bake (§4, §5 cages and ray reach, §12 coverage pass).
-No part here bakes a normal map from a detailed source yet. Before one does, find out whether KSA's
-tangents match the MikkTSpace frame Blender bakes in: our notes say KSA builds them from UV
-derivatives, and this file assumes otherwise.
+No part here bakes a normal map from a detailed source yet. KSA builds the frame per pixel from UV
+derivatives, not the MikkTSpace one Blender bakes in and this file assumes; the skill's *Baking* section
+has the conversion.
 
 **Does not apply:** run-time generated meshes (§2, the generator half of §6), STEP and CAD (§13),
 clothing patterns, organic rock materials, KTX2 decoding.
