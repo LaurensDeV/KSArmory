@@ -162,13 +162,6 @@ public sealed class MunitionProfile
     public float TracerLengthMetres { get; init; }
 
     /// <summary>
-    /// Seconds the fins take to snap from stowed to full span after launch.
-    ///
-    /// <para>A flick, not a hinge easing open.</para>
-    /// </summary>
-    public float FinDeploySeconds = 0.18f;
-
-    /// <summary>
     /// Blade travel at full steering demand, in degrees. Zero — the default — leaves the fins
     /// rigid, so a round that has never been rigged for it is unaffected.
     ///
@@ -186,13 +179,10 @@ public sealed class MunitionProfile
     public float FinHingeStation;
 
     /// <summary>
-    /// How many blades one round carries. Zero means the fin subparts are a single set per round
-    /// scaled for deployment, as on the 57E6.
+    /// How many blades one round carries. Zero means the fin subparts are a single set per round,
+    /// hidden until it is clear of its tube, as on the 57E6.
     /// </summary>
     public int FinsPerRound;
-
-    /// <summary>Fin span while stowed, as a fraction of full. Small enough to clear the bore.</summary>
-    public float FinStowedScale = 0.06f;
 
     /// <summary>Speed the round leaves the rail at, relative to the platform (m/s).</summary>
     public float LaunchSpeed = 45f;

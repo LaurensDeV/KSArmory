@@ -337,9 +337,9 @@
     </Components>
   </SubPart>
   <!--
-      The round's fins, a template of their own so the mod can scale them independently of the
-      body: flat against the casing while stowed in the tube, flicked out to full span once the
-      round is away. Modelled about the same origin as the body, so the two share a transform.
+      The round's fins, a template of their own because they are wider than the tube: the mod hides
+      them until the round is clear of it. Modelled about the same origin as the body, so the two
+      share a transform.
 
       The SubPart entries further down name this template with InstanceOf, and without it the game throws
       "PartTemplate is null for 'KSArmory_Fins_SubPart'" and takes the session with it.
@@ -640,8 +640,8 @@
       </MeshView>
     </Components>
   </SubPart>
-  <!-- A Zuni's four fins, about the body's origin, scaled radially by the mod: folded
-       while it sits in the tube, open once it is away. -->
+  <!-- A Zuni's four fins, about the body's origin. Wider than the tube, so the mod hides them
+       until the rocket is clear of it. -->
   <SubPart Id="KSArmory_ZuniFins_SubPart">
     <Components>
       <PartModel Key="KSArmory_Subpart_ZuniFins_Model">
@@ -1251,8 +1251,7 @@
         </Transform>
       </SubPart>
       <!-- Fin sets, one per round. Modelled about the same origin as the round body so they can
-         share its transform, and scaled radially by the mod: flat against the casing while
-         stowed in the tube, flicked out to full span once the round is clear. -->
+         share its transform, and hidden by the mod until the round is clear of its tube. -->
       <SubPart Key="KSArmory_Launcher_Fins00" Ref="KSArmory_Fins_SubPart">
         <Transform>
           <Position X="-4.00000" Y="0.00000" Z="0.00000" />
@@ -1651,28 +1650,28 @@
         <Transform>
           <Position X="0.29882" Y="0.33809" Z="0.06841" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_Lau10_Zuni_Fins01" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.16201" Y="0.33809" Z="-0.06841" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_Lau10_Zuni_Fins02" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.29882" Y="0.33809" Z="-0.06840" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_Lau10_Zuni_Fins03" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.16201" Y="0.33809" Z="0.06841" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <!-- The ejector rack the pod brings, its top a rack's depth above the lugs, the hooks at 30 inches. -->
@@ -1770,42 +1769,42 @@
         <Transform>
           <Position X="0.37281" Y="0.41311" Z="0.08002" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_ZuniPod6_Zuni_Fins01" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.22061" Y="0.41311" Z="-0.12947" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_ZuniPod6_Zuni_Fins02" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.22061" Y="0.41311" Z="0.12947" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_ZuniPod6_Zuni_Fins03" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.37281" Y="0.41311" Z="-0.08002" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_ZuniPod6_Zuni_Fins04" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.12666" Y="0.41311" Z="0.00000" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_ZuniPod6_Zuni_Fins05" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.26462" Y="0.41311" Z="0.00000" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <!-- The ejector rack the pod brings, its top a rack's depth above the lugs, the hooks at 30 inches. -->

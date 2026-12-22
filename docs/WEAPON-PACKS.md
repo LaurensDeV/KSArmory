@@ -191,12 +191,10 @@ How a round flies and what it does when it arrives. **Required:** `Name`, `Displ
 | `BodyMarker` | text | none | Subpart on the launcher that holds the round's mesh. A gun round with no body is drawn as a streak. |
 | `BodyLength` | number | `3.10` | Length of the round in metres. Used for drawing and for how far the chase camera sits back. |
 | `BodyModel` | text | none | For a gun round: the Id of a `<SubPart>` template to draw for each shell in the air. It does not need a subpart on the launcher, so any number of shells can be shown. |
-| `FinMarker` | text | none | Subpart holding one fin blade. |
-| `FinsPerRound` | whole number | `0` | Number of fin blades. `0` treats the fin subparts as one set per round, scaled open as it deploys. |
-| `FinDeploySeconds` | number | `0.18` | Time for the fins to unfold after release; until then they are folded in the tube. |
+| `FinMarker` | text | none | Subpart holding one fin blade, or a round's whole fin set. |
+| `FinsPerRound` | whole number | `0` | Number of fin blades. `0` treats the fin subparts as one set per round, hidden until the round is clear of its tube. Fins that should always show belong in the body's mesh. |
 | `FinDeflectionDeg` | number | `0` | How far the fins visibly swing when steering. |
 | `FinHingeStation` | number | `0` | Where the fins hinge, in metres along the body from its centre. |
-| `FinStowedScale` | number | `0.06` | Scale of a folded fin. |
 | `TracerEvery` | whole number | `0` | For a gun round: one round in this many is a tracer. The others are drawn as faint grey streaks that fade out at night. `0` means no tracers. |
 | `TracerBurnSeconds` | number | `3` | How long a tracer glows. The round keeps flying after it goes out. |
 | `TracerColour` | three numbers, `r, g, b` | orange | The tracer's colour, linear and unclamped: above `1` glows brighter through bloom. |

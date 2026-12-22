@@ -81,14 +81,14 @@ public class UnguidedRocketTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void TheFinsAreFoldedAtReleaseAndOpenOnceItIsAway()
+    public void TheFinsAreDrawnOnceTheRocketIsClearOfItsTube()
     {
         MunitionProfile zuni = BuiltIns.RocketZuni;
         Slug round = Released(new double3(zuni.LaunchSpeed, 0, 0), Vec.Zero);
-        Assert.Equal(0.0, round.FinDeployment(zuni));
+        Assert.False(TubeGeometry.FinsClearOfTube(round.TravelSinceLaunch, zuni));
 
-        Fly(round, zuni.FinDeploySeconds + 0.05, Vec.Zero, 1.0);
-        Assert.Equal(1.0, round.FinDeployment(zuni));
+        Fly(round, 0.25, Vec.Zero, 1.0);
+        Assert.True(TubeGeometry.FinsClearOfTube(round.TravelSinceLaunch, zuni));
     }
 
     private sealed class Flat(double radius) : IGroundTest

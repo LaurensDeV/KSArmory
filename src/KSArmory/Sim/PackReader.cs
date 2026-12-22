@@ -223,11 +223,9 @@ public static class PackReader
             TracerColour = r.Colour("TracerColour"),
             TracerWidthMetres = r.Number("TracerWidthMetres", (float)TracerLook.GlowWidthMetres),
             TracerLengthMetres = r.Number("TracerLengthMetres", 0f),
-            FinDeploySeconds = r.Number("FinDeploySeconds", 0.18f),
             FinDeflectionDeg = r.Number("FinDeflectionDeg", 0f),
             FinHingeStation = r.Number("FinHingeStation", 0f),
             FinsPerRound = r.Count("FinsPerRound", 0),
-            FinStowedScale = r.Number("FinStowedScale", 0.06f),
 
             LaunchSpeed = r.Number("LaunchSpeed", 45f),
             BoostSeconds = r.Number("BoostSeconds", released ? 0f : 2.4f),

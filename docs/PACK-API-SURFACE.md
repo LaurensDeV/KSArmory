@@ -11,7 +11,7 @@ ignored.
 
 `docs/WEAPON-PACKS.md` is the same surface written for the author, with the reasons attached.
 
-**Definition schema 1.** 19 elements, 267 attributes, 15 entry-point lines.
+**Definition schema 1.** 19 elements, 265 attributes, 15 entry-point lines.
 
 ## Entry point
 
@@ -54,11 +54,9 @@ to build; widening it to take a profile type would put that back.
 | `TracerColour` | three numbers, r g b | *none* |
 | `TracerWidthMetres` | number | *the flight model's own* |
 | `TracerLengthMetres` | number | `0` |
-| `FinDeploySeconds` | number | `0.18` |
 | `FinDeflectionDeg` | number | `0` |
 | `FinHingeStation` | number | `0` |
 | `FinsPerRound` | whole number | `0` |
-| `FinStowedScale` | number | `0.06` |
 | `LaunchSpeed` | number | `45` |
 | `BoostSeconds` | number | `2.4`, or `0` for `None` and `Inertial` |
 | `BoostAccel` | number | `520`, or `0` for `None` and `Inertial` |

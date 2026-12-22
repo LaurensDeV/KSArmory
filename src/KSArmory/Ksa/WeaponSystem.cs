@@ -547,11 +547,15 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     // The fin set belonging to a tube, or null if the launcher carries none.
     private Part? FinsFor(int index) => index >= 0 && index < _finBodies.Count ? _finBodies[index] : null;
 
-    // Undeflected unless Config.FinTestSweep moves the drawn blades. TrySeatMissile places only a
-    // single fin set; without this the blades sit where the XML left them, inside the bomb.
+    // Undeflected unless Config.FinTestSweep moves the drawn blades. A single fin set is wider than its tube, so it
+    // is hidden until the round is clear.
     private void SeatFinsFor(int tube)
     {
-        if (Munition.FinsPerRound <= 0) return;
+        if (Munition.FinsPerRound <= 0)
+        {
+            HideFinsFor(tube);
+            return;
+        }
         if (!LauncherPart.TryGetSeatedPartFrame(PodsPart, Profile, tube, Munition.BodyLength,
                                                 out double3 seated)) return;
         if (!LauncherPart.TryGetTubeAxisPartFrame(PodsPart, Profile, tube, out double3 axis)) return;
@@ -2187,7 +2191,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             }
             flying[index] = true;
 
-            // Hinged blades, or the single set that opens by scaling, as FinsPerRound declares.
+            // Hinged blades, or a single set, as FinsPerRound declares.
             if (Munition.FinsPerRound > 0)
             {
                 // Ecliptic to the body's frame: Asmb2Ego's conjugate, then the body's rotation off.
@@ -2213,8 +2217,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             }
             else if (FinsFor(index) is { } finSet)
             {
-                LauncherPart.TryPlaceFins(finSet, bodyPos, bodyRot,
-                                          round.FinDeployment(Munition), Munition);
+                if (TubeGeometry.FinsClearOfTube(round.TravelSinceLaunch, Munition)) LauncherPart.TryPlaceFins(finSet, bodyPos, bodyRot);
+                else LauncherPart.HideMissile(finSet);
             }
 
             _fittings.Place(index, Munition, bodyPos, bodyRot, Munition.ChuteOpenFraction(round.Age), round.Age);
@@ -2271,8 +2275,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             if (!Magazine.RequiresSeating(plan)) continue;
 
             bool seated = TubesResolved
-                          && LauncherPart.TrySeatMissile(PodsPart, Profile, _missileBodies[i],
-                                                         FinsFor(i), i, Munition);
+                          && LauncherPart.TrySeatMissile(PodsPart, Profile, _missileBodies[i], i, Munition);
 
             if (seated && Magazine.IsVisible(plan))
             {
@@ -3311,8 +3314,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                         ego + (drawn.Ecl * new double3(munition.FinHingeStation, 0, 0)), viewport, frameIndex);
         }
 
-        AddInstance(looks.FinSet, TubeGeometry.FinScale(munition, round.FinDeployment(munition)),
-                    drawn.Ecl, ego, viewport, frameIndex);
+        if (TubeGeometry.FinsClearOfTube(round.TravelSinceLaunch, munition))
+            AddInstance(looks.FinSet, double3.One, drawn.Ecl, ego, viewport, frameIndex);
 
         if (looks.Fittings is not { } fittings) return;
         double open = munition.ChuteOpenFraction(round.Age);

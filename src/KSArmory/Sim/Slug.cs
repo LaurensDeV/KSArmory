@@ -389,13 +389,6 @@ internal sealed class Slug : IProjectile
     public double ClosestApproach { get; private set; } = double.MaxValue;
     public double DetonationElapsedInFrame { get; private set; }
 
-    /// <summary>How far a fin set has opened, 0 folded to 1 at full span. Drawn only.</summary>
-    public double FinDeployment(MunitionProfile munition)
-    {
-        if (munition.FinDeploySeconds <= 0f) return 1.0;
-        return Math.Clamp(Age / munition.FinDeploySeconds, 0.0, 1.0);
-    }
-
     // Along the velocity gained since release, as Interceptor's motor pushes: the total carries the craft's
     // own velocity, and a rocket fired off a craft moving any other way would be driven along its track.
     private double3 Thrust(double3 localVelocity, MunitionProfile munition)

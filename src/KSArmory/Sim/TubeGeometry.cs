@@ -452,14 +452,8 @@ public static class TubeGeometry
         => asmb2Part * ecl2Asmb * attitudeEcl;
 
     /// <summary>
-    /// Per-axis scale for a fin set. X is along the body, so length is untouched and Y and Z carry
-    /// the span. Stowed is a small fraction rather than zero, which would be singular.
+    /// Whether a round has left its tube, so its fin set can be drawn: at full span they are wider than the tube.
     /// </summary>
-    public static double3 FinScale(MunitionProfile munition, double deployment)
-    {
-        double span = munition.FinStowedScale
-                      + (1.0 - munition.FinStowedScale) * Math.Clamp(deployment, 0.0, 1.0);
-
-        return new double3(1.0, span, span);
-    }
+    public static bool FinsClearOfTube(double3 travelSinceLaunch, MunitionProfile munition)
+        => Vec.Len2(travelSinceLaunch) > (double)munition.BodyLength * munition.BodyLength;
 }

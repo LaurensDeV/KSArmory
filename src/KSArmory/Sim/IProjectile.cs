@@ -182,12 +182,6 @@ internal interface IProjectile
     void ShootDown();
 
     /// <summary>
-    /// How far this round's fins have deployed, 0 to 1. Returns 1 for anything with no fins to
-    /// animate, so the caller needs no special case.
-    /// </summary>
-    double FinDeployment(MunitionProfile munition);
-
-    /// <summary>
     /// The lateral acceleration the round is currently commanding, in the ecliptic frame. Zero for
     /// anything that does not steer, and for anything that has lost what it was steering at.
     ///
