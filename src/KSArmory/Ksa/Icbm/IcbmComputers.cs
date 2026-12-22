@@ -83,8 +83,8 @@ internal sealed class IcbmComputers(Config session)
             if (!systems[i].Inventory.HasGuidance) continue;
             if (_computers.ContainsKey(craft)) continue;
 
-            // Re-surveyed: the panel's survey refreshes every 60 draws, and stale it crews a computer
-            // on every spent stage.
+            // Re-surveyed: the roster's survey is up to WeaponSystems.SurveyEvery steps old, and stale it
+            // crews a computer on every spent stage.
             KsaWorld.SurveyParts(craft, _surveyed);
             if (!WeaponSurvey.Survey(_surveyed, Catalogue.Components).HasGuidance) continue;
 

@@ -3242,6 +3242,15 @@ played through by the owner on 2026-09-29.
 - [x] With the UI hidden (F2), a click on the world still fires with **Fire at the mouse** on, and
       shift-click still locks. Reported broken in play on 2026-09-29; the click now also runs from
       the step when the UI pass does not.
+- [x] With the UI hidden (F2), load a save holding a weapon: the log says `crewed <craft> launcher 1 of
+      1` with the UI still hidden, and auto-engage fires at a drone. Flown on 2026.12.7.6067: the
+      Pantsir in TARGET PRACTICE was crewed 0.2 s after the load and fired six missiles.
+- [x] With the UI hidden, drop the stage a launcher is not on: the weapon and its ballistic computer
+      follow the piece that carries it, and the panel lists that piece when the UI comes back. Flown on
+      2026.12.7.6067 with TEST HOT SINGLE staged in orbit; the load restored its settings with the UI
+      hidden too.
+- [ ] The same split with a round in the air and the chase or the sight on: the view stays with the
+      piece that carries the launcher.
 - [x] A burst fired by hand runs to its end while the mouse flicks the gun around with mouse aim on,
       spraying along the sweep. Reported stopping mid-burst in play on 2026-09-29: the lay moves with
       the cursor and the burst was cut the moment the drives fell behind it. An automatic burst

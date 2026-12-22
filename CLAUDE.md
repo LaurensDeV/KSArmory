@@ -1428,7 +1428,7 @@ the craft being flown and they would all pile onto it.
 
 **And it stays there after the craft dies.** A pinned system whose craft is destroyed is neither
 sampled nor stepped until the roster retires it and hands its rounds to the body, and the roster does
-that at the start of the step as well as in the UI pass. Un-pinning instead elected any craft carrying
+that at the start of the step as well as when it crews at the end of it. Un-pinning instead elected any craft carrying
 a launcher: the dead rocket's HARM system took over the Pantsir's with twelve fresh rounds, a
 Pantsir's shells were re-based onto the rocket that killed it, and in a world with no other launcher
 its rounds were cleared before they could go loose. The hand-over is anchored at the body's position
@@ -2637,6 +2637,8 @@ mis-tagged guard is found before a merge rather than never — what is lost is *
   clicks on the world** — fire at the mouse, shift-click, the site designator and the debug tools —
   through `KSArmoryMod.UpdateWorldClicks`: KSA runs `ImGui.NewFrame` before the `DrawUI` gate, so the
   mouse is read every frame and only the pass that asked about it stops. Their markers stay with the UI.
+  **And so does crewing**: `KSArmoryMod.Crew` surveys the craft, crews and follows their systems and carries
+  the panel's selection across a split, because a save loaded with the UI hidden otherwise has no weapons.
 
 - **A frame in which this mod's hook never runs is integrated on the next one.** Still true for any
   frame the mod genuinely misses, and the mitigation stands underneath the hook arrangement

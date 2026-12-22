@@ -78,7 +78,7 @@ change, so each wants a flight before it is fixed.
   survived-on-a-fragment case `WeaponSystems` has since gained. `OpticParts.FindAll` and
   `LauncherPart.FindAll` say opposite things about whether the ordinal survives a split.
 - [ ] **A handover made in the step is cleared before anything reads it.** `RetireDestroyed` runs in
-  `StepSimulation` and `MoveTo` records the handover; the UI pass's `WeaponSystems.Sync` then clears
+  `StepSimulation` and `MoveTo` records the handover; `WeaponSystems.Sync` at the end of the step then clears
   `_handovers` in `FollowDecoupledLaunchers` before `IcbmComputers.Sync` and the panel's selection
   read them, so neither follows a launcher that survived its craft on a fragment.
 - [ ] **A world click adds a target with no warheads; a map click gives it one**

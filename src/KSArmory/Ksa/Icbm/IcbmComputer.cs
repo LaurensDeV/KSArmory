@@ -1130,8 +1130,8 @@ internal sealed partial class IcbmComputer
         Log.Info($"ICBM computer followed its weapon from {KsaWorld.DisplayName(left)} "
                  + $"onto {KsaWorld.DisplayName(craft)}");
 
-        // Only if the player was watching what split; deferred, because a handover is decided during
-        // the panel's pass and moving the view then pulls the craft from under it.
+        // Only if the player was watching what split; deferred, because a handover is decided between
+        // the step and the panel's draw, and moving the view there pulls the craft from under the draw.
         if (KsaWorld.IsWatching(left)) _viewWanted = craft;
 
         // A live stack, held for the coast to measure from; ForgetTheFlight clears it.
@@ -1141,7 +1141,7 @@ internal sealed partial class IcbmComputer
         _saidClearOnce = false;
     }
 
-    // Deferred out of Rehome, which runs in the panel's pass (Ui calls IcbmComputers.Sync).
+    // Deferred out of Rehome, which runs between the step and the panel's draw.
     private void CarryTheView()
     {
         if (_viewWanted is not { } craft) return;

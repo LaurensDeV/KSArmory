@@ -404,8 +404,22 @@ public sealed class KSArmoryMod
         // Outside the flight gate: a rail is built in the editor, where nothing else here runs.
         using (_budget.Measure("store carriage")) StoreCarriage.Update();
 
+        // With the step, not the panel, or a save loaded with the UI hidden has no weapons. Outside the
+        // flight gate, so craft gone with the scene are retired, and before the clicks, which act on
+        // the focused craft.
+        using (_budget.Measure("crew")) Crew();
+
         // The UI pass reads clicks when it runs; with the UI hidden it does not run at all.
         if (!KsaWorld.UiDrawn && KsaWorld.InFlight) UpdateWorldClicks();
+    }
+
+    private void Crew()
+    {
+        if (_roster is null) return;
+
+        _roster.Sync();
+        _icbms?.Sync(_roster.Installations, _roster.Handovers);
+        _ui?.FollowRoster();
     }
 
     // InFlightScene stays true across a load, so the out-of-flight path never runs, and every system
@@ -613,7 +627,7 @@ public sealed class KSArmoryMod
 
             // Under the panel, which is submitted first: ImGui draws windows in submission order.
             if (KsaWorld.InFlight && _config.DrawSystemMarkers)
-                using (_budget.Measure("markers")) Markers.Draw(_ui.Systems, _ui.Focused, dt);
+                using (_budget.Measure("markers")) Markers.Draw(_roster.Installations, _ui.Focused, dt);
 
             if (KsaWorld.InFlight && _config.DrawPartHealth)
                 using (_budget.Measure("health bars")) PartHealthBars.Draw();
