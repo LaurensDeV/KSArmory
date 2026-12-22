@@ -10,7 +10,7 @@ namespace KSArmory.Tests;
 public class TurretModeTests
 {
     private static readonly TurretRung[] NotTracking =
-        [TurretRung.Spin, TurretRung.Manual, TurretRung.Cursor, TurretRung.Designated, TurretRung.Stowed];
+        [TurretRung.Travelling, TurretRung.Spin, TurretRung.Manual, TurretRung.Cursor, TurretRung.Designated, TurretRung.Stowed];
 
     [Fact]
     public void NoRungButTrackingClaimsTheGunLeadEvenWhenOneSolved()

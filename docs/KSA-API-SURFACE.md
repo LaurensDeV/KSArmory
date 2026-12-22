@@ -7,7 +7,7 @@ This is the checklist for a KSA update: anything here that changed shape in the 
 build is a breaking change for this mod, and anything not here cannot be. See the
 `upgrade-ksa` skill, which diffs the decompiled sources against exactly this list.
 
-424 types and 1101 members across 12 assemblies.
+427 types and 1104 members across 12 assemblies.
 
 ## BepuUtilities
 
@@ -404,6 +404,14 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 *referenced as a type only*
 
 ## Brutal.Numerics
+
+### Brutal.Numerics.Color
+
+- `Preset Yellow`
+
+### Brutal.Numerics.Color+Preset
+
+- `Brutal.Numerics.byte4 op_Implicit(ref Preset)`
 
 ### Brutal.Numerics.Pack
 
@@ -2303,6 +2311,10 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 ### KSA.ThrusterMapFlags
 
 *referenced as a type only*
+
+### KSA.TimedAlert
+
+- `void Create(string, Brutal.Numerics.byte4, double)`
 
 ### KSA.Transform3D
 

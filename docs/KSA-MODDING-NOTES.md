@@ -1237,6 +1237,19 @@ console modal that stays until a button is clicked. Popups sit on `Popup`'s priv
 list, `Popup.AnyOpen` is public, and setting a popup's public `Active` to false is how its own buttons
 close it.
 
+## Wheels of a mod's own: a resting craft reads as falling, and a landing is judged by area
+
+- **KSA integrates by velocity Verlet**, so a craft held still by forces a mod writes reads half a step of
+  gravity, 0.08 m/s at 60 fps. A damper fed that reading pushes against it and a parked craft creeps up any
+  slope; `LandingGear.TrueVelocity` takes it out.
+- **The same reading keeps KSA from parking it.** It rails a landed craft whose `Props.MotionlessTime` has run
+  for a second under 0.07 m/s, which that never is. Setting the timer to 1 parks it at the next step
+  (`WheelGround.Park`).
+- **A collision breaks a part on pressure**: the momentum taken over 0.01 s, spread over the area of the
+  collider boxes that touch. Four 0.17 m² pads broke a 30 t truck set down at 0.5 m/s; one plate the size of
+  their footprint stands it on 13° hillsides. Raising `CrashTolerance` instead would also armour the part
+  against every warhead, since the blast law reads the same number.
+
 ## Dents are the engine's, and a mod can make one
 
 KSA deforms part meshes itself (`FxDeformation`, `KSA.Deformation.DentField`): up to ten dents a

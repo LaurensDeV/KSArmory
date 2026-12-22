@@ -627,7 +627,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     /// Always true when nothing is being laid, so a launcher that never moves cannot deadlock fire
     /// control; one that should move and cannot holds fire. See <see cref="FireGate"/>.
     /// </summary>
-    public bool IsLaid => FireGate.IsLaid(
+    public bool IsLaid => !Travelling && FireGate.IsLaid(
         aiming: Aiming,
         trains: Profile.Trains,
         drivesAccepted: _drives.AimingAccepted,
@@ -638,12 +638,14 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     /// For the cannon, which share only the traverse with the pods: <see cref="IsLaid"/> reads the
     /// pods' latch and subpart.
     /// </summary>
-    public bool GunsAreLaid => FireGate.IsLaid(
+    public bool GunsAreLaid => !Travelling && FireGate.IsLaid(
         aiming: Aiming,
         trains: Profile.Trains,
         drivesAccepted: _drives.GunAimingAccepted,
         assembliesResolved: Profile.GunsMarker is null || GunsPart is not null,
         settled: Turret.IsLaid(Profile.SettleSeconds));
+
+    private bool Travelling => Launcher is { } part && Trucks.Travelling(part);
 
     // Mouse aim and mouse fire count, so the drives settle before a round leaves along the tube.
     private bool Aiming => (_policy.TurretTracking || _policy.MouseAim || _policy.MouseFire)
@@ -859,6 +861,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             {
                 HasPlatform = Platform is not null,
                 IsOperational = IsOperational,
+                Travelling = Travelling,
 
                 HasTubes = tubes,
 
@@ -1852,7 +1855,12 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         bool watchedLay = false;
         TurretRung rung;
 
-        if (_policy.TurretSpin)
+        if (Travelling)
+        {
+            rung = TurretRung.Travelling;
+            Turret.StowForTravel();
+        }
+        else if (_policy.TurretSpin)
         {
             rung = TurretRung.Spin;
             // A bearing running away at the slew rate, with the manual elevation: both axes at once.
@@ -2006,8 +2014,9 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
         if (Profile.SearchRadarFaces > 0 && !frozen && !_policy.SearchRadarStopped)
         {
-            RadarSpinRad = Turret.WrapPi(
-                RadarSpinRad + Profile.SearchRadarRpm * (Math.Tau / 60.0) * _spinStep.Next(dt));
+            double turned = Profile.SearchRadarRpm * (Math.Tau / 60.0) * _spinStep.Next(dt);
+            RadarSpinRad = Travelling ? Turret.TurnOnToAFace(RadarSpinRad, Profile.SearchRadarFaces, turned)
+                                      : Turret.WrapPi(RadarSpinRad + turned);
         }
 
         if (RadarPart is not null && !frozen
@@ -2605,6 +2614,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             Announce($"refused: {Profile.DisplayName} ({LauncherOrdinal + 1}) is empty");
             return false;
         }
+        if (Travelling) { Announce($"refused: {FireLadder.OnItsWheels}"); return false; }
         if (!IsLaid) { Announce("refused: launcher still slewing"); return false; }
 
         // Nothing between here and AddRound can fail without returning the tube.
@@ -2817,6 +2827,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             return false;
         }
         if (ActiveGun.Channel.IsEmpty) { Announce("refused: belt empty"); return false; }
+        if (Travelling) { Announce($"refused: {FireLadder.OnItsWheels}"); return false; }
         if (!GunsAreLaid) { Announce("refused: cannon still laying"); return false; }
 
         ActiveGun.Channel.NextBurstRounds = Math.Max(rounds, 0);

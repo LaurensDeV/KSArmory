@@ -278,6 +278,7 @@ internal sealed class Bridge : IViewPose
             "crew" => CrewCraft(command),
             "aero_dump" => AeroDump(command),
             "fly_aircraft" => FlyAircraft(command),
+            "drive_truck" => DriveTruck(command),
             "dogfight" => DogfightCommand(command),
             "orbit" => PutInOrbit(command),
             "attitude" => Attitude(command),
@@ -441,6 +442,7 @@ internal sealed class Bridge : IViewPose
                 // Two frames, so the lay is read against the new order rather than the last one's.
                 if (++frames < 2 || !(belt ? weapon.GunsAreLaid : weapon.IsLaid))
                 {
+                    if (frames > 2 && weapon.TriggerHold is { Reason: FireLadder.OnItsWheels } locked) return Failed($"refused: {locked.Reason}");
                     return waited > LayBudgetSeconds ? Failed($"not laid after {LayBudgetSeconds:F0} s: {weapon.Hold}") : null;
                 }
 
@@ -913,6 +915,44 @@ internal sealed class Bridge : IViewPose
             reply["on_ground"] = s.OnGround;
             if (Airframes.TryJet(craft, out double thrust)) reply["thrust_kn"] = Math.Round(thrust / 1000.0, 1);
             reply["wire"] = s.WireEngaged ? new[] { Math.Round(s.WirePitch, 2), Math.Round(s.WireRoll, 2), Math.Round(s.WireYaw, 2) } : null;
+        }
+        return Done(reply);
+    }
+
+    // A Pantsir driven by numbers for a test: throttle and steer (-1 to 1) and brake (0 to 1) held until release=true
+    // hands them back to the keys, legs up or down, and what it is doing read back.
+    private static Reply DriveTruck(BridgeCommand command)
+    {
+        string name = command.String("craft");
+        Vehicle? craft = name.Length > 0 ? CraftNamed(name) : KsaWorld.ControlledVehicle;
+        if (craft is null || Trucks.StateOf(craft) is null) return Failed("no such truck");
+
+        if (command.Flag("release", false)) Trucks.Drive(craft, null);
+        else if (command.Has("throttle") || command.Has("steer") || command.Has("brake"))
+            Trucks.Drive(craft, (Math.Clamp(command.Number("throttle", 0.0), -1, 1), Math.Clamp(command.Number("steer", 0.0), -1, 1),
+                                 Math.Clamp(command.Number("brake", 0.0), 0, 1)));
+        if (command.Has("legs")) Trucks.SetLegs(craft, command.String("legs") == "up");
+
+        Trucks.State s = Trucks.StateOf(craft)!;
+        double3 up = Vec.Unit(KsaWorld.VehicleAsmbDirectionToEcl(craft, new double3(1, 0, 0)));
+        double3 forward = KsaWorld.VehicleAsmbDirectionToEcl(craft, new double3(0, 1, 0));
+        var reply = new Dictionary<string, object?>
+        {
+            ["craft"] = KsaWorld.DisplayName(craft),
+            ["speed_ms"] = Math.Round(s.Speed, 2),
+            ["forward_ms"] = Math.Round(s.ForwardSpeed, 2),
+            ["legs"] = Math.Round(s.LegPhase, 2),
+            ["planted"] = s.Planted,
+            ["steer_deg"] = Math.Round(s.SteerDeg, 1),
+            ["travel_mm"] = s.Travel.Select(t => Math.Round(t * 1000.0)).ToArray(),
+            ["wheels_down"] = s.WheelsDown,
+            ["parked"] = s.Parked,
+        };
+        if (double.IsFinite(s.LowestHub)) reply["lowest_hub_m"] = Math.Round(s.LowestHub, 3);
+        if (craft.Parent is Celestial body && DropScenario.TryLocalFrame(craft, body, out double3 above, out double3 east, out double3 north, out _))
+        {
+            reply["heading_deg"] = Math.Round((Math.Atan2(Vec.Dot(forward, east), Vec.Dot(forward, north)) * 180.0 / Math.PI + 360.0) % 360.0, 1);
+            reply["lean_deg"] = Math.Round(Vec.AngleBetween(up, above) * 180.0 / Math.PI, 2);
         }
         return Done(reply);
     }

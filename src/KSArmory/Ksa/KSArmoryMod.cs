@@ -395,6 +395,7 @@ public sealed class KSArmoryMod
             using (_budget.Measure("aero tables")) AeroTables.Step();
             using (_budget.Measure("dogfight")) Dogfight.Current?.Update(_lastSimStep);
             using (_budget.Measure("airframes")) Airframes.Step(_lastSimStep);
+            using (_budget.Measure("trucks")) Trucks.Step(_lastSimStep);
         }
 
         // Not in the GUI hook, which F2 skips: a borrowed view left unrestated freezes. Outside the
@@ -448,6 +449,7 @@ public sealed class KSArmoryMod
         BusEngineHold.Clear();
         StageModel.Clear();
         Airframes.Clear();
+        Trucks.Clear();
 
         // Keyed on craft DeserializeSave has destroyed; CollectTeams rebuilds it, but not while paused.
         KsaWorld.TeamRoster.Clear();

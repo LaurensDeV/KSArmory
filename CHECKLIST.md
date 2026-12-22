@@ -572,6 +572,24 @@ colliders, and a tracking radar that is a subpart of its own.
 Flown on 2026.12.7.6067 off a save made with the old art: six bearings and elevations, all twelve tubes,
 60 shells by hand, then auto-engage on a crossing drone, which broke up. No shimmer on the bodies at 0.02x.
 
+### 0.2 The Pantsir drives
+
+- [x] On its legs W does nothing and an alert says to press G. G raises them, W and S drive, A and D steer,
+      B brakes, and G lowers them again.
+- [x] On its wheels the turret sits forward with the tubes level and the search array is still; a missile and
+      a cannon burst are both refused with `on its wheels, lower the legs to fire`.
+- [x] Back on its legs the turret rises and both fire: a missile burst 12 m from its aim point, 30 shells away
+      1.9 s after the order.
+- [x] Legs lowered at 8 m/s with full throttle held: it stops first, then stands on them.
+- [x] It climbs and stops on a 20° slope, parks itself there with no creep, and backs down.
+- [x] Set down on hillsides up to 13°, and jumped at 15 m/s down a 20° one, it is still one craft.
+- [x] A tree at 5 m/s falls and does it no harm.
+- [x] At 2x and 4x it drives as at 1x. From 10x KSA holds it still, and it sets off again from a standstill.
+- [ ] The **Raise legs** / **Lower legs** button on the launcher's panel row does what G does.
+- [x] A save made with the legs up loads with the truck standing on its legs where it was.
+
+Flown on 2026.12.7.6067.
+
 ---
 
 The order below is deliberate: **riskiest unknowns first**. If something fails, the *If it

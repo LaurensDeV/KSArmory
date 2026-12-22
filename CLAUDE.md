@@ -438,6 +438,16 @@ The overlay is drawn for **one** system by default. There are as many overlays a
 systems, and four search cones around four craft is not four times as useful;
 `Config.DrawOverlayForFocusedOnly` off draws them all, which is the case for comparing two sites.
 
+**And the Pantsir drives, on its own wheels** (`Ksa/Trucks.cs`, `Sim/PantsirRig.cs`): **G** raises and lowers
+its four levelling legs, and with them up the pitch keys drive it, the yaw keys steer and **B** brakes. With
+the legs down it stands at the part's origin on one collider plate under them, and its springs are not stepped.
+**The plate is one wide box because KSA judges a landing by the area that takes it**: a pad the size of a real
+foot broke the truck at half a metre a second. **Off its legs it is stowed for the road and fires nothing**:
+the turret locks forward with the tubes level, the search array stops on a face, and fire control holds with
+`on its wheels, lower the legs to fire`. Left standing on its wheels it is parked after a second, and from
+about 10x KSA holds it still. **Its centre of mass stays at the part's origin**, on the ground under it,
+because a save places a craft by its centre of mass and moving it buries every saved one; so it does not roll over.
+
 The turret traverses on the chassis. The pods, the cannon and the tracking radar's drum ride it
 and elevate, the drum by 0.88 of what the cannon does, and the director points for itself. The **search
 array** has two faces and turns continuously off the clock rather than off the track — it is a search set,
