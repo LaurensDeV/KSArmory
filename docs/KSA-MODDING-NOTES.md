@@ -1157,9 +1157,11 @@ stops being controllable, `UpdateControl` (`:3751`) queues its flight computer b
 the transition -- applied in `ApplyInputEvents`, before `PrepareWorker`, whose prefix (`Ksa/AttitudeHook.cs`)
 writes the mod's `Custom` attitude again on the same frame. Only the player's keys, gauges and part menus
 ask `IsControllable`; `ProcessInput`, staging and the flight computer do not, so nothing the mod commands
-is lost. A `<Control/>` part with no `PowerConsumer`, as the Pantsir and the bus are, counts as a probe
-core that is always powered. `KsaWorld.ControlSaid` puts KSA's reason in the drone and ballistic logs.
-Read from the source, not yet flown.
+is lost to that. What a missing signal drops every frame is, and the ballistic computer says it again
+(`docs/ICBM-GUIDANCE.md`, *Attitude is driven for every phase*). A `<Control/>` part with no
+`PowerConsumer`, as the Pantsir and the bus are, counts as a probe core that is always powered.
+`KsaWorld.ControlSaid` puts KSA's reason in the drone and ballistic logs. Read from the source; losing
+the signal is flown, on 2026.12.16.6121.
 
 ## TVC tracking has an integral term, and the steering period stretches when settled
 

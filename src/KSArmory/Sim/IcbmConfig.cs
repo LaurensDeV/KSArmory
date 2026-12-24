@@ -95,9 +95,9 @@ internal sealed class IcbmConfig
 
     /// <summary>
     /// Give the craft up and disarm, engines left as they are, once it has been uncontrollable for a second or the frame
-    /// somebody else changes its attitude mode. Off, the computer writes its attitude over a player's and over a craft
-    /// KSA has released. Flown 2026-11-21: a Prograde press mid-ascent stood it down within the frame, and 20 rocket
-    /// flights at 1,000-12,900 km never stood down unasked. <c>docs/FLIGHT-COMPUTER-COMPARISON.md</c> 1c.
+    /// somebody else changes its attitude mode; losing only its signal is neither. Off, the computer writes its attitude
+    /// over a player's and over a craft KSA has released. Flown 2026-11-21: a Prograde press mid-ascent stood it down
+    /// within the frame, and 20 rocket flights at 1,000-12,900 km never stood down unasked. <c>docs/FLIGHT-COMPUTER-COMPARISON.md</c> 1c.
     /// </summary>
     public bool StandsDownWhenControlIsTaken = true;
 
