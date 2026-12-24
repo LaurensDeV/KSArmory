@@ -2356,6 +2356,8 @@ def check_pack_weapons(root, asset_roots, core_subparts, own_prefixes):
     cannot see a part, so a PartId nothing declares or a marker matching no subpart loads cleanly and
     fails silently in flight.
     """
+    # KSArmory's own parts too: a pack may declare one again, for a player who has switched its family off.
+    asset_roots = [*(ET.parse(path).getroot() for path in sorted(MOD.glob("KSArmory*.xml"))), *asset_roots]
     parts, templates = pack_parts(asset_roots)
     problems = checked = 0
 
@@ -2383,17 +2385,17 @@ def check_pack_weapons(root, asset_roots, core_subparts, own_prefixes):
     for path, pack in packs.items():
         print(f"  weapons: {path.relative_to(root)}")
 
-        for el in [*pack.iter("Launcher"), *pack.iter("Optic")]:
+        for el in (el for el in pack if el.tag in _KEYED_BY_PART and el.tag != "Carriage"):
             part_id = el.get("PartId")
             checked += 1
             if part_id not in parts:
                 print(f"  UNDECLARED {el.tag} PartId=\"{part_id}\" -- no <Part> with that Id in the "
-                      f"pack's assets, so nothing in game ever matches it", file=sys.stderr)
+                      f"pack's assets or KSArmory's, so nothing in game ever matches it", file=sys.stderr)
                 problems += 1
                 continue
             subparts = parts[part_id]
 
-            for field in PACK_DRIVE_MARKERS[el.tag]:
+            for field in PACK_DRIVE_MARKERS.get(el.tag, ()):
                 marker = el.get(field)
                 if marker is None:
                     continue
