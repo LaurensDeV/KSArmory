@@ -34,7 +34,8 @@ def carriage_markers() -> dict[str, str]:
     markers = {}
     for path in sorted((MOD / "KSArmory").glob("*.xml")):
         for element in ET.parse(path).getroot():
-            if element.get("PartId") and element.get("CarriageMarker"):
+            # An empty mount's rack is what it shows with nothing on it, which is how it is drawn.
+            if element.tag != "Carriage" and element.get("PartId") and element.get("CarriageMarker"):
                 markers[element.get("PartId")] = element.get("CarriageMarker")
     return markers
 
