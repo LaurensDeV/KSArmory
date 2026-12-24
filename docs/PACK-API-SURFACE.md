@@ -303,6 +303,14 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | `Material` | name, required | **required** |
 | `ThicknessMm` | number | `0` |
 
+### `<Carriage>` - a part stores hang from
+
+| Attribute | Reads | Default |
+| --- | --- | --- |
+| `PartId` | text, required | **required** |
+| `StoreConnector` | text, required | **required** |
+| `CarriageMarker` | text, required | **required** |
+
 ### `<Tube>` - child of `<Launcher>`
 
 | Attribute | Reads | Default |

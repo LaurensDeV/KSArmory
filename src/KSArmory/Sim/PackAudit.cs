@@ -16,7 +16,7 @@ namespace KSArmory;
 public static class PackAudit
 {
     /// <summary>
-    /// Every registered launcher, head, search set and dispenser, against the parts that actually loaded.
+    /// Everything registered that names a part, against the parts that actually loaded.
     /// </summary>
     /// <param name="sourceOf">Which pack registered a part Id, for attributing the fault.</param>
     public static IReadOnlyList<PackFault> Run(
@@ -25,6 +25,7 @@ public static class PackAudit
         IReadOnlyList<SearchSetProfile> searchSets,
         IReadOnlyList<DispenserProfile> dispensers,
         IReadOnlyList<ArmourProfile> armour,
+        IReadOnlyList<CarriageProfile> carriages,
         IPartCatalogue parts,
         Func<string, string> sourceOf)
     {
@@ -61,6 +62,16 @@ public static class PackAudit
 
         foreach (DispenserProfile dispenser in dispensers) Missing(dispenser.PartId, "Dispenser", parts, sourceOf, faults);
         foreach (ArmourProfile plate in armour) Missing(plate.PartId, "Armour", parts, sourceOf, faults);
+
+        // A carriage is several subparts, so its marker matching more than one is no fault.
+        foreach (CarriageProfile carriage in carriages)
+        {
+            if (Missing(carriage.PartId, "Carriage", parts, sourceOf, faults)) continue;
+            if (parts.SubPartIdsOf(carriage.PartId).Any(s => s.Contains(carriage.CarriageMarker, StringComparison.Ordinal))) continue;
+
+            faults.Add(new PackFault(sourceOf(carriage.PartId), "Carriage", carriage.PartId,
+                                     $"CarriageMarker=\"{carriage.CarriageMarker}\" matches no subpart of this part"));
+        }
 
         return faults;
     }

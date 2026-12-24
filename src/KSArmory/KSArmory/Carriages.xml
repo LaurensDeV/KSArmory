@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The empty carriages stores hang from. No Family: every family's stores mate to them, so none switches them off.
+-->
+<WeaponPack Schema="1">
+
+  <Carriage PartId="KSArmory_Prefab_WeaponsRail"
+            StoreConnector="_wrConnectorStore" CarriageMarker="WeaponsRail_Carriage" />
+
+</WeaponPack>

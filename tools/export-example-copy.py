@@ -123,9 +123,12 @@ def expected(commit: str, date: str) -> tuple[dict[str, bytes | str], dict[str, 
 
     for path in tracked(commit, DEFINITIONS):
         text = git("show", f"{commit}:{path}") if path.endswith(".xml") else ""
-        if (match := FAMILY.search(text)) is None:
-            continue  # Bodies.xml, and the empty Weapons.xml an old install is overwritten with
         name = Path(path).name
+        if (match := FAMILY.search(text)) is None:
+            # Definitions of no one family; Bodies.xml, and the empty Weapons.xml an old install is overwritten with, are neither.
+            if text and (root := ET.fromstring(text.encode())).tag == "WeaponPack" and len(root):
+                files[f"KSArmory/{name}"] = with_header(renamed(text), header(path, commit, date))
+            continue
         # A pack may not carry Family.
         body = renamed(FAMILY.sub(r"\1", text, count=1))
         families[name] = (match.group(2), body)

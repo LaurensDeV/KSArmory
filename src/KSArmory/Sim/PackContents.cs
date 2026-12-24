@@ -26,6 +26,7 @@ public sealed class PackContents
     public IReadOnlyList<DispenserProfile> Dispensers { get; init; } = [];
     public IReadOnlyList<ArmourMaterial> ArmourMaterials { get; init; } = [];
     public IReadOnlyList<ArmourProfile> Armour { get; init; } = [];
+    public IReadOnlyList<CarriageProfile> Carriages { get; init; } = [];
 
     /// <summary>
     /// One per launcher, standalone director, search set and dispenser, minted rather than written. A part
@@ -34,12 +35,12 @@ public sealed class PackContents
     /// </summary>
     public IReadOnlyList<ComponentProfile> Components { get; init; } = [];
 
-    public IReadOnlyList<PackFault> Faults { get; init; } = [];
     /// <summary>Every definition as it was written, refused or not, for another to name as its base.</summary>
     internal IReadOnlyList<XElement> Written { get; init; } = [];
 
+    public IReadOnlyList<PackFault> Faults { get; init; } = [];
 
     /// <summary>How many definitions came through.</summary>
     public int Accepted => Munitions.Count + Sensors.Count + Launchers.Count + Optics.Count + SearchSets.Count
-                          + Decoys.Count + Dispensers.Count + ArmourMaterials.Count + Armour.Count;
+                          + Decoys.Count + Dispensers.Count + ArmourMaterials.Count + Armour.Count + Carriages.Count;
 }

@@ -37,7 +37,7 @@ public class PackAuditTests
     private static IReadOnlyList<PackFault> Audit(IPartCatalogue library,
                                                   LauncherProfile[]? launchers = null,
                                                   OpticProfile[]? optics = null)
-        => PackAudit.Run(launchers ?? [], optics ?? [], [], [], [], library, _ => "TestPack");
+        => PackAudit.Run(launchers ?? [], optics ?? [], [], [], [], [], library, _ => "TestPack");
 
     [Fact]
     public void APartThatLoadedWithItsMarkersIntactRaisesNothing()
@@ -118,8 +118,17 @@ public class PackAuditTests
     public void TheFaultNamesThePackSoAPlayerKnowsWhoseProblemItIs()
     {
         IReadOnlyList<PackFault> faults = PackAudit.Run(
-            [Rail("Pack_Prefab_Rail")], [], [], [], [], new Library(), _ => "SomeonesPack");
+            [Rail("Pack_Prefab_Rail")], [], [], [], [], [], new Library(), _ => "SomeonesPack");
 
         Assert.Equal("SomeonesPack", faults[0].Source);
     }
+
+    // An ejector is a body, two hooks and two arms: several hits are what the marker is for.
+    [Theory]
+    [InlineData("Rack", 0)]
+    [InlineData("Rail", 1)]
+    public void ACarriagesMarkerMayMatchSeveralSubpartsButNotNone(string marker, int faults)
+        => Assert.Equal(faults, PackAudit.Run([], [], [], [], [],
+               [new CarriageProfile { PartId = "Pack_Mount", StoreConnector = "_station", CarriageMarker = marker }],
+               new Library("Pack_Mount:Rack_Body,Rack_Arm"), _ => "TestPack").Count);
 }

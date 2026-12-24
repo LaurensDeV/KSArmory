@@ -503,6 +503,20 @@ public class PackReaderTests
     }
 
     [Fact]
+    public void ACarriageNamesItsStationAndItsRackAndIsNoWeapon()
+    {
+        PackContents pack = Read(Wrap(
+            """<Carriage PartId="TestPack_Mount" StoreConnector="_station" CarriageMarker="Rack" />"""));
+
+        Assert.Empty(pack.Faults);
+        CarriageProfile mount = Assert.Single(pack.Carriages);
+        Assert.Equal(("TestPack_Mount", "_station", "Rack"), (mount.PartId, mount.StoreConnector, mount.CarriageMarker));
+        Assert.Empty(pack.Components);
+        Assert.Contains(Read(Wrap("""<Carriage PartId="TestPack_Mount" CarriageMarker="Rack" />""")).Faults,
+                        f => f.Reason == "needs a StoreConnector");
+    }
+
+    [Fact]
     public void AFamilyOnAPacksRootIsRefusedAndOnTheCoresIsRead()
     {
         string file = """<WeaponPack Schema="1" Family="Guns"><Sensor Name="Eye" DisplayName="Eye" /></WeaponPack>""";

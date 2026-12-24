@@ -47,7 +47,8 @@ public static class CoreDefinitions
                .Concat(read.Optics.Select(o => o.PartId))
                .Concat(read.SearchSets.Select(s => s.PartId))
                .Concat(read.Dispensers.Select(d => d.PartId))
-               .Concat(read.Armour.Select(a => a.PartId));
+               .Concat(read.Armour.Select(a => a.PartId))
+               .Concat(read.Carriages.Select(c => c.PartId));
 
     private static PackContents LibraryOnly(PackContents read)
     {
@@ -61,8 +62,8 @@ public static class CoreDefinitions
             Sensors = read.Sensors,
             Decoys = read.Decoys,
             ArmourMaterials = read.ArmourMaterials,
-            Faults = read.Faults,
             Written = read.Written,
+            Faults = read.Faults,
         };
     }
 }

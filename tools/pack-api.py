@@ -44,6 +44,7 @@ ELEMENTS = [
     ("Dispenser", "ReadDispenser", "a part that throws decoys"),
     ("ArmourMaterial", "ReadArmourMaterial", "what an armour plate is made of"),
     ("Armour", "ReadArmourPlate", "a part that is an armour plate"),
+    ("Carriage", "ReadCarriage", "a part stores hang from"),
 ]
 
 # Children, which are read by their own helper rather than by a ReadX.

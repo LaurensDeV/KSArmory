@@ -15,6 +15,7 @@ public static class Catalogue
     private static readonly List<DispenserProfile> _dispensers = [];
     private static readonly List<ArmourMaterial> _armourMaterials = [];
     private static readonly List<ArmourProfile> _armour = [];
+    private static readonly List<CarriageProfile> _carriages = [];
     private static readonly List<ComponentProfile> _components = [];
 
     public static IReadOnlyList<LauncherProfile> Launchers => _launchers;
@@ -26,6 +27,7 @@ public static class Catalogue
     public static IReadOnlyList<DispenserProfile> Dispensers => _dispensers;
     public static IReadOnlyList<ArmourMaterial> ArmourMaterials => _armourMaterials;
     public static IReadOnlyList<ArmourProfile> Armour => _armour;
+    public static IReadOnlyList<CarriageProfile> Carriages => _carriages;
 
     /// <summary>
     /// The parts recognised on a craft the mod did not design. Separate from
@@ -34,11 +36,11 @@ public static class Catalogue
     /// </summary>
     public static IReadOnlyList<ComponentProfile> Components => _components;
 
-    private static readonly HashSet<string> _disabledLaunchers = [];
-    private static readonly HashSet<string> _disabledParts = [];
     /// <summary>Every registered mod's definitions as written, a switched-off family's included.</summary>
     internal static PackDefinitions Written { get; } = new();
 
+    private static readonly HashSet<string> _disabledLaunchers = [];
+    private static readonly HashSet<string> _disabledParts = [];
 
     /// <summary>
     /// Every part of a built-in family the player switched off that no pack has claimed since: it loads, and
@@ -58,7 +60,7 @@ public static class Catalogue
     private static bool Claimed(string partId)
         => LauncherForPart(partId) is not null || OpticForPart(partId) is not null
         || SearchSetForPart(partId) is not null || DispenserForPart(partId) is not null
-        || ArmourForPart(partId) is not null;
+        || ArmourForPart(partId) is not null || CarriageForPart(partId) is not null;
 
     internal static void Disable(IEnumerable<string> launcherParts, IEnumerable<string> parts)
     {
@@ -95,7 +97,7 @@ public static class Catalogue
     /// the same silence as a pack's, and has never had anything to report it.</para>
     /// </summary>
     internal static IReadOnlyList<PackFault> Audit(IPartCatalogue parts)
-        => PackAudit.Run(_launchers, _optics, _searchSets, _dispensers, _armour, parts,
+        => PackAudit.Run(_launchers, _optics, _searchSets, _dispensers, _armour, _carriages, parts,
                          partId => _packOf.GetValueOrDefault(partId, PackReader.BuiltInSource));
 
     /// <summary>Shut the door. Called once the roster is about to be built.</summary>
@@ -123,10 +125,10 @@ public static class Catalogue
             return Record(new PackResult(pack.Source, 0, faults));
         }
 
-        HashSet<string> refused = [];
-        int registered = 0;
         Written.Add(pack.Written, pack.Source);
 
+        HashSet<string> refused = [];
+        int registered = 0;
         registered += Merge(pack.Munitions, _munitions, m => m.Name, "Munition", pack.Source, faults, refused);
         registered += Merge(pack.Sensors, _sensors, s => s.Name, "Sensor", pack.Source, faults, refused);
         registered += Merge(pack.Decoys, _decoys, d => d.Name, "Decoy", pack.Source, faults, refused);
@@ -149,6 +151,8 @@ public static class Catalogue
             registered++;
             _packOf.TryAdd(plate.PartId, pack.Source);
         }
+        registered += Merge(pack.Carriages, _carriages, c => c.PartId, "Carriage", pack.Source, faults, refused);
+        foreach (CarriageProfile carriage in pack.Carriages) _packOf.TryAdd(carriage.PartId, pack.Source);
         registered += Merge(pack.Optics, _optics, o => o.PartId, "Optic", pack.Source, faults, refused);
         foreach (OpticProfile head in pack.Optics) _packOf.TryAdd(head.PartId, pack.Source);
         registered += Merge(pack.SearchSets, _searchSets, x => x.PartId, "SearchSet", pack.Source, faults, refused);
@@ -319,6 +323,19 @@ public static class Catalogue
         foreach (ArmourProfile a in _armour)
         {
             if (a.PartId == partId) return a;
+        }
+
+        return null;
+    }
+
+    /// <summary>The carriage a part Id names, or null if it names none.</summary>
+    public static CarriageProfile? CarriageForPart(string? partId)
+    {
+        if (string.IsNullOrEmpty(partId)) return null;
+
+        foreach (CarriageProfile c in _carriages)
+        {
+            if (c.PartId == partId) return c;
         }
 
         return null;

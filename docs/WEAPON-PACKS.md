@@ -207,7 +207,7 @@ the file is still read. (KSArmory's own files carry a
 `Family` attribute, which is refused on a pack.)
 
 Inside it you can put any number of `<Munition>`, `<Sensor>`, `<Decoy>`, `<Launcher>`, `<Optic>`,
-`<SearchSet>`, `<Dispenser>`, `<ArmourMaterial>` and `<Armour>` elements, in any order. Any other element is refused and logged.
+`<SearchSet>`, `<Dispenser>`, `<ArmourMaterial>`, `<Armour>` and `<Carriage>` elements, in any order. Any other element is refused and logged.
 
 ## `<Munition>`: a round
 
@@ -646,6 +646,17 @@ somebody else's part would stop rounds and weigh nothing.
 | --- | --- | --- | --- |
 | `Material` | name | required | The `<ArmourMaterial>` it is made of. |
 | `ThicknessMm` | number | required | The plate's thickness, square to its face. |
+
+## `<Carriage>`: what a store hangs from
+
+A part whose own rack or rail is hidden while something hangs on it, because the store brings the same
+one. It is not a weapon and gets no row in the panel. **Required:** all three. The built-in Weapon Mount
+is one.
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `StoreConnector` | text | required | The `Key` of the part's `<Connector>` a store mates to. |
+| `CarriageMarker` | text | required | Every subpart whose `Key` contains this is shown only while nothing is on that connector. |
 
 ## Your own effects
 

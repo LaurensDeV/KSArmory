@@ -104,6 +104,7 @@ public static class PackReader
         List<DispenserProfile> dispensers = [];
         List<ArmourMaterial> armourMaterials = [];
         List<ArmourProfile> armour = [];
+        List<CarriageProfile> carriages = [];
         List<ComponentProfile> components = [];
         List<ComponentProfile> partRows = [];
 
@@ -118,6 +119,7 @@ public static class PackReader
                 case "Sensor": ReadSensor(el, source, faults, sensors); break;
                 case "Decoy": ReadDecoy(el, source, faults, decoys); break;
                 case "ArmourMaterial": ReadArmourMaterial(el, source, faults, armourMaterials); break;
+                case "Carriage": ReadCarriage(el, source, faults, carriages); break;
                 case "Launcher" or "Optic" or "SearchSet" or "Dispenser" or "Armour": break;
                 default:
                     faults.Add(new PackFault(source, el.Name.LocalName, "",
@@ -188,15 +190,13 @@ public static class PackReader
             Dispensers = dispensers,
             ArmourMaterials = armourMaterials,
             Armour = armour,
+            Carriages = carriages,
             Components = components,
+            Written = written,
             Faults = faults,
         };
     }
-            Written = written,
 
-    private static PackContents Refused(string source, List<PackFault> faults, string reason)
-    {
-        faults.Add(new PackFault(source, "WeaponPack", "", reason));
     private static List<XElement> WithBases(List<XElement> written, string source, PackDefinitions? known,
                                             List<PackFault> faults)
     {
@@ -237,6 +237,9 @@ public static class PackReader
         }
     }
 
+    private static PackContents Refused(string source, List<PackFault> faults, string reason)
+    {
+        faults.Add(new PackFault(source, "WeaponPack", "", reason));
         return new PackContents { Source = source, Faults = faults };
     }
 
@@ -503,6 +506,25 @@ public static class PackReader
         if (Duplicate(plate.PartId, into, a => a.PartId, r)) return;
 
         into.Add(plate);
+    }
+
+    private static void ReadCarriage(XElement el, string source, List<PackFault> faults, List<CarriageProfile> into)
+    {
+        Reader r = new(el, source, "Carriage", faults);
+        string partId = r.Required("PartId");
+        r.Describe(partId);
+
+        CarriageProfile carriage = new()
+        {
+            PartId = partId,
+            StoreConnector = r.Required("StoreConnector"),
+            CarriageMarker = r.Required("CarriageMarker"),
+        };
+
+        if (!r.Sound()) return;
+        if (Duplicate(carriage.PartId, into, c => c.PartId, r)) return;
+
+        into.Add(carriage);
     }
 
     // A dispenser's kind is its decoy's; stating it is allowed, and refused when the two disagree.
@@ -798,6 +820,15 @@ public static class PackReader
     private static string Qualify(string source, string name)
         => source == BuiltInSource ? name : $"{source}:{name}";
 
+    /// <summary>What a name in one mod's files is registered as: bare is its own, <c>KSArmory:</c> a built-in.</summary>
+    internal static string KeyFor(string source, string raw)
+    {
+        int split = raw.IndexOf(':');
+        if (split < 0) return Qualify(source, raw);
+
+        return raw[..split] == BuiltInSource ? raw[(split + 1)..] : raw;
+    }
+
     private static T? Resolved<T>(string key, List<T> own, IReadOnlyList<T> known, Func<T, string> nameOf)
         where T : class
     {
@@ -819,15 +850,6 @@ public static class PackReader
         for (int i = 0; i < into.Count; i++)
         {
             if (nameOf(into[i]) != key) continue;
-
-    /// <summary>What a name in one mod's files is registered as: bare is its own, <c>KSArmory:</c> a built-in.</summary>
-    internal static string KeyFor(string source, string raw)
-    {
-        int split = raw.IndexOf(':');
-        if (split < 0) return Qualify(source, raw);
-
-        return raw[..split] == BuiltInSource ? raw[(split + 1)..] : raw;
-    }
 
             r.Fault("declared twice in this pack");
             return true;

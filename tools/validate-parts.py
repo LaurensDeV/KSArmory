@@ -2590,6 +2590,11 @@ def main():
     problems += p
     checked += c
 
+    print("checking every carriage names a connector and subparts its part has")
+    p, c = check_carriages(_definition_files(), [ET.parse(path).getroot() for path in files])
+    problems += p
+    checked += c
+
     print("checking every Key sits on an element that takes one")
     p, c = check_keys_on_keyed_elements(None if offline else CORE)
     problems += p
