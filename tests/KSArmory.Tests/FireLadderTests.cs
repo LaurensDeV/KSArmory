@@ -372,6 +372,53 @@ public class FireLadderTests
         Assert.Null(Hold(Ready() with { Illuminating = false }));
     }
 
+    /// <summary>
+    /// A laser round is gated on a spot instead, and on nothing about a track: it is fired at the
+    /// mark, so a lock, a firing solution and the target's reach have no bearing on it.
+    /// </summary>
+    [Fact]
+    public void ALaserRoundWaitsForASpotOnItsCodeAndNotForATrack()
+    {
+        MunitionProfile laser = Round();
+        laser.Guidance = GuidanceMode.LaserHoming;
+
+        SystemConfig policy = Policy();
+        policy.LaserCode = 1735;
+
+        Assert.Equal("no laser spot on code 1735",
+                     Hold(Ready() with { SpotOnCode = false }, policy, laser));
+        Assert.True(BindsTrigger(Ready() with { SpotOnCode = false }, policy, laser));
+
+        FireConditions marked = Ready(Engageable(31_000.0)) with
+        {
+            SpotOnCode = true,
+            HasFiringSolution = false,
+            TrackCount = 0,
+        };
+
+        // Nothing about the track held it, and the operator still has to release it.
+        Assert.Equal("fired at the mark by the operator", Hold(marked, policy, laser));
+        Assert.False(BindsTrigger(marked, policy, laser));
+    }
+
+    /// <summary>The drives still have to settle, or the round leaves along a tube still swinging.</summary>
+    [Fact]
+    public void ALaserRoundStillWaitsForTheDrives()
+    {
+        MunitionProfile laser = Round();
+        laser.Guidance = GuidanceMode.LaserHoming;
+
+        Assert.Equal("drives still settling",
+                     Hold(Ready() with { SpotOnCode = true, IsLaid = false }, munition: laser));
+    }
+
+    /// <summary>And no other round asks whether anybody is lasing.</summary>
+    [Fact]
+    public void EveryOtherRoundIgnoresWhetherThereIsASpot()
+    {
+        Assert.Null(Hold(Ready() with { SpotOnCode = false }));
+    }
+
     [Fact]
     public void AFriendlyIsNotEngageable()
     {

@@ -56,6 +56,11 @@ public readonly record struct Armament
     /// </summary>
     public bool Powered => Kind == ArmamentKind.Tubes && Catalogue.TryMunitionNamed(Munition) is { Powered: true };
 
+    /// <summary>Whether it homes on a laser spot, and so is fired at a mark rather than at a track.</summary>
+    public bool HomesOnALaser
+        => Kind == ArmamentKind.Tubes
+           && Catalogue.TryMunitionNamed(Munition) is { Guidance: GuidanceMode.LaserHoming };
+
     public bool Reloads => ReloadSeconds > 0f;
 
     public string Tally(int remaining)
@@ -132,6 +137,19 @@ public sealed class WeaponFit
             {
                 if (Armaments[i].Kind is ArmamentKind.Belt or ArmamentKind.Beam) return true;
                 if (Armaments[i].Powered) return true;
+            }
+            return false;
+        }
+    }
+
+    /// <summary>Whether anything fitted homes on a laser spot, so the code it listens on is worth showing.</summary>
+    public bool HomesOnALaser
+    {
+        get
+        {
+            for (int i = 0; i < Armaments.Count; i++)
+            {
+                if (Armaments[i].HomesOnALaser) return true;
             }
             return false;
         }

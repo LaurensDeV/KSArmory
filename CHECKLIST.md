@@ -785,6 +785,12 @@ Built 2026-12-24 and tested headlessly; none of it has been flown. A pack re-dec
 - [ ] A `<Terminal>` round changes mode where it says: the verbose round line reads `on CommandLink`
       past the handover range and `on Seeker` inside it, and the Tuning tab's guidance node says
       what it flies on and what it hands over to.
+- [ ] A `LaserHoming` round flies at a mark rather than at a track: with nobody lasing on the
+      weapon's code the ladder reads `no laser spot on code <n>` and the trigger refuses, and with a
+      director holding one — another craft's will do — it is released at the spot with no lock, and
+      follows the mark as the director walks it. Stop lasing and it coasts; start again and it
+      arrives. Auto-engage never fires one. `ksa_system seeker=laser code=<n>` flies the Pantsir's
+      rounds that way without a pack.
 
 ## 2. The part
 

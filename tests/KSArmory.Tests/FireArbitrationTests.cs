@@ -134,6 +134,21 @@ public class FireArbitrationTests
     public void NorDoesAPlaceTheOperatorIsHolding(double offAxisDeg)
         => Assert.True(CanGuide(offAxisDeg, GuidanceMode.Seeker, operatorHeld: true));
 
+    /// <summary>
+    /// Except a laser round, whose target is the mark: sent at one its seeker cannot see it flies
+    /// away exactly as an ungated seeker round would, and a designation changes nothing about that.
+    /// </summary>
+    [Theory]
+    [InlineData(0.0, true)]
+    [InlineData(39.0, true)]
+    [InlineData(41.0, false)]
+    [InlineData(116.0, false)]
+    public void ALaserRoundIsGatedWhetherOrNotSomebodyIsHoldingTheMark(double offAxisDeg, bool expected)
+    {
+        Assert.Equal(expected, CanGuide(offAxisDeg, GuidanceMode.LaserHoming, operatorHeld: true));
+        Assert.Equal(expected, CanGuide(offAxisDeg, GuidanceMode.LaserHoming));
+    }
+
     /// <summary>A degenerate direction is a refusal, not a NaN comparison that quietly passes.</summary>
     [Fact]
     public void ADegenerateDirectionIsRefused()

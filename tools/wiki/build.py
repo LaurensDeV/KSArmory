@@ -142,7 +142,8 @@ def distance(metres: float | None) -> str:
 
 # GuidanceMode as a reader would say it; a mode not here is shown as the code names it.
 GUIDANCE = {"Seeker": "seeker", "AntiRadiation": "anti-radiation", "SemiActive": "semi-active radar",
-            "CommandLink": "command link", "Inertial": "inertial", "None": "unguided"}
+            "LaserHoming": "laser homing", "CommandLink": "command link", "Inertial": "inertial",
+            "None": "unguided"}
 
 
 def charge(kg: float | None) -> str:

@@ -263,7 +263,7 @@ A motor with more than one stage lists the extra stages as `<Stage>` children. `
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
-| `Guidance` | `Seeker` or `AntiRadiation` or `SemiActive` or `CommandLink` or `Inertial` or `None` | `CommandLink` | What steers it. `Seeker` finds the target itself, `AntiRadiation` homes on a radar that is transmitting, `SemiActive` on the launcher's own transmission reflected off the target, `CommandLink` is steered by the launcher, `Inertial` flies at a point it was given, `None` does not steer. |
+| `Guidance` | `Seeker` or `AntiRadiation` or `SemiActive` or `LaserHoming` or `CommandLink` or `Inertial` or `None` | `CommandLink` | What steers it. `Seeker` finds the target itself, `AntiRadiation` homes on a radar that is transmitting, `SemiActive` on the launcher's own transmission reflected off the target, `LaserHoming` on a laser spot anybody is holding on the weapon's code, `CommandLink` is steered by the launcher, `Inertial` flies at a point it was given, `None` does not steer. |
 | `NavConstant` | number | `4` | Proportional navigation gain. `0` flies straight. |
 | `MaxLateralG` | number | `35` | Hardest turn the round can pull, in g. |
 | `LateralGPerKpa` | number | `0` | Turn the air gives per kPa of dynamic pressure, in g, capped by `MaxLateralG`: the maximum normal-force coefficient times the reference area, over the weight. `0` ignores the air, so the round turns as hard in vacuum as at sea level. |
@@ -271,7 +271,7 @@ A motor with more than one stage lists the extra stages as `<Stage>` children. `
 | `MaxAngleOfAttackDeg` | number | `0` | The angle of attack, in degrees, at which the body reaches what `LateralGPerKpa` gives. A turn then costs its own size times the tangent of the angle holding it in drag. `0` makes turning free; needs `LateralGPerKpa`. |
 | `GravityCompensation` | number | `1` | How much of gravity the guidance cancels. An `Inertial` tail kit ignores it. |
 | `SeekerFovDeg` | number | `55` | Half-angle off the round's flight direction within which a seeker still sees its target. Not used by `CommandLink`. |
-| `SeekerBand` | `Radar` or `Infrared` or `None` | `Radar` | What the receiver aboard the round sees with. Chaff decoys radar seekers, flares decoy infrared ones, nothing decoys `None`. Read when `Guidance` is `Seeker` or `SemiActive`, which are the two that hold the target on a receiver of their own. |
+| `SeekerBand` | `Radar` or `Infrared` or `None` | `Radar` | What the receiver aboard the round sees with. Chaff decoys radar seekers, flares decoy infrared ones, nothing decoys `None`. Read when `Guidance` is `Seeker` or `SemiActive`, which are the two that hold the target on a receiver of their own. A `LaserHoming` round is decoyed by nothing, whatever it declares here. |
 | `CountermeasureResistance` | number | `0` | From 0 to 1: how much of a decoy's chance of pulling the seeker away is ignored. |
 | `ReacquiresAfterDecoy` | `true` or `false` | `true` | Whether a decoyed seeker looks for its target again once the decoy burns out. |
 | `DopplerGateMps` | number | `0` | A radar seeker only sees chaff within this many m/s of the target's closing speed, which in practice means only when the target flies at right angles to it. `0` turns the gate off. |
@@ -319,7 +319,7 @@ it hands over it stays handed over.
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
-| `Guidance` | `Seeker` or `AntiRadiation` or `SemiActive` or `CommandLink` or `Inertial` or `None` | **required** | What it flies on from the handover. Refused if it is the mode the round already flies. |
+| `Guidance` | `Seeker` or `AntiRadiation` or `SemiActive` or `LaserHoming` or `CommandLink` or `Inertial` or `None` | **required** | What it flies on from the handover. Refused if it is the mode the round already flies. |
 | `RangeMetres` | number | `0` | Range to the target it hands over at. `0` never hands over by range. |
 | `AfterSeconds` | number | `0` | Age it hands over at. `0` never hands over by time. |
 

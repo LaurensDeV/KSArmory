@@ -366,9 +366,9 @@ its rate; every articulation marker; part Ids; which round and which sensor a la
 buoyancy and medium, so a torpedo is an ordinary munition with a small `DragK` and a
 `NeutralDensityRatio` near 840.
 
-**A choice among kinds that exist.** `GuidanceMode` has six values, `BoresightMode` four,
+**A choice among kinds that exist.** `GuidanceMode` has seven values, `BoresightMode` four,
 `GimbalKind` two. A pack names one. It cannot add one — and none of the three is dispatched through
-an exhaustive `switch`, so a seventh value would silently take the default path rather than failing to
+an exhaustive `switch`, so an eighth value would silently take the default path rather than failing to
 compile. `ArsenalTests.EveryGuidanceModeIsAccountedFor` asserts the count for exactly that reason.
 
 **Still C#, and honestly so:**

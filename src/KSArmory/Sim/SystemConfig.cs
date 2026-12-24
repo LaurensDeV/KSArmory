@@ -134,6 +134,12 @@ public sealed class SystemConfig : ISensorPolicy
     public bool RadarSilent;
 
     /// <summary>
+    /// The code this installation's laser-guided rounds home on, which is a weapon setting rather
+    /// than a director's: a craft can lase on one code and shoot at somebody else's mark on another.
+    /// </summary>
+    public int LaserCode = KSArmory.LaserCode.Default;
+
+    /// <summary>
     /// Whether this installation's scope is also open in a window of its own, beside the Radar tab.
     /// </summary>
     public bool ScopeOpen;

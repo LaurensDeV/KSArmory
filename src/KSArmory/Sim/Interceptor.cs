@@ -32,7 +32,8 @@ internal enum RoundState
 /// has no notion of emission is describing a target every other seeker can still see.</para>
 ///
 /// <para><paramref name="Illuminated"/> is whether somebody is lighting it for a round that cannot
-/// find it alone, which for <see cref="GuidanceMode.SemiActive"/> is the launcher's own set. False
+/// find it alone: the launcher's own set for <see cref="GuidanceMode.SemiActive"/>, and any craft's
+/// designator holding a spot on the weapon's code for <see cref="GuidanceMode.LaserHoming"/>. False
 /// stops the round steering and leaves its fuse armed, and it steers again if the light returns —
 /// which is why this is a flag on the target rather than the absence of one: a null target breaks
 /// the lock for good.</para>
@@ -498,9 +499,13 @@ internal sealed class Interceptor : IProjectile
             // light coming back puts it back on the target.
             bool unlit = MunitionProfile.NeedsIllumination(guidance) && !t.Illuminated;
 
+            // A laser round is the exception to the designated place being steered onto freely: the
+            // mark is what it homes on, so it has to see the mark wherever it was sent.
+            bool held = OperatorHeld && guidance != GuidanceMode.LaserHoming;
+
             SeekerInView = !blind && !unlit
                            && (guidance == GuidanceMode.CommandLink
-                               || OperatorHeld
+                               || held
                                || Vec.AngleBetween(r, localVelocity) <= munition.SeekerFovRad);
 
             // Nothing steers until it is clear of what launched it. A rail-launched round leaves

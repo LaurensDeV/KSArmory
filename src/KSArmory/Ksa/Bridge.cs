@@ -1140,6 +1140,10 @@ internal sealed class Bridge : IViewPose
             if (command.Has("guns")) p.GunsEnabled = command.Flag("guns", p.GunsEnabled);
             if (command.Has("beam")) p.BeamEnabled = command.Flag("beam", p.BeamEnabled);
             if (command.Has("chase")) p.ChaseRounds = command.Flag("chase", p.ChaseRounds);
+            if (command.Has("code") && LaserCode.IsValid((int)command.Number("code", 0)))
+            {
+                p.LaserCode = (int)command.Number("code", 0);
+            }
 
             // The panel's turret controls: track the radar, hold where the sliders say, stow, or spin.
             string turret = command.String("turret");
@@ -1166,7 +1170,12 @@ internal sealed class Bridge : IViewPose
                 MunitionProfile flown = stock.Copy();
                 if (seeker != "stock")
                 {
-                    flown.Guidance = seeker == "semi-active" ? GuidanceMode.SemiActive : GuidanceMode.Seeker;
+                    flown.Guidance = seeker switch
+                    {
+                        "semi-active" => GuidanceMode.SemiActive,
+                        "laser" => GuidanceMode.LaserHoming,
+                        _ => GuidanceMode.Seeker,
+                    };
                     flown.Band = seeker == "infrared" ? SeekerBand.Infrared : SeekerBand.Radar;
                     flown.DopplerGateMps = seeker == "radar-gated" ? 40f : 0f;
                     flown.CountermeasureResistance = (float)command.Number("resistance", 0.0);
@@ -1198,6 +1207,8 @@ internal sealed class Bridge : IViewPose
                 ["protect"] = p.ProtectControlledVehicle,
                 ["guidance"] = e.Weapon.Munition.Guidance.ToString(),
                 ["band"] = e.Weapon.Munition.Band.ToString(),
+                ["code"] = p.LaserCode,
+                ["marked"] = e.Weapon.TryMark(out _),
             });
         }
 

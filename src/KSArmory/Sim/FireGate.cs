@@ -82,16 +82,19 @@ public static class FireGate
     /// on until it expires.</para>
     /// </summary>
     /// <param name="operatorHeld">
-    /// The aimpoint is a place someone designated, steered onto like a command-linked round.
+    /// The aimpoint is a place someone designated, steered onto like a command-linked round. A laser
+    /// round is the exception: the mark <em>is</em> its target, so being sent there by hand buys it
+    /// nothing — the same exception <c>Interceptor</c> applies to one already in the air.
     /// </param>
     public static bool CanGuideOntoAimpoint(GuidanceMode guidance, bool operatorHeld,
                                             double seekerFovRad,
                                             double3 launchDirection, double3 toAimpoint)
     {
-        // An anti-radiation round homes through the same gimbal as a seeker, and a semi-active one
-        // through its receiver's, so both are gated too.
-        if (guidance is not (GuidanceMode.Seeker or GuidanceMode.AntiRadiation or GuidanceMode.SemiActive)
-            || operatorHeld)
+        // Every mode that holds its target on a receiver of its own homes through a gimbal, whatever
+        // the receiver is looking for, so all four are gated.
+        if (guidance is not (GuidanceMode.Seeker or GuidanceMode.AntiRadiation or GuidanceMode.SemiActive
+                             or GuidanceMode.LaserHoming)
+            || (operatorHeld && guidance != GuidanceMode.LaserHoming))
         {
             return true;
         }

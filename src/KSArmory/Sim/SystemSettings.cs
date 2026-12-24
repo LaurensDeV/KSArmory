@@ -26,6 +26,7 @@ public sealed class SystemSettings
     public bool TurretSpin { get; set; }
     public bool SearchRadarStopped { get; set; }
     public bool RadarSilent { get; set; }
+    public int LaserCode { get; set; } = KSArmory.LaserCode.Default;
     public bool DrawBombSight { get; set; } = true;
     public bool ScopeOpen { get; set; }
     public float ScopeRangeMetres { get; set; }
@@ -59,6 +60,7 @@ public sealed class SystemSettings
             TurretSpin = config.TurretSpin,
             SearchRadarStopped = config.SearchRadarStopped,
             RadarSilent = config.RadarSilent,
+            LaserCode = config.LaserCode,
             DrawBombSight = config.DrawBombSight,
             ScopeOpen = config.ScopeOpen,
             ScopeRangeMetres = config.ScopeRangeMetres,
@@ -117,6 +119,7 @@ public sealed class SystemSettings
         config.TurretSpin = TurretSpin;
         config.SearchRadarStopped = SearchRadarStopped;
         config.RadarSilent = RadarSilent;
+        config.LaserCode = KSArmory.LaserCode.IsValid(LaserCode) ? LaserCode : KSArmory.LaserCode.Default;
         config.DrawBombSight = DrawBombSight;
         config.ScopeOpen = ScopeOpen;
         config.ScopeRangeMetres = ScopeRangeMetres;
@@ -154,6 +157,7 @@ public sealed class SystemSettings
                || TurretSpin != other.TurretSpin
                || SearchRadarStopped != other.SearchRadarStopped
                || RadarSilent != other.RadarSilent
+               || LaserCode != other.LaserCode
                || DrawBombSight != other.DrawBombSight
                || ScopeOpen != other.ScopeOpen
                || Math.Abs(ScopeRangeMetres - other.ScopeRangeMetres) > 1e-3f

@@ -180,7 +180,7 @@ none.
 
 | # | Gap | Unlocks | Instances today |
 | --- | --- | --- | --- |
-| 1 | **Sensor as a placed entity, separate from its launcher** | all of cluster 2 | **two**: the standalone director senses without a weapon, and an IRST part feeds its craft's picture (`Ksa/CraftPicture.cs`), which a beam on auto-engage fires on |
+| 1 | **Sensor as a placed entity, separate from its launcher** | all of cluster 2 | **three**: the standalone director senses without a weapon, an IRST part feeds its craft's picture (`Ksa/CraftPicture.cs`), which a beam on auto-engage fires on, and a `LaserHoming` round is flown by a spot any craft's designator is holding |
 | 2 | **`GuidanceMode` as a sequence, not a constant** | AMRAAM, SM-6, Patriot, Mk 48, AARGM | **built, no instance**: `MunitionProfile.Terminal` is one handover, which is what each of those is; no shipped weapon declares one |
 | 3 | **Hit-to-kill as a kill mode** | PAC-3, THAAD, SM-3, every exo interceptor | zero, but nearly free |
 | 4 | **A finite engagement-channel resource** | Aegis, and saturation as a mechanic | zero |

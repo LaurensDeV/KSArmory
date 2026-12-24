@@ -258,7 +258,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `Sim/LockCue.cs` | how far a lock has matured, as the number a closing bracket is drawn from |
 | `Sim/SightPicture.cs` | where the sight's horizontal lies, and which way a contact off the glass went |
 | `Sim/EdgeCue.cs` | where an indicator for something off the screen sits on its edge — **from the bearing against the camera's right and up, not a projection**, because a projection throws a point behind the camera to the opposite side |
-| `Sim/SpotSearch.cs` | which laser spot a director's tracker locks onto — **its own code, somebody else's spot**, in range and where the head can look, the nearest; last step's spots carried over the step by the velocity of what each lies on |
+| `Sim/SpotSearch.cs` | which laser spot a director's tracker — or a laser-guided round's seeker — locks onto: **its own code, somebody else's spot**, in range and where it can look, the nearest; last step's spots carried over the step by the velocity of what each lies on, which a round needs because it fuses on the answer |
 | `Sim/LaserCode.cs` | a laser's pulse code and the spot it lands — **a position and the velocity of what it lies on**, so a weapon replaying it keeps it on the ground or the craft it is on |
 | `Sim/SensorMode.cs` | which channel a director's camera window shows — TV, white-hot, black-hot or colour, in the order a pod's mode button steps |
 | `Sim/SightZoom.cs` | the head's magnification, as the field of view it asks a camera for |

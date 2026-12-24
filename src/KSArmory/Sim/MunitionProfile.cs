@@ -37,6 +37,19 @@ public enum GuidanceMode
     SemiActive,
 
     /// <summary>
+    /// The round homes on a laser spot carrying its own code, made by any craft's designator —
+    /// its launcher's, another aircraft's pod, or a mast on the ground. The code is the
+    /// installation's (<see cref="SystemConfig.LaserCode"/>), and the spot is looked for every
+    /// step, so a mark that moves is followed and one that goes out leaves the round coasting
+    /// until it comes back.
+    ///
+    /// <para>What it needs is therefore nobody in particular: it is the one homing mode whose
+    /// launcher can turn away and go silent the moment the round is off the rail, as long as
+    /// somebody is still lasing.</para>
+    /// </summary>
+    LaserHoming,
+
+    /// <summary>
     /// The launcher tracks the target and uplinks steering commands — the round carries no
     /// seeker. It therefore cannot be blinded by a hard-manoeuvring target, and its gimbal
     /// limit is irrelevant; what breaks the engagement is the *launcher* losing the track.
@@ -404,7 +417,8 @@ public sealed class MunitionProfile
     /// <para>Asked by the round and by whatever states the light, so the two cannot disagree about
     /// which modes need one.</para>
     /// </summary>
-    public static bool NeedsIllumination(GuidanceMode guidance) => guidance == GuidanceMode.SemiActive;
+    public static bool NeedsIllumination(GuidanceMode guidance)
+        => guidance is GuidanceMode.SemiActive or GuidanceMode.LaserHoming;
 
     /// <summary>
     /// What the round is flying on: <see cref="Guidance"/>, or <see cref="Terminal"/>'s mode once it

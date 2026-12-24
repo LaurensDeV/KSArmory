@@ -153,6 +153,14 @@ public class SystemSettingsTests
     {
         object current = field.GetValue(config)!;
 
+        // A laser code is not any int: ApplyTo refuses one outside NATO's four digits and falls back
+        // to the default, so a poked 1695 would come back as 1688 and read as a field left out.
+        if (field.Name == nameof(SystemConfig.LaserCode))
+        {
+            field.SetValue(config, 1234);
+            return;
+        }
+
         field.SetValue(config, current switch
         {
             bool b => !b,

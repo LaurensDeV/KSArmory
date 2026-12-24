@@ -387,6 +387,27 @@ internal sealed partial class Ui
         DrawTurretControls();
         DrawTruck();
 
+        // The weapon's own, not the director's: a craft can lase on one code and shoot at somebody
+        // else's mark on another.
+        if (_fit.HomesOnALaser)
+        {
+            ImGui.SetNextItemWidth(70f);
+            int code = _policy.LaserCode;
+            if (ImGui.InputInt("Laser code##weapon", ref code, 0, 0) && LaserCode.IsValid(code))
+            {
+                _policy.LaserCode = code;
+            }
+
+            Tip("The code this launcher's rounds home on. Any craft's designator will do, its own "
+                + "included. Four digits, 1111 to 1788: the first 1, the second 1-7, the last two 1-8.");
+
+            if (_system.TryMark(out double3 mark) && _system.Platform is { } lasing)
+            {
+                ImGui.TextDisabled($"  marked, {Vec.Len(mark - KsaWorld.PositionEcl(lasing)) / 1000.0:F1} km away");
+            }
+            else ImGui.TextColored(Amber, "  nothing is lasing on this code");
+        }
+
         if (ImGui.Button("Reload")) ForEachStation(b => b.Reload());
         ImGui.SameLine();
         if (ImGui.Button("Safe all")) ForEachStation(b => b.SafeAll());

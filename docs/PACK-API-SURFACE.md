@@ -82,7 +82,7 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | Attribute | Reads | Default |
 | --- | --- | --- |
 | `Name` | text, required | **required** |
-| `Guidance` | one of `Seeker`, `AntiRadiation`, `SemiActive`, `CommandLink`, `Inertial`, `None` | `CommandLink` |
+| `Guidance` | one of `Seeker`, `AntiRadiation`, `SemiActive`, `LaserHoming`, `CommandLink`, `Inertial`, `None` | `CommandLink` |
 | `DisplayName` | text, required | **required** |
 | `BodyMarker` | text | *none* |
 | `BodyModel` | text | *none* |
@@ -473,6 +473,6 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 
 | Attribute | Reads | Default |
 | --- | --- | --- |
-| `Guidance` | one of `Seeker`, `AntiRadiation`, `SemiActive`, `CommandLink`, `Inertial`, `None` | **required** |
+| `Guidance` | one of `Seeker`, `AntiRadiation`, `SemiActive`, `LaserHoming`, `CommandLink`, `Inertial`, `None` | **required** |
 | `RangeMetres` | number | `0` |
 | `AfterSeconds` | number | `0` |

@@ -622,6 +622,8 @@ public class ArsenalTests
     [InlineData(GuidanceMode.AntiRadiation, false, false)]
     // Its receiver is aboard, so it is not cut loose; what it loses with the launcher is the light.
     [InlineData(GuidanceMode.SemiActive, false, true)]
+    // The light is anybody's, so it needs nothing of its launcher once it is off the rail.
+    [InlineData(GuidanceMode.LaserHoming, false, true)]
     [InlineData(GuidanceMode.CommandLink, true, false)]
     // Told the point at release and left to it: nothing to uplink, and nothing to lose.
     [InlineData(GuidanceMode.Inertial, false, false)]
@@ -638,7 +640,7 @@ public class ArsenalTests
     [Fact]
     public void EveryGuidanceModeIsAccountedFor()
     {
-        Assert.Equal(6, Enum.GetValues<GuidanceMode>().Length);
+        Assert.Equal(7, Enum.GetValues<GuidanceMode>().Length);
     }
 
 

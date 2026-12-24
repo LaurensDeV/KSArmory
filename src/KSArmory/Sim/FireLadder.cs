@@ -74,6 +74,13 @@ internal readonly record struct FireConditions
     public required bool LockedWithinSeeker { get; init; }
 
     /// <summary>
+    /// Somebody is holding a laser spot on this installation's code, within the round's reach: what a
+    /// <see cref="GuidanceMode.LaserHoming"/> round is fired at in place of a track. False for every
+    /// other round, which does not ask.
+    /// </summary>
+    public bool SpotOnCode { get; init; }
+
+    /// <summary>
     /// This set is lighting the locked contact for a <see cref="GuidanceMode.SemiActive"/> round:
     /// transmitting, with the contact in its volume and its track not on chaff. False for a set that
     /// does not transmit at all, and whenever there is nothing locked.
@@ -170,6 +177,19 @@ internal static class FireLadder
             // A store is released onto a designation or onto nothing, so no rung below applies.
             // Automatic fire never drops one: UpdateFireControl refuses it on its own.
             if (!munition.Powered) return null;
+
+            // A laser round is fired at a mark somebody is holding, so nothing below applies either:
+            // there is no track, and no lock to be had. Holding is the whole question of whether
+            // anybody is lasing on its code.
+            if (munition.Guidance == GuidanceMode.LaserHoming)
+            {
+                if (!now.SpotOnCode) return Binding($"no laser spot on code {policy.LaserCode}");
+                if (!now.IsLaid) return Binding("drives still settling");
+
+                // Never on its own: a weapon that rode the lock would be fired at whatever the set
+                // happened to hold rather than at the mark, and would miss by the distance between.
+                return AutoOnly("fired at the mark by the operator");
+            }
         }
         else
         {

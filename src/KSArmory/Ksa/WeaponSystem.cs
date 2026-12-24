@@ -908,6 +908,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                 Locked = locked,
                 LockedIsEmitting = locked is not null && TargetIsEmitting(locked),
                 LockedWithinSeeker = withinSeeker,
+                SpotOnCode = munition.Guidance == GuidanceMode.LaserHoming && TryMark(out _),
                 Illuminating = locked is not null
                                && Illuminating(locked.PositionEcl, locked.Contact.MeanRadius, locked.Contact.Handle),
                 LockedOffTubeDeg = offTubeDeg,
@@ -2583,6 +2584,14 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     /// </summary>
     public bool FireAt(double3 pointEcl)
     {
+        // A laser round goes to the mark whatever it was sent at -- a click on the world included --
+        // because its seeker homes on a spot and a round sent anywhere else simply coasts.
+        if (TriggerArmament == ArmamentKind.Tubes && Munition.Guidance == GuidanceMode.LaserHoming
+            && !TryTheMark(out pointEcl))
+        {
+            return false;
+        }
+
         if (!Vec.IsFinite(pointEcl)) { Announce("refused: designation is not a position"); return false; }
 
         double range = Platform is null ? 0.0 : Vec.Len(pointEcl - PlatformEcl);
@@ -2988,6 +2997,13 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
         // A store is released with no lock. Powered, not guidance: a tail kit is still released.
         if (!Munition.Powered) return Release();
+
+        // A laser round is fired at a mark somebody is holding, not at a track: there is no lock to
+        // be had, and the round reads the spot again every step of its flight.
+        if (Munition.Guidance == GuidanceMode.LaserHoming)
+        {
+            return TryTheMark(out double3 markEcl) && FireAt(markEcl);
+        }
 
         if (TriggerTarget is { } target) return Fire(target);
 
@@ -3595,7 +3611,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             }
 
             // The driver the headless rig uses too. Lookups cached: a burst is 150 shells.
-            RoundDriver.Fly(round, dt, Seek(round, SampleTarget(round), dt), gravity, airVelocity, PlatformEcl,
+            RoundDriver.Fly(round, dt, Seek(round, SampleTarget(round, dt), dt), gravity, airVelocity, PlatformEcl,
                             round.Munition, mediumDensity,
                             new RoundFields(_gravityAt ??= GravityIntoFrame,
                                             _airDensityAt ??= AirDensityIntoFrame,
@@ -3636,7 +3652,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     private string MissFromAimpoint(IProjectile round)
     {
         if (round.Aimpoint.Kind is AimpointKind.None) return string.Empty;
-        if (SampleTarget(round) is not { } target) return string.Empty;
+        if (SampleTarget(round, 0.0) is not { } target) return string.Empty;
 
         double3 burst = round.PositionEcl;
         if (!Vec.IsFinite(burst) || !Vec.IsFinite(target.PositionEcl)) return string.Empty;
@@ -3659,7 +3675,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     private void LogLeadCheck(IProjectile round)
     {
         if (round is not Slug { BurstOnTime: true } shell || round.Aimpoint.Kind != AimpointKind.Vehicle) return;
-        if (Platform is not { } platform || SampleTarget(round) is not { } target) return;
+        if (Platform is not { } platform || SampleTarget(round, 0.0) is not { } target) return;
 
         double3 targetAtBurst = InFrame.AtBurst(target.PositionEcl, target.VelocityEcl, round.DetonationElapsedInFrame);
         double3 up = -KsaWorld.GravityAt(platform, targetAtBurst);
@@ -3698,8 +3714,23 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     }
 
     // Once per frame. Null when the target is gone, which breaks the lock and leaves it coasting.
-    private TargetState? SampleTarget(IProjectile round)
+    // dt carries the laser spots over the step and is zero where the answer is only being described.
+    private TargetState? SampleTarget(IProjectile round, double dt)
     {
+        // A laser round homes on the mark rather than on what it was sent at, so the spot is looked
+        // for every step. With none its seeker can see it is handed where it was sent, unlit, and
+        // coasts with its fuse armed until somebody lases again.
+        bool lit = true;
+        if (round.Guidance == GuidanceMode.LaserHoming)
+        {
+            if (TrySpotFor(round, dt, out double3 spotEcl, out double3 spotVel))
+            {
+                return new TargetState(spotEcl, spotVel, 0.0, round.TargetRef);
+            }
+
+            lit = false;
+        }
+
         // Re-read every frame, or left behind at ~29.8 km/s and read as closing speed.
         if (round.Aimpoint.Kind == AimpointKind.Ground)
         {
@@ -3709,10 +3740,13 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                 round.Aimpoint = round.Aimpoint.Resampled(groundEcl, groundVel);
             }
 
-            return round.Aimpoint.ToTargetState();
+            return round.Aimpoint.ToTargetState() with { Illuminated = lit };
         }
 
-        if (round.Aimpoint.Kind == AimpointKind.Point) return round.Aimpoint.ToTargetState();
+        if (round.Aimpoint.Kind == AimpointKind.Point)
+        {
+            return round.Aimpoint.ToTargetState() with { Illuminated = lit };
+        }
 
         double3 positionEcl;
         double3 velocityEcl;
@@ -3774,9 +3808,62 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         // A semi-active round carries a receiver and no transmitter, so it steers only while this
         // set is lighting the target. Handed on unlit rather than withheld: it coasts with its fuse
         // armed and steers again if the light comes back, where a broken uplink ends the engagement.
-        bool lit = !MunitionProfile.NeedsIllumination(round.Guidance) || Illuminating(positionEcl, radius, handle);
+        if (round.Guidance == GuidanceMode.SemiActive) lit = Illuminating(positionEcl, radius, handle);
 
         return new TargetState(positionEcl, velocityEcl, radius, handle, emitting, lit);
+    }
+
+    // The mark, or why there is none: every path that fires a laser round comes through here, so the
+    // refusal cannot differ between the trigger and a click on the world.
+    private bool TryTheMark(out double3 markEcl)
+    {
+        if (TryMark(out markEcl)) return true;
+
+        Announce($"refused: no laser spot on code {_policy.LaserCode} - mark the target first");
+        return false;
+    }
+
+    /// <summary>
+    /// The mark this installation's laser rounds are fired at: the nearest spot on its code within
+    /// the round's reach, measured from the mount, since no round is in the air yet.
+    ///
+    /// <para>Line of sight is deliberately not asked. The launcher need not see the mark — a store
+    /// released over a ridge is the ordinary case — and what has to see it is the round, every step.</para>
+    /// </summary>
+    public bool TryMark(out double3 markEcl)
+    {
+        markEcl = Vec.Zero;
+
+        return Platform is not null
+               && SpotSearch.TryChoose(LaserDesignators.Active, _policy.LaserCode, ownDesignator: null,
+                                       MountEcl, Munition.MaxRange, 0.0, _ => true, out markEcl);
+    }
+
+    // Ground within this of the line to the spot is the ground the spot is on.
+    private const double SpotGroundSlackMetres = 30.0;
+
+    // The nearest spot on this installation's code the round can see. Its own craft's designator
+    // counts, unlike a director's search: a craft lasing for the weapon it just fired is the
+    // ordinary case. The spots are last step's -- the heads state theirs after the rounds fly --
+    // so each is carried over the step by the velocity of whatever it lies on.
+    private bool TrySpotFor(IProjectile round, double dt, out double3 spotEcl, out double3 spotVelocityEcl)
+    {
+        double3 eye = round.PositionEcl;
+        double3 along = round.VelocityLocal;
+
+        bool CanSee(double3 at)
+        {
+            double3 toSpot = at - eye;
+            if (Vec.AngleBetween(toSpot, along) > round.Munition.SeekerFovRad) return false;
+
+            double range = Vec.Len(toSpot);
+
+            return range <= SpotGroundSlackMetres
+                   || !KsaWorld.TryRayGround(eye, Vec.Unit(toSpot), range - SpotGroundSlackMetres, out _, out _);
+        }
+
+        return SpotSearch.TryChoose(LaserDesignators.Active, _policy.LaserCode, ownDesignator: null,
+                                    eye, round.Munition.MaxRange, dt, CanSee, out spotEcl, out spotVelocityEcl);
     }
 
     // Transmitting, with the contact in the set's volume and its track not gone to chaff. A set that
