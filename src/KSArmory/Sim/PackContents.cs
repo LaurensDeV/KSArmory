@@ -1,3 +1,5 @@
+using System.Xml.Linq;
+
 namespace KSArmory;
 
 /// <summary>
@@ -33,6 +35,9 @@ public sealed class PackContents
     public IReadOnlyList<ComponentProfile> Components { get; init; } = [];
 
     public IReadOnlyList<PackFault> Faults { get; init; } = [];
+    /// <summary>Every definition as it was written, refused or not, for another to name as its base.</summary>
+    internal IReadOnlyList<XElement> Written { get; init; } = [];
+
 
     /// <summary>How many definitions came through.</summary>
     public int Accepted => Munitions.Count + Sensors.Count + Launchers.Count + Optics.Count + SearchSets.Count

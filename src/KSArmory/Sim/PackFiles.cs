@@ -19,8 +19,13 @@ public static class PackFiles
             [.. files.Where(f => !BodyReader.IsBodies(f.Text))
                      .OrderBy(f => f.FileName, StringComparer.Ordinal)];
 
+        PackDefinitions written = new();
+        written.Add(Catalogue.Written);
+        foreach ((_, string text) in ordered) written.Add(PackReader.Written(text), source);
+
         // Read for their names alone; a definition naming another file's round faults here, harmlessly.
-        List<PackContents> declared = [.. ordered.Select(f => PackReader.Read(f.Text, source, [], []))];
+        List<PackContents> declared =
+            [.. ordered.Select(f => PackReader.Read(f.Text, source, [], [], knownDefinitions: written))];
 
         List<(string, PackContents)> read = [];
         for (int i = 0; i < ordered.Count; i++)
@@ -38,7 +43,8 @@ public static class PackFiles
                 materials.AddRange(declared[j].ArmourMaterials);
             }
 
-            read.Add((ordered[i].FileName, PackReader.Read(ordered[i].Text, source, munitions, sensors, decoys, materials)));
+            read.Add((ordered[i].FileName, PackReader.Read(ordered[i].Text, source, munitions, sensors, decoys, materials,
+                                                           written)));
         }
 
         return read;

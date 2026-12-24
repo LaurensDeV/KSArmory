@@ -25,6 +25,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `Sim/CoreDefinitions.cs` | this mod's own definition files, registered **as one unit and before anyone else's** — from its own `[StarMapBeforeMain]`, which StarMap runs ahead of every pack that ships code, and its files read as one unit through `PackFiles` |
 | `Sim/PackFiles.cs` | one mod's definition files read **as one unit** -- every name each declares known to the others, so a launcher may name a round in another file whatever order they sort in; the built-ins and every pack go through it |
 | `Sim/BuiltInSwitches.cs` | which of KSArmory's own weapon families the player switched off, as the file it is kept in -- **anything unreadable switches nothing off** |
+| `Sim/PackDefinitions.cs` | every definition as it was written, so another can start from it (`Base=`) — **merged as XML before anything is read**, so a variant meets every rule an ordinary definition does |
 | `Sim/PackContents.cs` | what reading one pack produced: what may register, and what may not |
 | `Sim/PackFault.cs` | one definition that was refused, and the reason an author can act on |
 | `Sim/WeaponSurvey.cs` | reads a weapons system off a craft the mod did not design |

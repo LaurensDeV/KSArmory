@@ -11,7 +11,7 @@ ignored.
 
 `docs/WEAPON-PACKS.md` is the same surface written for the author, with the reasons attached.
 
-**Definition schema 1.** 19 elements, 265 attributes, 15 entry-point lines.
+**Definition schema 1.** 20 elements, 268 attributes, 15 entry-point lines.
 
 ## Entry point
 
@@ -35,6 +35,9 @@ to build; widening it to take a profile type would put that back.
 - `override string ToString()`
 
 ## Definition format
+
+Every element below also takes `Base`, the name of a definition of the same kind to start
+from: its `PartId` where the element has one, its `Name` otherwise.
 
 ### `<Munition>` - how a round flies, and what it does on arrival
 

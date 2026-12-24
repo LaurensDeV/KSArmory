@@ -103,7 +103,8 @@ out and KSArmory picks one to suit the charge.
 ## Rules for every definition
 
 - **Leave out what you do not change.** A missing attribute takes the default listed in the tables
-  below. A default is not necessarily zero.
+  below, or the base's value if you [start from another definition](#starting-from-another-definition). A
+  default is not necessarily zero.
 - **Unknown attributes are errors.** A misspelt attribute (`NavConstnat="6"`) refuses the whole
   definition, and the log names it.
 - **Numbers use a dot as the decimal separator** on every machine, whatever the system locale.
@@ -150,14 +151,42 @@ Built-in names you can use:
 
 | | |
 | --- | --- |
-| Munitions | `57E6`, `30MM`, `AIM9J`, `AIM120C`, `AGM88`, `20MM`, `MK244`, `5IN54`, `B61`, `MK21`, `ZUNI` |
-| Sensors | `1RS1`, `AIM9SEEK`, `AIM120SEEK`, `AGM88SEEK`, `VPS2`, `MK68`, `TSU`, `EO`, `Litening`, `Irst`, `Yal1BeamDirector`, `BOMBSIGHT`, `MIRVBUS`, `ZUNISIGHT` |
+| Munitions | `57E6`, `30MM`, `AIM9J`, `AIM120C`, `AGM88`, `20MM`, `MK244`, `5IN54`, `B61`, `MK21`, `ZUNI`, `MK82` |
+| Sensors | `1RS1`, `AIM9SEEK`, `AIM120SEEK`, `AGM88SEEK`, `VPS2`, `MK68`, `TSU`, `EO`, `Litening`, `Irst`, `Yal1BeamDirector`, `BOMBSIGHT`, `MIRVBUS`, `ZUNISIGHT`, `MK82SIGHT`, `APG68` |
 | Decoys | `MJU7` (flare), `RR170` (chaff) |
+| Armour materials | `RolledSteel`, `Aluminium7039`, `Titanium64` |
 
 References are checked when the file is read, not at the first shot. A name that matches nothing
 is refused. So is a name that is already taken, including by your own pack if it is registered
 twice. A name from another pack resolves only if that pack registered first, which for packs
 without code is the order of `manifest.toml`.
+
+## Starting from another definition
+
+`Base` names a definition of the same kind to start from, so a variant lists only what differs:
+
+```xml
+<Munition Name="AIM120D" DisplayName="AIM-120D" Base="KSArmory:AIM120C" MaxRange="160000" />
+
+<Launcher PartId="MyWeaponPack_Prefab_Rail" DisplayName="AIM-120D rail"
+          Base="KSArmory_Prefab_Aim120C" Munition="AIM120D" />
+```
+
+- The base is one of your own, one of KSArmory's, or another pack's that registered first. A round,
+  sensor, decoy or armour material is named as it is anywhere else. A launcher, sight, search set,
+  dispenser, plate or carriage is named by its `PartId`.
+- Everything the base sets is inherited except `Name`, `PartId` and `DisplayName`, which the variant
+  gives itself.
+- A name the base uses keeps its meaning: KSArmory's `Sensor="AIM120SEEK"` is still KSArmory's.
+- Child elements are inherited one kind at a time. Write one `<Tube>` of your own and none of the
+  base's tubes come along; write none and all of them do.
+- To drop something the base has, write it empty: `BurstEffect=""` goes back to the default, and an
+  empty `<Stage />` drops the base's stages.
+- A base may have a base of its own.
+- The base's subpart markers come along too, and have to match subparts of your part. Restate the ones
+  that do not.
+- A family that is switched off can still be started from, so a replacement for the Phalanx is one line:
+  `<Launcher PartId="KSArmory_Prefab_Ciws" Base="KSArmory_Prefab_Ciws" DisplayName="Phalanx" GunAmmo="3000" />`.
 
 ## Replacing a built-in weapon
 

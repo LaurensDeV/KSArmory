@@ -360,7 +360,12 @@ def render(seen=None):
     ]
     out += entry
 
-    out += ["", "## Definition format", ""]
+    base = re.search(r'BaseAttribute = "(\w+)"', (SIM / "PackDefinitions.cs").read_text())
+    if not base:
+        fail("PackDefinitions.BaseAttribute is gone -- this script needs teaching")
+    out += ["", "## Definition format", "",
+            f"Every element below also takes `{base.group(1)}`, the name of a definition of the same kind to start",
+            "from: its `PartId` where the element has one, its `Name` otherwise.", ""]
 
     for element, _, what in ELEMENTS:
         out += [f"### `<{element}>` - {what}", "",

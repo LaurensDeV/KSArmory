@@ -22,7 +22,7 @@ public static class CoreDefinitions
 {
     /// <param name="disabled">
     /// Families the player switched off. Their rounds, sensors and decoys still register, so a pack using
-    /// one keeps loading; their launchers, optics, search sets and dispensers do not, so the parts load as
+    /// one, or starting a definition from one, keeps loading; their launchers, optics, search sets and dispensers do not, so the parts load as
     /// structure and nothing else.
     /// </param>
     public static IReadOnlyList<CoreFileResult> Register(IEnumerable<(string FileName, string Text)> files,
@@ -62,6 +62,7 @@ public static class CoreDefinitions
             Decoys = read.Decoys,
             ArmourMaterials = read.ArmourMaterials,
             Faults = read.Faults,
+            Written = read.Written,
         };
     }
 }

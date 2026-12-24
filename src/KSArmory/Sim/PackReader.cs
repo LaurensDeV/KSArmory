@@ -37,7 +37,8 @@ public static class PackReader
         IReadOnlyList<MunitionProfile> knownMunitions,
         IReadOnlyList<SensorProfile> knownSensors,
         IReadOnlyList<DecoyProfile>? knownDecoys = null,
-        IReadOnlyList<ArmourMaterial>? knownArmourMaterials = null)
+        IReadOnlyList<ArmourMaterial>? knownArmourMaterials = null,
+        PackDefinitions? knownDefinitions = null)
     {
         knownDecoys ??= [];
         knownArmourMaterials ??= [];
@@ -106,7 +107,10 @@ public static class PackReader
         List<ComponentProfile> components = [];
         List<ComponentProfile> partRows = [];
 
-        foreach (XElement el in root.Elements())
+        List<XElement> written = [.. root.Elements()];
+        List<XElement> whole = WithBases(written, source, knownDefinitions, faults);
+
+        foreach (XElement el in whole)
         {
             switch (el.Name.LocalName)
             {
@@ -122,7 +126,7 @@ public static class PackReader
             }
         }
 
-        foreach (XElement el in root.Elements())
+        foreach (XElement el in whole)
         {
             switch (el.Name.LocalName)
             {
@@ -188,10 +192,51 @@ public static class PackReader
             Faults = faults,
         };
     }
+            Written = written,
 
     private static PackContents Refused(string source, List<PackFault> faults, string reason)
     {
         faults.Add(new PackFault(source, "WeaponPack", "", reason));
+    private static List<XElement> WithBases(List<XElement> written, string source, PackDefinitions? known,
+                                            List<PackFault> faults)
+    {
+        if (!written.Exists(el => el.Attribute(PackDefinitions.BaseAttribute) is not null)) return written;
+
+        PackDefinitions definitions = new();
+        if (known is not null) definitions.Add(known);
+        definitions.Add(written, source);
+
+        List<XElement> whole = [];
+        foreach (XElement el in written)
+        {
+            if (definitions.Resolve(el, source, out string? fault) is { } resolved)
+            {
+                whole.Add(resolved);
+                continue;
+            }
+
+            string name = (el.Attribute("Name") ?? el.Attribute("PartId"))?.Value ?? "";
+            faults.Add(new PackFault(source, el.Name.LocalName, name, fault!));
+        }
+
+        return whole;
+    }
+
+    /// <summary>The definitions in a file as they were written, for another file to start from.</summary>
+    internal static IReadOnlyList<XElement> Written(string definitions)
+    {
+        try
+        {
+            return XDocument.Parse(definitions).Root is { } root && root.Name.LocalName == "WeaponPack"
+                       ? [.. root.Elements()]
+                       : [];
+        }
+        catch (System.Xml.XmlException)
+        {
+            return [];
+        }
+    }
+
         return new PackContents { Source = source, Faults = faults };
     }
 
@@ -775,6 +820,15 @@ public static class PackReader
         {
             if (nameOf(into[i]) != key) continue;
 
+    /// <summary>What a name in one mod's files is registered as: bare is its own, <c>KSArmory:</c> a built-in.</summary>
+    internal static string KeyFor(string source, string raw)
+    {
+        int split = raw.IndexOf(':');
+        if (split < 0) return Qualify(source, raw);
+
+        return raw[..split] == BuiltInSource ? raw[(split + 1)..] : raw;
+    }
+
             r.Fault("declared twice in this pack");
             return true;
         }
@@ -809,7 +863,8 @@ public static class PackReader
             {
                 if (_taken.Contains(a.Name.LocalName)) continue;
 
-                Fault($"'{a.Name.LocalName}' is not an attribute this build knows");
+                string from = PackDefinitions.InheritedFrom(a) is { } origin ? $", and comes from Base=\"{origin}\"" : "";
+                Fault($"'{a.Name.LocalName}' is not an attribute this build knows{from}");
             }
 
             foreach (XElement child in element.Elements())
@@ -982,16 +1037,6 @@ public static class PackReader
             }
 
             return $"{attribute}=\"{raw}\" names nothing registered";
-        }
-
-        private static string KeyFor(string source, string raw)
-        {
-            int split = raw.IndexOf(':');
-            if (split < 0) return Qualify(source, raw);
-
-            string owner = raw[..split];
-            string name = raw[(split + 1)..];
-            return owner == BuiltInSource ? name : raw;
         }
 
         // Gear this launcher carries as subparts. The survey walks *parts*, so a role that lives

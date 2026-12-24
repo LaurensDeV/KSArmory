@@ -36,6 +36,9 @@ public static class Catalogue
 
     private static readonly HashSet<string> _disabledLaunchers = [];
     private static readonly HashSet<string> _disabledParts = [];
+    /// <summary>Every registered mod's definitions as written, a switched-off family's included.</summary>
+    internal static PackDefinitions Written { get; } = new();
+
 
     /// <summary>
     /// Every part of a built-in family the player switched off that no pack has claimed since: it loads, and
@@ -122,6 +125,8 @@ public static class Catalogue
 
         HashSet<string> refused = [];
         int registered = 0;
+        Written.Add(pack.Written, pack.Source);
+
         registered += Merge(pack.Munitions, _munitions, m => m.Name, "Munition", pack.Source, faults, refused);
         registered += Merge(pack.Sensors, _sensors, s => s.Name, "Sensor", pack.Source, faults, refused);
         registered += Merge(pack.Decoys, _decoys, d => d.Name, "Decoy", pack.Source, faults, refused);

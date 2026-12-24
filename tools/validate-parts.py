@@ -28,6 +28,7 @@ Exits non-zero if anything is unresolved or the XML is malformed.
 """
 
 import argparse
+import copy
 import json
 import math
 import os
@@ -2259,6 +2260,95 @@ def pack_parts(asset_roots):
     return parts, templates
 
 
+# As Sim/PackDefinitions.cs merges them.
+_KEYED_BY_PART = ("Launcher", "Optic", "SearchSet", "Dispenser", "Armour", "Carriage")
+_REFERENCES = ("Munition", "Sensor", "GunMunition", "Decoy", "Material")
+
+
+def with_bases(packs):
+    """Merges each definition's Base into it, in place, so a variant is checked as what it is in game.
+
+    A base is one of the pack's own or a KSArmory: one; another mod's cannot be seen from here, and a
+    definition starting from one is checked on what it says itself. Returns the bases that name nothing.
+    """
+    def key(el):
+        return el.get("PartId") if el.tag in _KEYED_BY_PART else el.get("Name")
+
+    own = {(el.tag, key(el)): el for pack in packs for el in pack}
+    built_in = {(el.tag, key(el)): el for root in _definition_files() for el in root}
+
+    def find(el, name):
+        if el.tag in _KEYED_BY_PART:
+            mine = own.get((el.tag, name))
+            return (mine, False) if mine is not None and mine is not el else (built_in.get((el.tag, name)), True)
+        owner, _, bare = name.rpartition(":")
+        return (own.get((el.tag, bare)), False) if not owner else (built_in.get((el.tag, bare)), True)
+
+    problems = 0
+
+    def merge(el, seen):
+        nonlocal problems
+        name = el.attrib.pop("Base", None)
+        if name is None:
+            return
+        if ":" in name and not name.startswith("KSArmory:"):
+            return
+        base, from_core = find(el, name)
+        if base is None or id(base) in seen:
+            print(f'  {key(el)} Base="{name}" names no <{el.tag}> it can start from', file=sys.stderr)
+            problems += 1
+            return
+        if not from_core:
+            merge(base, seen | {id(base)})
+
+        def owned(attribute, value):
+            bare = attribute in _REFERENCES and value and ":" not in value
+            return f"KSArmory:{value}" if bare and from_core else value
+
+        for attribute, value in base.attrib.items():
+            if attribute not in ("Name", "PartId", "DisplayName") and attribute not in el.attrib:
+                el.set(attribute, owned(attribute, value))
+        stated = {child.tag for child in el}
+        for child in base:
+            if child.tag not in stated:
+                copied = copy.deepcopy(child)
+                for part in copied.iter():
+                    part.attrib.update({a: owned(a, v) for a, v in part.attrib.items()})
+                el.append(copied)
+
+    variants = [el for pack in packs for el in pack if el.get("Base") is not None]
+    for el in variants:
+        merge(el, {id(el)})
+    for el in variants:
+        for attribute in [a for a, v in el.attrib.items() if v == ""]:
+            del el.attrib[attribute]
+        for child in [c for c in el if not c.attrib and not len(c) and c.tag != "Beam"]:
+            el.remove(child)
+    return problems
+
+
+def check_carriages(definition_roots, asset_roots):
+    """Verifies each <Carriage> names a part that has the connector and the subparts it names."""
+    parts = {part.get("Id"): part for root in asset_roots for part in asset_parts(root)}
+    problems = checked = 0
+    for carriage in (c for root in definition_roots for c in root.iter("Carriage")):
+        part_id, connector, marker = (carriage.get(a) for a in ("PartId", "StoreConnector", "CarriageMarker"))
+        checked += 1
+        part = parts.get(part_id)
+        if part is None:
+            print(f'  CARRIAGE PartId="{part_id}" -- no <Part> with that Id', file=sys.stderr)
+            problems += 1
+            continue
+        if connector not in {c.get("Key") for c in part.findall("Connectors/Connector")}:
+            print(f'  CARRIAGE {part_id} StoreConnector="{connector}" -- the part has no such connector',
+                  file=sys.stderr)
+            problems += 1
+        if not any(marker and marker in (sub.get("Key") or "") for sub in placed_subparts(part)):
+            print(f'  CARRIAGE {part_id} CarriageMarker="{marker}" -- matches no subpart', file=sys.stderr)
+            problems += 1
+    return problems, checked
+
+
 def check_pack_weapons(root, asset_roots, core_subparts, own_prefixes):
     """A pack's weapon files against the parts it declares.
 
@@ -2275,18 +2365,23 @@ def check_pack_weapons(root, asset_roots, core_subparts, own_prefixes):
               file=sys.stderr)
         return 1, 1
 
+    packs = {}
     for path in files:
         try:
-            pack = ET.parse(path).getroot()
+            packs[path] = ET.parse(path).getroot()
         except ET.ParseError as exc:
             print(f"  MALFORMED {path.relative_to(root)}: {exc}", file=sys.stderr)
             problems += 1
-            continue
-        if pack.tag == "Bodies":
-            continue
-        print(f"  weapons: {path.relative_to(root)}")
+    packs = {path: pack for path, pack in packs.items() if pack.tag != "Bodies"}
 
-        rounds = {m.get("Name"): m for m in pack.iter("Munition")}
+    problems += with_bases(list(packs.values()))
+    problems_here, checked_here = check_carriages(packs.values(), asset_roots)
+    problems += problems_here
+    checked += checked_here
+
+    rounds = {m.get("Name"): m for pack in packs.values() for m in pack.iter("Munition")}
+    for path, pack in packs.items():
+        print(f"  weapons: {path.relative_to(root)}")
 
         for el in [*pack.iter("Launcher"), *pack.iter("Optic")]:
             part_id = el.get("PartId")
