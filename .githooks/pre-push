@@ -6,7 +6,8 @@
 # precisely to see what CI says about it.
 set -uo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Not this file's own folder: an absolute core.hooksPath runs one checkout's hook for every worktree.
+REPO_ROOT="$(git rev-parse --show-toplevel)"
 
 if [[ ! -x "$REPO_ROOT/tools/check-all.sh" ]]; then
     echo "pre-push: tools/check-all.sh missing or not executable; skipping" >&2
