@@ -81,6 +81,18 @@ public sealed class SystemConfig : ISensorPolicy
     /// <inheritdoc cref="MissilesEnabled"/>
     public bool BeamEnabled = true;
 
+    /// <summary>Which belt each cannon is fed from, in launcher order. A cannon past the end takes its first.</summary>
+    public int[] GunBelts = [];
+
+    public int BeltOf(int gun) => gun >= 0 && gun < GunBelts.Length ? Math.Max(0, GunBelts[gun]) : 0;
+
+    public void FeedGun(int gun, int belt)
+    {
+        if (gun < 0) return;
+        if (gun >= GunBelts.Length) Array.Resize(ref GunBelts, gun + 1);
+        GunBelts[gun] = belt;
+    }
+
     /// <summary>Rounds committed to a single target before re-evaluating.</summary>
     public int RoundsPerTarget = 2;
 

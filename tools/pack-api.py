@@ -52,6 +52,7 @@ CHILDREN = [
     ("Tube", "public Tube[] Tubes()", "return [", "Launcher"),
     ("Muzzle", "public double3[] Muzzles()", "return [", "Launcher"),
     ("Gun", "public GunProfile[] Guns(", "if (g.Sound())", "Launcher"),
+    ("Belt", "public GunBelt[] Belts(", "if (b.Sound())", "Launcher"),
     ("Stage", "public BoostStage[] Stages()", "return [", "Munition"),
     ("Provides", "public List<BuiltInComponent> Provides()", "return rows;", "Launcher"),
     ("Beam", "public BeamProfile? Beam()", "if (b.Sound())", "Optic"),

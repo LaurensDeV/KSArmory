@@ -30,6 +30,13 @@ public readonly record struct Armament
     /// <summary>Which of the launcher's cannon a belt is, in <see cref="LauncherProfile.Guns"/> order; zero otherwise.</summary>
     public int Gun { get; init; }
 
+    /// <summary>What a cannon can be fed from; one entry for most, empty for anything else.</summary>
+    public IReadOnlyList<GunBelt> Belts { get => field ?? []; init; }
+
+    /// <summary>This armament as it is fed from one of its belts.</summary>
+    public Armament FedFrom(int belt)
+        => belt > 0 && belt < Belts.Count ? this with { Munition = Belts[belt].Munition, Capacity = Belts[belt].Rounds } : this;
+
     /// <summary>Rounds a full load holds, or seconds of lasing for a beam.</summary>
     public required int Capacity { get; init; }
 
@@ -192,6 +199,7 @@ public sealed class WeaponFit
                 Capacity = gun.Ammo,
                 ReloadSeconds = gun.ReloadSeconds,
                 Gun = i,
+                Belts = gun.Belts,
             });
         }
 

@@ -1192,7 +1192,11 @@ public sealed class KSArmoryMod
                             : p.StoreMassKg;
 
             double shed = StoreLoad.ShedKg(perRound, w.MagazineFull, w.Ammo);
-            for (int g = 0; g < p.Guns.Count; g++) shed += StoreLoad.ShedKg(p.Guns[g].RoundMassKg, p.Guns[g].Ammo, w.GunAmmoOf(g));
+            for (int g = 0; g < p.Guns.Count; g++)
+            {
+                GunBelt[] belts = p.Guns[g].Belts;
+                for (int b = 0; b < belts.Length; b++) shed += StoreLoad.ShedKg(belts[b].RoundMassKg, belts[b].Rounds, w.GunAmmoOf(g, b));
+            }
 
             StoreMass.Want(craft, part, shed);
         }

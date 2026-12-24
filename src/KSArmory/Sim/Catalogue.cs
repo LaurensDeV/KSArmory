@@ -226,9 +226,8 @@ public static class Catalogue
     {
         if (refused.Contains(launcher.Munition)) return launcher.Munition;
         if (refused.Contains(launcher.Sensor)) return launcher.Sensor;
-        if (launcher.GunMunition is { } shell && refused.Contains(shell)) return shell;
 
-        return null;
+        return launcher.Guns.SelectMany(g => g.Belts).Select(b => b.Munition).FirstOrDefault(refused.Contains);
     }
 
     private static int Merge<T>(IReadOnlyList<T> from, List<T> into, Func<T, string> keyOf,

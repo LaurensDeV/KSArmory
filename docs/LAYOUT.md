@@ -207,7 +207,8 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `Sim/FireLadder.cs` | **why a system is not shooting** — the gates in order, and the first one that says no |
 | `Sim/OpticHold.cs` | **why a director is not looking at what it has bracketed** — the same question for the sight, in the precedence the head's own aim applies |
 | `Sim/DriveStatus.cs` | which drives the engine is still accepting writes for, latched per channel |
-| `Sim/GunChannel.cs` | the cannon's belt, burst position and next-round timing |
+| `Sim/GunChannel.cs` | the cannon's belts, burst position and next-round timing, how fast its barrels turn and how hot they are — **a burst is owed from the press and leaves once they are up to speed** |
+| `Sim/GunDispersion.cs` | where one round of a cannon's spread goes, picked by its number so a burst repeats — **applied as the round leaves and nowhere in the lead**, which aims down the middle |
 | `Sim/GunProfile.cs` | a further cannon on a launcher's mount (`<Gun>`), and `IGunSpec`, what every cannon is read through, the launcher's own included |
 | `Sim/GunRecoil.cs` | how far a barrel has run back since the gun fired — **drawn only**, because the round has left before the barrel moves |
 | `Sim/BallisticLead.cs` | where an unguided round must be aimed to arrive where the target will be — **its acceleration included**, because a lead on velocity alone misses anything slowing or falling by ½·a·t² — and **flown through the air and the pull of whichever body it is on**, because distance over muzzle speed times a five-inch fuse 24 s early at 15.7 km, 5.5 km short |

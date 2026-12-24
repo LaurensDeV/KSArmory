@@ -364,6 +364,23 @@ public sealed class LauncherProfile : IGunSpec
     /// <summary>What one complete round in the belt weighs (kg), case and charge included; see <see cref="StoreMassKg"/>.</summary>
     public float GunRoundMassKg;
 
+    /// <summary>The belts the cannon can be fed from after its own <see cref="GunMunition"/>.</summary>
+    public GunBelt[] GunExtraBelts { get; init; } = [];
+
+    /// <inheritdoc cref="IGunSpec.DispersionDeg"/>
+    public float GunDispersionDeg;
+
+    /// <summary>
+    /// How long the barrels take to reach speed before the first round may leave (s), which the drawn cluster
+    /// then follows in place of <see cref="GunRotorSpinUpSeconds"/>. Zero fires at once.
+    /// </summary>
+    public float GunSpinUpSeconds;
+
+    /// <inheritdoc cref="IGunSpec.HeatPerShot"/>
+    public float GunHeatPerShot;
+    public float GunHeatLossPerSecond;
+    public float GunMaxHeat;
+
     /// <summary>Cyclic rate, rounds per minute across all barrels.</summary>
     public float GunRoundsPerMinute = 2500f;
 
@@ -385,7 +402,7 @@ public sealed class LauncherProfile : IGunSpec
     public float GunRecoilSeconds = 0.08f;
     public float GunReturnSeconds = 0.6f;
 
-    /// <summary>How long the barrel cluster takes to come up to speed and to run down (s).</summary>
+    /// <summary>How long the drawn barrel cluster takes to come up to speed and to run down (s).</summary>
     public float GunRotorSpinUpSeconds = 0.2f;
     public float GunRotorSpinDownSeconds = 1.0f;
 
@@ -419,6 +436,7 @@ public sealed class LauncherProfile : IGunSpec
     public IReadOnlyList<IGunSpec> Guns => _guns ??= HasCannon ? [this, .. ExtraGuns] : [];
 
     private IGunSpec[]? _guns;
+    private GunBelt[]? _belts;
 
     /// <summary>
     /// Where each cannon's barrels start in one count across all of them, which is how a round names
@@ -453,6 +471,13 @@ public sealed class LauncherProfile : IGunSpec
     double3[] IGunSpec.Muzzles => GunMuzzles;
     int IGunSpec.Ammo => GunAmmo;
     float IGunSpec.RoundMassKg => GunRoundMassKg;
+    GunBelt[] IGunSpec.Belts => _belts ??= GunMunition is null ? [] : [new(GunMunition, GunAmmo, GunRoundMassKg), .. GunExtraBelts];
+    float IGunSpec.DispersionDeg => GunDispersionDeg;
+    float IGunSpec.SpinUpSeconds => GunSpinUpSeconds;
+    float IGunSpec.SpinDownSeconds => GunRotorSpinDownSeconds;
+    float IGunSpec.HeatPerShot => GunHeatPerShot;
+    float IGunSpec.HeatLossPerSecond => GunHeatLossPerSecond;
+    float IGunSpec.MaxHeat => GunMaxHeat;
     float IGunSpec.RoundsPerMinute => GunRoundsPerMinute;
     int IGunSpec.BurstRounds => GunBurstRounds;
     float IGunSpec.BurstGapSeconds => GunBurstGapSeconds;

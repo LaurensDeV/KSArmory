@@ -444,10 +444,23 @@ launcher can have tubes, cannon, or both.
 | `GunBurstRounds`, `GunBurstGapSeconds` | whole number; number | `12`, `0.55` | Rounds per automatic burst, and the pause between bursts. |
 | `GunReloadSeconds` | number | `0` | Seconds after the belt runs out before it refills. `0` means never. |
 | `GunRoundMassKg` | number | `0` | Mass of one complete round in the belt, kg. Subtracted from the part as it fires, like `StoreMassKg`. |
+| `GunDispersionDeg` | number | `0` | Spread: the half-angle of the cone eight rounds in ten stay inside. A gun published as 8 mrad across at 80% is `0.23`. `0` puts every round down the middle. |
+| `GunSpinUpSeconds` | number | `0` | How long the barrels take to reach speed before the first round leaves. They run down in `GunRotorSpinDownSeconds`, and a burst fired before then waits less. |
+| `GunHeatPerShot`, `GunHeatLossPerSecond`, `GunMaxHeat` | number | `0` | Overheating, in any unit you like. Each round adds heat, some is lost every second, and at `GunMaxHeat` the gun stops until it has cooled to a third of it. `0` for `GunMaxHeat` never overheats; anything else needs a `GunHeatLossPerSecond`. |
 | `GunArmamentLabel` | text | `Cannon` | What the panel calls the cannon. |
 | `GunSoundId` | text | KSArmory's cannon loop | A `<CompoundSound>` from your asset files, looped while firing. |
 | `GunshotSoundId` | text | none | A `<Sound>` played once per round, for a slow-firing gun. On its own it replaces the loop. |
 | `MuzzleFlashEffect` | text | KSArmory's | A `<ParticleEmitter>` from your asset files, shown at the muzzles. |
+
+**Several kinds of ammunition.** `GunMunition` and `GunAmmo` are the first belt. Each `<Belt>` child is
+another the operator can switch to on the cannon's row under **Components**. Auto-engage never switches.
+A belt that runs dry refills after `GunReloadSeconds` whether or not it is the one in use.
+
+```xml
+<Launcher PartId="MyGun_Mount" GunMunition="HE" GunAmmo="300">
+  <Belt Munition="AP" Ammo="150" />
+</Launcher>
+```
 
 **Moving gun parts (visual only).** These ride the elevating gun and do not affect where rounds
 go. The ram, feed and rotor markers each need their pin or pivot, measured from the turret pivot, or
@@ -458,7 +471,7 @@ the launcher is refused.
 | `GunBarrelMarker`, `GunRecoilMetres`, `GunRecoilSeconds`, `GunReturnSeconds` | text; number; number; number | none, `0`, `0.08`, `0.6` | A barrel that recoils when the gun fires and then returns. |
 | `GunCylinderMarker` + `GunCylinderPinFromTurret`, `GunRodMarker` + `GunRodPinFromTurret` | text; three numbers, `x, y, z`; text; three numbers, `x, y, z` | none | An elevation ram: a cylinder on the turret and a rod on the gun. |
 | `GunFeedMarker` + `GunFeedPivotFromTurret`, `GunFeedRatio` | text; three numbers, `x, y, z`; number | none, `0` | A body on the turret that turns by this fraction of the gun's elevation about its own pin: an ammunition feed, or a tracking radar. |
-| `GunRotorMarker` + `GunRotorPivotFromTurret`, `GunRotorSpinUpSeconds`, `GunRotorSpinDownSeconds` | text; three numbers, `x, y, z`; number; number | none, `0.2`, `1.0` | A rotary barrel cluster that spins while firing. |
+| `GunRotorMarker` + `GunRotorPivotFromTurret`, `GunRotorSpinUpSeconds`, `GunRotorSpinDownSeconds` | text; three numbers, `x, y, z`; number; number | none, `0.2`, `1.0` | A rotary barrel cluster that spins while firing. With a `GunSpinUpSeconds` the cluster comes up in that time instead. |
 
 **Post-boost bus.** For a missile bus that carries warheads to several targets, as the built-in
 Heavy MIRV Bus does. Read only when the matching ballistic-computer setting is on: the hop engine
@@ -514,9 +527,22 @@ picked in the switcher fires. List the short-range cannon first, so a close targ
 | `BurstRounds`, `BurstGapSeconds` | whole number; number | `12`, `0.55` | Rounds per automatic burst, and the pause between bursts. |
 | `ReloadSeconds` | number | `0` | Seconds after its belt runs out before it refills. `0` means never. |
 | `RoundMassKg` | number | `0` | Mass of one round in its belt, kg. |
+| `DispersionDeg` | number | `0` | As `GunDispersionDeg`. |
+| `SpinUpSeconds`, `SpinDownSeconds` | number | `0`, `1` | As `GunSpinUpSeconds`, and how long the barrels take to run down. |
+| `HeatPerShot`, `HeatLossPerSecond`, `MaxHeat` | number | `0` | As the launcher's `GunHeatPerShot`, `GunHeatLossPerSecond` and `GunMaxHeat`. |
 | `SoundId` | text | KSArmory's cannon loop | As `GunSoundId`. |
 | `GunshotSoundId` | text | none | As the launcher's `GunshotSoundId`. |
 | `MuzzleFlashEffect` | text | KSArmory's | A `<ParticleEmitter>` shown at this cannon's muzzles. |
+
+### `<Belt>`: another belt for a cannon
+
+A child of a `<Launcher>` with a cannon, or of a `<Gun>`.
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `Munition` | name | required | The round in it. |
+| `Ammo` | whole number | `480` | How many. |
+| `RoundMassKg` | number | `0` | Mass of one, kg. |
 
 ### Gear inside the launcher part
 

@@ -32,6 +32,9 @@ VIA = {
     "SystemConfig.GunsEnabled": "EnabledIn",
     "SystemConfig.BeamEnabled": "EnabledIn",
 
+    # One entry a cannon, so the row's buttons go through the method that grows the array.
+    "SystemConfig.GunBelts": "FeedGun",
+
     # A policy object rather than a value: the reference never changes. Its own team is the switcher
     # row's flag, written through SetTeam for every system and director on the craft; the rest of it
     # is the team's, copied from Config.TeamRules each frame.

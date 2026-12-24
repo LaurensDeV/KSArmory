@@ -349,10 +349,11 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     private MunitionProfile? _roundsAs;
 
     // Falls back to the missile so a launcher with no cannon still answers.
-    private MunitionProfile Shell => ShellOf(_activeGun);
+    /// <summary>The round the cannon the mount is laid for is fed with.</summary>
+    public MunitionProfile Shell => ShellOf(_activeGun);
 
-    private MunitionProfile ShellOf(int gun) => gun < Profile.Guns.Count && Profile.Guns[gun].Munition is { } named
-                                                    ? Catalogue.MunitionNamed(named)
+    private MunitionProfile ShellOf(int gun) => gun < Profile.Guns.Count && Profile.Guns[gun].Belts is { Length: > 0 } belts
+                                                    ? Catalogue.MunitionNamed(belts[Math.Min(BeltOf(gun), belts.Length - 1)].Munition)
                                                     : Munition;
 
     /// <inheritdoc cref="Profile"/>
@@ -394,12 +395,11 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
         // Picks each barrel's tracers.
         public long[] BarrelRounds = [];
-        public double ReloadTimer;
         public double LastShotClock = double.NegativeInfinity;
-
-        // What a shell is drawn as (DrawShellBodies), from its munition's BodyModel.
-        public PartModel? ShellModel;
     }
+
+    // What a shell is drawn as (DrawShellBodies), by its munition's BodyModel.
+    private readonly Dictionary<string, PartModel?> _shellModels = [];
 
     private GunState[] _gunStates = [new()];
 
@@ -430,6 +430,18 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
     public int GunAmmoOf(int gun) => gun >= 0 && gun < _gunStates.Length ? _gunStates[gun].Channel.Ammo : 0;
 
+    public int GunAmmoOf(int gun, int belt) => gun >= 0 && gun < _gunStates.Length ? _gunStates[gun].Channel.AmmoOf(belt) : 0;
+
+    /// <summary>Which of its belts a cannon is fed from, in <see cref="IGunSpec.Belts"/> order.</summary>
+    public int BeltOf(int gun) => gun >= 0 && gun < _gunStates.Length ? _gunStates[gun].Channel.Belt : 0;
+
+    /// <summary>How hot a cannon is as a share of the heat it stops at; zero for one that cannot overheat.</summary>
+    public double GunHeatOf(int gun)
+        => gun >= 0 && gun < _gunStates.Length && gun < Profile.Guns.Count && Profile.Guns[gun].MaxHeat > 0f
+               ? _gunStates[gun].Channel.Heat / Profile.Guns[gun].MaxHeat : 0.0;
+
+    public bool GunOverheated(int gun) => gun >= 0 && gun < _gunStates.Length && _gunStates[gun].Channel.Overheated;
+
     public double GunSecondsSinceShotOf(int gun)
         => gun >= 0 && gun < _gunStates.Length ? _clock - _gunStates[gun].LastShotClock : double.PositiveInfinity;
 
@@ -437,6 +449,15 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     // and otherwise the trigger's.
     private void SelectGun()
     {
+        for (int i = 0; i < _gunStates.Length && i < Profile.Guns.Count; i++)
+        {
+            int belt = _policy.BeltOf(i);
+            if (belt == _gunStates[i].Channel.Belt || belt >= Profile.Guns[i].Belts.Length) continue;
+
+            _gunStates[i].Channel.Feed(belt, Profile.Guns[i]);
+            Announce($"{Profile.Guns[i].Label} fed {ShellOf(i).DisplayName}");
+        }
+
         if (_gunStates.Length <= 1 || ActiveGun.Channel.BurstRemaining > 0) return;
 
         int chosen = TriggerGun;
@@ -465,7 +486,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         for (int i = 0; i < _gunStates.Length; i++)
         {
             _gunStates[i] = new GunState();
-            if (i < profile.Guns.Count) _gunStates[i].Channel.Fill(profile.Guns[i].Ammo);
+            if (i < profile.Guns.Count) _gunStates[i].Channel.Fill(profile.Guns[i]);
         }
         _activeGun = 0;
     }
@@ -475,10 +496,9 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         for (int i = 0; i < _gunStates.Length && i < Profile.Guns.Count; i++)
         {
             GunState g = _gunStates[i];
-            g.Channel.Fill(Profile.Guns[i].Ammo);
+            g.Channel.Fill(Profile.Guns[i]);
             g.Channel.Reset();
             g.NextBarrel = 0;
-            g.ReloadTimer = 0.0;
         }
     }
 
@@ -530,14 +550,11 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
            && ShellModelOf(round) is not null && _config.UseRoundBodies && LooseBodyDrawHook.Installed;
 
     private PartModel? ShellModelOf(IProjectile round)
-    {
-        int gun = Profile.GunOfBarrel(RoundLabel.Barrel(round.Tube) - 1);
-        return gun >= 0 && gun < _gunStates.Length ? _gunStates[gun].ShellModel : null;
-    }
+        => round.Munition.BodyModel is { } named ? _shellModels.GetValueOrDefault(named) : null;
 
     private bool AnyShellModel()
     {
-        foreach (GunState g in _gunStates) if (g.ShellModel is not null) return true;
+        foreach (PartModel? model in _shellModels.Values) if (model is not null) return true;
         return false;
     }
 
@@ -770,11 +787,13 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                 _fittings.Clear();
             }
 
-            for (int i = 0; i < _gunStates.Length && i < Profile.Guns.Count; i++)
+            foreach (GunBelt belt in Profile.Guns.SelectMany(g => g.Belts))
             {
-                MunitionProfile shell = ShellOf(i);
-                _gunStates[i].ShellModel = LauncherPart.ModelOfTemplate(shell.BodyModel);
-                if (shell.BodyModel is { } shellModel && _gunStates[i].ShellModel is null)
+                if (Catalogue.MunitionNamed(belt.Munition).BodyModel is not { } shellModel
+                    || _shellModels.ContainsKey(shellModel)) continue;
+
+                _shellModels[shellModel] = LauncherPart.ModelOfTemplate(shellModel);
+                if (_shellModels[shellModel] is null)
                 {
                     Log.Warn($"no subpart template '{shellModel}' - shells will draw as streaks only");
                 }
@@ -874,6 +893,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                 Ammo = Ammo,
                 SalvoSeconds = _salvoTimer,
                 BeltEmpty = ActiveGun.Channel.IsEmpty,
+                GunHeat = GunOverheated(_activeGun) ? GunHeatOf(_activeGun) : 0.0,
 
                 HasFiringSolution = Radar.IsFiringSolution(locked),
                 TrackCount = Radar.Tracks.Count,
@@ -1558,10 +1578,14 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         int barrel = Profile.FirstBarrelOf(_activeGun) + local;
 
         if (!LauncherPart.TryGetGunMuzzleEcl(Platform, Launcher, guns, Profile, barrel,
-                                             PlatformEcl, out double3 muzzle, out double3 axis))
+                                             PlatformEcl, out double3 muzzle, out double3 barrelAxis))
         {
             return;
         }
+
+        // Only here: the lead, the lay and the sight all aim down the middle of the spread.
+        double3 axis = GunDispersion.Scatter(barrelAxis, double.DegreesToRadians(gun.DispersionDeg),
+                                             (ulong)LauncherOrdinal << 32 | (uint)barrel, _gunShotsFired);
 
         MunitionProfile shell = Shell;
 
@@ -1609,7 +1633,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             // A gun still laying misses by this angle times the range, which reads like a lead error.
             if (_ringIsOnGunLead && Vec.Len2(_gunLeadDirection) > 0.0)
             {
-                double off = Vec.AngleBetween(axis, _gunLeadDirection);
+                double off = Vec.AngleBetween(barrelAxis, _gunLeadDirection);
                 double reach = Vec.Len(_gunLeadDirection);
                 Log.Debug(() => $"  shell away: barrel {off * 1000.0:F2} mrad off the lead, "
                                 + $"{off * reach:F1} m at the aim point, fuse {_gunFlightTime:F2} s");
@@ -1680,18 +1704,12 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         // Their own timers: the launcher's reload gate returns early while the tubes are empty.
         for (int i = 0; i < _gunStates.Length && i < Profile.Guns.Count; i++)
         {
-            GunState g = _gunStates[i];
             IGunSpec spec = Profile.Guns[i];
-            if (!g.Channel.IsEmpty || !(spec.ReloadSeconds > 0f))
+            if (_gunStates[i].Channel.Reload(dt, spec) is >= 0 and int belt)
             {
-                g.ReloadTimer = 0.0;
-                continue;
+                Announce($"{spec.Label} {(spec.Belts.Length > 1 ? Catalogue.MunitionNamed(spec.Belts[belt].Munition).DisplayName + " " : "")}"
+                         + "belt replaced");
             }
-            g.ReloadTimer += dt;
-            if (g.ReloadTimer < spec.ReloadSeconds) continue;
-            g.ReloadTimer = 0.0;
-            g.Channel.Fill(spec.Ammo);
-            Announce($"{spec.Label} belt replaced");
         }
         if (ActiveGun.Channel.IsEmpty)
         {
@@ -1718,6 +1736,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
         for (int i = 0; i < fired; i++) FireGun(_burstTrack);
         Log.Debug(() => $"cannon: {fired} round(s) away, {ActiveGun.Channel.Ammo} left");
+        if (ActiveGun.Channel.Overheated) Announce($"{ActiveGunSpec!.Label} overheated");
         if (ActiveGun.Channel.IsEmpty) Announce($"{ActiveGunSpec!.Label} belt empty");
         if (ActiveGun.Channel.BurstRemaining <= 0) _burstTrack = null;
     }
@@ -1994,9 +2013,10 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
         if (GunRotorPart is not null && _drives.Works(DriveChannel.Linkage) && _drives.Works(DriveChannel.Guns))
         {
-            bool firing = _clock - _lastGunShotClock <= 2.0 * Profile.GunRoundInterval;
+            bool firing = _clock - _lastGunShotClock <= 2.0 * Profile.GunRoundInterval || _gunStates[0].Channel.SpinningUp;
             _rotor.Update(dt, firing, GunRotor.FiringRateRadPerSec(Profile),
-                          Profile.GunRotorSpinUpSeconds, Profile.GunRotorSpinDownSeconds);
+                          Profile.GunSpinUpSeconds > 0f ? Profile.GunSpinUpSeconds : Profile.GunRotorSpinUpSeconds,
+                          Profile.GunRotorSpinDownSeconds);
             if (!LauncherPart.TryApplyPose(GunRotorPart,
                     TubeGeometry.RotorPose(Profile, Turret.BearingRad, Turret.ElevationRad, _rotor.AngleRad),
                     "barrel cluster"))
@@ -2830,6 +2850,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             return false;
         }
         if (ActiveGun.Channel.IsEmpty) { Announce("refused: belt empty"); return false; }
+        if (ActiveGun.Channel.Overheated) { Announce("refused: cannon overheated"); return false; }
         if (Travelling) { Announce($"refused: {FireLadder.OnItsWheels}"); return false; }
         if (!GunsAreLaid) { Announce("refused: cannon still laying"); return false; }
 
@@ -2853,7 +2874,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     {
         ArmamentKind.Tubes => Ammo > 0 && IsLaid,
         ArmamentKind.Beam => TriggerHold is not { BindsTrigger: true },
-        _ => Profile.HasCannon && !ActiveGun.Channel.IsEmpty && GunsAreLaid,
+        _ => Profile.HasCannon && !ActiveGun.Channel.IsEmpty && !ActiveGun.Channel.Overheated && GunsAreLaid,
     };
 
     /// <summary>

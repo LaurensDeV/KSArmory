@@ -176,6 +176,9 @@ internal interface ISightPicture : IWeaponPlatform, IWeaponLoadout
 
     /// <summary>Zero if the lead did not solve.</summary>
     double GunFlightSeconds { get; }
+
+    /// <inheritdoc cref="WeaponSystem.Shell"/>
+    MunitionProfile Shell { get; }
 }
 
 /// <summary>

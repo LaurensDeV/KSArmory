@@ -248,7 +248,7 @@ internal static class Sight
 
         if (!leadInView) return;
 
-        MunitionProfile shell = Catalogue.MunitionNamed(system.Profile.GunMunition ?? system.Munition.Name);
+        MunitionProfile shell = system.Shell;
 
         float radius = SightZoom.ApparentPixels(Warhead.LethalRadius(shell.ChargeKg), track.Range,
                                                 double.RadiansToDegrees(KsaWorld.ViewportFovRad(surface.Index)),

@@ -31,6 +31,9 @@ internal readonly record struct FireConditions
     public required double SalvoSeconds { get; init; }
     public required bool BeltEmpty { get; init; }
 
+    /// <summary>The heat of a cannon that has overheated, as a share of what it stopped at; zero for one that has not.</summary>
+    public double GunHeat { get; init; }
+
     public required bool HasFiringSolution { get; init; }
     public required int TrackCount { get; init; }
 
@@ -165,6 +168,7 @@ internal static class FireLadder
         {
             if (!policy.GunsEnabled) return Binding("cannon are switched off");
             if (now.BeltEmpty) return Binding("belt empty");
+            if (now.GunHeat > 0.0) return Binding($"overheated ({now.GunHeat * 100.0:F0}%, fires again at {GunChannel.CooledShare * 100.0:F0}%)");
 
             // A burst goes where the guns are laid, so the drives are all the trigger waits for.
             // Every rung below is automatic fire choosing a target.

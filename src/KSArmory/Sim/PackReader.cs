@@ -654,6 +654,7 @@ public static class PackReader
 
             GunMunition = r.OptionalReference("GunMunition", ownRounds, knownRounds, m => m.Name),
             GunMuzzles = r.Muzzles(),
+            GunExtraBelts = r.Belts(ownRounds, knownRounds),
             ExtraGuns = r.Guns(ownRounds, knownRounds),
 
             SlewRateDeg = r.Number("SlewRateDeg", 70f),
@@ -685,6 +686,11 @@ public static class PackReader
             GunAmmo = r.Count("GunAmmo", 480),
             StoreMassKg = r.Number("StoreMassKg", 0f),
             GunRoundMassKg = r.Number("GunRoundMassKg", 0f),
+            GunDispersionDeg = r.Number("GunDispersionDeg", 0f),
+            GunSpinUpSeconds = r.Number("GunSpinUpSeconds", 0f),
+            GunHeatPerShot = r.Number("GunHeatPerShot", 0f),
+            GunHeatLossPerSecond = r.Number("GunHeatLossPerSecond", 0f),
+            GunMaxHeat = r.Number("GunMaxHeat", 0f),
             GunRoundsPerMinute = r.Number("GunRoundsPerMinute", 2500f),
             GunBurstRounds = r.Count("GunBurstRounds", 12),
             GunBurstGapSeconds = r.Number("GunBurstGapSeconds", 0.55f),
@@ -709,6 +715,12 @@ public static class PackReader
         List<BuiltInComponent> declared = r.Provides();
         string fireControl = r.Text("FireControlLabel") ?? $"{launcher.DisplayName} fire control";
         bool mintRows = r.Flag("MintRows", true);
+
+        if (launcher.GunExtraBelts.Length > 0 && !launcher.HasCannon)
+        {
+            r.Fault("declares a <Belt> without a GunMunition; the first belt is the launcher's own");
+        }
+        if (NeverCools(launcher)) r.Fault("sets GunMaxHeat without a GunHeatLossPerSecond, so once hot it would never fire again");
 
         if (launcher.ExtraGuns.Length > 0 && !launcher.HasCannon)
         {
@@ -772,6 +784,8 @@ public static class PackReader
                            });
     }
 
+    private static bool NeverCools(IGunSpec gun) => gun.MaxHeat > 0f && !(gun.HeatLossPerSecond > 0f);
+
     // The component row a launcher implies. Minted rather than asked for: the two registries have
     // to agree, and a launcher missing from this one is recognised by fire control and invisible to
     // the panel, which looks exactly like a part that never loaded.
@@ -785,14 +799,8 @@ public static class PackReader
             new(WeaponRole.Sensor, Resolved(launcher.Sensor, ownSets, knownSets, s => s.Name)?.DisplayName ?? launcher.Sensor),
         ];
 
-        if (launcher.GunMunition is { } shell)
+        foreach (string round in launcher.Guns.SelectMany(g => g.Belts).Select(b => b.Munition))
         {
-            provides.Add(new(WeaponRole.Gun,
-                             Resolved(shell, ownRounds, knownRounds, m => m.Name)?.DisplayName ?? shell));
-        }
-        foreach (GunProfile gun in launcher.ExtraGuns)
-        {
-            if (gun.Munition is not { } round) continue;
             provides.Add(new(WeaponRole.Gun,
                              Resolved(round, ownRounds, knownRounds, m => m.Name)?.DisplayName ?? round));
         }
@@ -1291,6 +1299,13 @@ public static class PackReader
                     Muzzles = g.Muzzles(),
                     Ammo = g.Count("Ammo", 480),
                     RoundMassKg = g.Number("RoundMassKg", 0f),
+                    ExtraBelts = g.Belts(ownRounds, knownRounds),
+                    DispersionDeg = g.Number("DispersionDeg", 0f),
+                    SpinUpSeconds = g.Number("SpinUpSeconds", 0f),
+                    SpinDownSeconds = g.Number("SpinDownSeconds", 1f),
+                    HeatPerShot = g.Number("HeatPerShot", 0f),
+                    HeatLossPerSecond = g.Number("HeatLossPerSecond", 0f),
+                    MaxHeat = g.Number("MaxHeat", 0f),
                     RoundsPerMinute = g.Number("RoundsPerMinute", 2500f),
                     BurstRounds = g.Count("BurstRounds", 12),
                     BurstGapSeconds = g.Number("BurstGapSeconds", 0.55f),
@@ -1301,12 +1316,34 @@ public static class PackReader
                 };
                 if (gun.Munition is null) g.Fault("needs a Munition");
                 if (gun.Muzzles.Length == 0) g.Fault("needs at least one <Muzzle>");
+                if (NeverCools(gun)) g.Fault("sets MaxHeat without a HeatLossPerSecond, so once hot it would never fire again");
 
                 if (g.Sound()) guns.Add(gun);
                 else _sound = false;
             }
 
             return [.. guns];
+        }
+
+        public GunBelt[] Belts(List<MunitionProfile> ownRounds, IReadOnlyList<MunitionProfile> knownRounds)
+        {
+            _taken.Add("Belt");
+
+            List<GunBelt> belts = [];
+            foreach (XElement el in element.Elements("Belt"))
+            {
+                Reader b = new(el, source, "Belt", faults);
+                b.Describe(_name);
+
+                string? round = b.OptionalReference("Munition", ownRounds, knownRounds, m => m.Name);
+                if (el.Attribute("Munition") is null) b.Fault("needs a Munition");
+                GunBelt belt = new(round ?? "", b.Count("Ammo", 480), b.Number("RoundMassKg", 0f));
+
+                if (b.Sound()) belts.Add(belt);
+                else _sound = false;
+            }
+
+            return [.. belts];
         }
 
         public double3[] Muzzles()

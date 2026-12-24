@@ -1154,9 +1154,10 @@ internal sealed class Bridge : IViewPose
 
             string trigger = command.String("trigger");
             if (trigger == "cannon") e.Weapon.TriggerArmament = ArmamentKind.Belt;
-            if (command.Has("gun")) e.Weapon.TriggerGun = (int)command.Number("gun", 0.0);
             else if (trigger == "tubes") e.Weapon.TriggerArmament = ArmamentKind.Tubes;
             else if (trigger == "beam") e.Weapon.TriggerArmament = ArmamentKind.Beam;
+            if (command.Has("gun")) e.Weapon.TriggerGun = (int)command.Number("gun", 0.0);
+            if (command.Has("belt")) p.FeedGun(e.Weapon.TriggerGun, (int)command.Number("belt", 0.0));
 
             string seeker = command.String("seeker");
             if (seeker.Length > 0)
@@ -1186,6 +1187,9 @@ internal sealed class Bridge : IViewPose
                     _ => "tubes",
                 },
                 ["gun"] = e.Weapon.Profile.Guns.Count > 1 ? e.Weapon.Profile.Guns[e.Weapon.TriggerGun].Label : null,
+                ["fed"] = e.Weapon.Profile.HasCannon ? e.Weapon.Shell.Name : null,
+                ["belt_left"] = e.Weapon.Profile.HasCannon ? e.Weapon.GunAmmoOf(e.Weapon.TriggerGun) : null,
+                ["gun_heat"] = e.Weapon.Profile.HasCannon ? e.Weapon.GunHeatOf(e.Weapon.TriggerGun) : null,
                 ["hold"] = e.Weapon.Hold,
                 ["turret"] = p.TurretSpin ? "spin" : p.TurretManual ? "manual" : p.TurretTracking ? "track" : "stow",
                 ["ring_on_gun_lead"] = e.Weapon.RingClaimsGunLead,

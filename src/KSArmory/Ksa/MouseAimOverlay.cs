@@ -91,7 +91,7 @@ internal static class MouseAimOverlay
             && KsaWorld.TryProjectEgoOrClamp(main, leadEgo, out float2 leadAt, out bool leadInView) && leadInView)
         {
             // What one shell covers at that range is how close counts as on.
-            MunitionProfile shell = Catalogue.MunitionNamed(system.Profile.GunMunition ?? system.Munition.Name);
+            MunitionProfile shell = system.Shell;
             float tolerance = Math.Max(FireCueMinPx,
                 SightZoom.ApparentPixels(Warhead.LethalRadius(shell.ChargeKg), held.Range,
                                          double.RadiansToDegrees(KsaWorld.ViewportFovRad(main)), viewport.Size.Y));

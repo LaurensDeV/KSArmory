@@ -11,7 +11,7 @@ ignored.
 
 `docs/WEAPON-PACKS.md` is the same surface written for the author, with the reasons attached.
 
-**Definition schema 1.** 20 elements, 268 attributes, 15 entry-point lines.
+**Definition schema 1.** 21 elements, 282 attributes, 15 entry-point lines.
 
 ## Entry point
 
@@ -198,6 +198,11 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | `GunAmmo` | whole number | `480` |
 | `StoreMassKg` | number | `0` |
 | `GunRoundMassKg` | number | `0` |
+| `GunDispersionDeg` | number | `0` |
+| `GunSpinUpSeconds` | number | `0` |
+| `GunHeatPerShot` | number | `0` |
+| `GunHeatLossPerSecond` | number | `0` |
+| `GunMaxHeat` | number | `0` |
 | `GunRoundsPerMinute` | number | `2500` |
 | `GunBurstRounds` | whole number | `12` |
 | `GunBurstGapSeconds` | number | `0.55` |
@@ -332,6 +337,12 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | `Munition` | name | *none* |
 | `Ammo` | whole number | `480` |
 | `RoundMassKg` | number | `0` |
+| `DispersionDeg` | number | `0` |
+| `SpinUpSeconds` | number | `0` |
+| `SpinDownSeconds` | number | `1` |
+| `HeatPerShot` | number | `0` |
+| `HeatLossPerSecond` | number | `0` |
+| `MaxHeat` | number | `0` |
 | `RoundsPerMinute` | number | `2500` |
 | `BurstRounds` | whole number | `12` |
 | `BurstGapSeconds` | number | `0.55` |
@@ -339,6 +350,14 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | `SoundId` | text | *none* |
 | `GunshotSoundId` | text | *none* |
 | `MuzzleFlashEffect` | text | *none* |
+
+### `<Belt>` - child of `<Launcher>`
+
+| Attribute | Reads | Default |
+| --- | --- | --- |
+| `Munition` | name | **required** |
+| `Ammo` | whole number | `480` |
+| `RoundMassKg` | number | `0` |
 
 ### `<Stage>` - child of `<Munition>`
 

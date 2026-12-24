@@ -429,6 +429,31 @@ internal sealed partial class Ui
         ImGui.TextDisabled(_system.GunsAreLaid ? "  laid" : "  not laid");
     }
 
+    private void DrawGunState(Armament arm)
+    {
+        if (arm.Belts.Count > 1)
+        {
+            for (int i = 0; i < arm.Belts.Count; i++)
+            {
+                if (i > 0) ImGui.SameLine();
+
+                string round = Catalogue.MunitionNamed(arm.Belts[i].Munition).DisplayName;
+                if (ImGui.RadioButton($"{round} ({_system.GunAmmoOf(arm.Gun, i)})##belt{arm.Gun}.{i}", _policy.BeltOf(arm.Gun) == i))
+                {
+                    _policy.FeedGun(arm.Gun, i);
+                }
+            }
+            Tip("What the cannon is fed. Changing it ends the burst in progress.");
+        }
+
+        if (_system.GunHeatOf(arm.Gun) is var heat and > 0.0)
+        {
+            string hot = $"  {heat * 100.0:F0}% of the heat it stops at";
+            if (_system.GunOverheated(arm.Gun)) ImGui.TextColored(Red, hot);
+            else ImGui.TextDisabled(hot);
+        }
+    }
+
     // The set's numbers are on the Tuning tab: they belong to the shared profile.
     private void DrawSensorComponent(ComponentProfile kind)
     {
@@ -503,12 +528,14 @@ internal sealed partial class Ui
             if (arm.Kind != kind) continue;
 
             (int remaining, bool firing) = LiveState(_system, arm);
+            Armament fed = kind == ArmamentKind.Belt ? arm.FedFrom(_system.BeltOf(arm.Gun)) : arm;
 
-            if (firing) ImGui.TextColored(Red, arm.Describe(remaining, firing));
-            else ImGui.Text(arm.Describe(remaining, firing));
+            if (firing) ImGui.TextColored(Red, fed.Describe(remaining, firing));
+            else ImGui.Text(fed.Describe(remaining, firing));
 
             ImGui.SameLine();
             ImGui.Checkbox($"live##{kind}{arm.Gun}", ref Armament.EnabledIn(_policy, kind));
+            if (kind == ArmamentKind.Belt) DrawGunState(arm);
         }
     }
 

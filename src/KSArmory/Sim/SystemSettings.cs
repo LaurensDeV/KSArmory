@@ -16,6 +16,7 @@ public sealed class SystemSettings
     public bool MissilesEnabled { get; set; } = true;
     public bool GunsEnabled { get; set; } = true;
     public bool BeamEnabled { get; set; } = true;
+    public int[] GunBelts { get; set; } = [];
     public int RoundsPerTarget { get; set; } = 2;
     public bool MouseAim { get; set; }
     public bool TurretTracking { get; set; } = true;
@@ -48,6 +49,7 @@ public sealed class SystemSettings
             MissilesEnabled = config.MissilesEnabled,
             GunsEnabled = config.GunsEnabled,
             BeamEnabled = config.BeamEnabled,
+            GunBelts = [.. config.GunBelts],
             RoundsPerTarget = config.RoundsPerTarget,
             MouseAim = config.MouseAim,
             TurretTracking = config.TurretTracking,
@@ -105,6 +107,7 @@ public sealed class SystemSettings
         config.MissilesEnabled = MissilesEnabled;
         config.GunsEnabled = GunsEnabled;
         config.BeamEnabled = BeamEnabled;
+        config.GunBelts = [.. GunBelts ?? []];
         config.RoundsPerTarget = Math.Max(1, RoundsPerTarget);
         config.MouseAim = MouseAim;
         config.TurretTracking = TurretTracking;
@@ -141,6 +144,7 @@ public sealed class SystemSettings
                || MissilesEnabled != other.MissilesEnabled
                || GunsEnabled != other.GunsEnabled
                || BeamEnabled != other.BeamEnabled
+               || !(GunBelts ?? []).AsSpan().SequenceEqual(other.GunBelts ?? [])
                || RoundsPerTarget != other.RoundsPerTarget
                || MouseAim != other.MouseAim
                || TurretTracking != other.TurretTracking

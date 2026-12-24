@@ -32,10 +32,8 @@ internal sealed partial class Ui
     // Rounds the guidance node does not already tune: a second armament's round is otherwise unreachable.
     private void DrawOtherArmamentRounds()
     {
-        IReadOnlyList<Armament> armaments = _fit.Armaments;
-        for (int i = 0; i < armaments.Count; i++)
+        foreach (Armament arm in _fit.Armaments.SelectMany(a => a.Belts.Count > 1 ? a.Belts.Select((_, belt) => a.FedFrom(belt)) : [a]))
         {
-            Armament arm = armaments[i];
             if (arm.Kind == ArmamentKind.Beam) continue;
 
             bool other = arm.Munition != _munition.Name;
@@ -48,12 +46,12 @@ internal sealed partial class Ui
 
             if (other)
             {
-                ImGui.Checkbox($"Timed airburst (flak)##{arm.Label}", ref round.TimedFuse);
+                ImGui.Checkbox($"Timed airburst (flak)##{arm.Label}{round.Name}", ref round.TimedFuse);
                 Tip("On: rounds burst at the lead solution's flight time, and the proximity fuse still "
                     + "runs. Off: rounds burst on proximity only.");
             }
 
-            if (arm.Kind == ArmamentKind.Belt) DrawTracers(round, arm.Label);
+            if (arm.Kind == ArmamentKind.Belt) DrawTracers(round, $"{arm.Label}{round.Name}");
         }
     }
 

@@ -2407,8 +2407,9 @@ def check_pack_weapons(root, asset_roots, core_subparts, own_prefixes):
                     problems += 1
 
             # Only this pack's own rounds; a qualified name is somebody else's and has its own art.
-            for attribute in ("Munition", "GunMunition"):
-                key = el.get(attribute)
+            named = [(attribute, el.get(attribute)) for attribute in ("Munition", "GunMunition")]
+            named += [("GunMunition", gun.get("Munition")) for tag in ("Gun", "Belt") for gun in el.iter(tag)]
+            for attribute, key in named:
                 if key is None or ":" in key or key not in rounds:
                     continue
                 problems_here, checked_here = _check_pack_round(

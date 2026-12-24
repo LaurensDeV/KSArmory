@@ -156,6 +156,7 @@ public class SystemSettingsTests
         field.SetValue(config, current switch
         {
             bool b => !b,
+            int[] => (int[])[0, 2],
             int i => i + 7,
             float f => f + 13.5f,
             _ => throw new InvalidOperationException(
@@ -186,7 +187,8 @@ public class SystemSettingsTests
 
         foreach (System.Reflection.FieldInfo f in Persistable())
         {
-            Assert.True(Equals(f.GetValue(written), f.GetValue(read)),
+            Assert.True(System.Collections.StructuralComparisons.StructuralEqualityComparer
+                              .Equals(f.GetValue(written), f.GetValue(read)),
                         $"SystemConfig.{f.Name} does not survive a save — it is missing from "
                         + "SystemSettings.From or ApplyTo, and comes back at its default");
         }
