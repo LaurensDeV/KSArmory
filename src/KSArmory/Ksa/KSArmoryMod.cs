@@ -53,6 +53,7 @@ public sealed class KSArmoryMod
 
     // One WeaponSystem per launcher fitted, each with its own policy; Config stays shared.
     private WeaponSystems? _roster;
+    private ModRequests? _requests;
 
     // One head per optical director fitted. Crewed independently of the weapons: a craft with a
     // director and no armament gets one, and a craft with a launcher and no director gets none.
@@ -252,6 +253,8 @@ public sealed class KSArmoryMod
         _roster.DirectorFor = part => _heads.OnPart(part);
         _searchSets = new SearchSets(_config);
         _roster.PictureFor = _picture.BestFor;
+        _requests = new ModRequests(_roster);
+        ModFeed.WeaponsOn = _requests.WeaponsOn;
         _heads.PictureFor = _picture.BestFor;
         _countermeasures = new Countermeasures();
         _icbms = new IcbmComputers(_config);
@@ -417,6 +420,10 @@ public sealed class KSArmoryMod
 
         // The UI pass reads clicks when it runs; with the UI hidden it does not run at all.
         if (!KsaWorld.UiDrawn && KsaWorld.InFlight) UpdateWorldClicks();
+
+        // Where the panel's own trigger is pressed, after the step; then told, so a mod hears of its shot at once.
+        if (_requests is { } requests) ModFeed.Serve(requests.Serve, Log.Warn);
+        ModFeed.Deliver(Log.Warn);
     }
 
     private void Crew()
@@ -1011,6 +1018,8 @@ public sealed class KSArmoryMod
         LetGoOfTheGame();
         KsaWorld.ResetSimStepTracking();
         _roster = null;
+        _requests = null;
+        ModFeed.WeaponsOn = null;
         _ui = null;
         Log.Info("unloaded");
 

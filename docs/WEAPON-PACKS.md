@@ -888,6 +888,50 @@ version this KSArmory reads. `Register` returns a `PackResult` saying how many d
 registered and why each refusal happened, and `Armoury.IsOpen` says whether there is still time to
 register.
 
+## Using weapons from code
+
+A mod with an assembly can also be told what weapons do, and use them. It depends on KSArmory and
+references `KSArmory.dll` as above. Craft are named by their KSA Id, weapons by the part Id of their
+launcher and rounds by their registered name, so none of this needs KSA's assemblies either.
+
+| Event | Raised when | Carries |
+| --- | --- | --- |
+| `Armoury.Fired` | a round leaves a weapon, each shell of a burst included | `ShotFired`: the round's number, the craft, the weapon, the round's name |
+| `Armoury.Hit` | a round damages a craft, once for each craft one burst reaches | `CraftHit`: the craft hit, who fired what, parts damaged and broken, and whether the whole craft went |
+| `Armoury.Over` | a round stops flying | `RoundOver`: the same number as its `ShotFired`, whether it burst, was a dud, expired or was shot down, the craft it ran into, its age |
+
+```csharp
+Armoury.Hit += hit =>
+{
+    if (hit.Destroyed) Score(hit.Craft);
+};
+```
+
+- Events come together at the end of KSArmory's step, on the game's own thread: shots, then hits, then
+  rounds that are over. A handler may do anything a StarMap hook may.
+- A handler that throws is logged and not called again.
+- A laser throws no rounds, so it raises none of these, and damage that follows a hit later, such as a
+  fire, a leak or a blast wave still on its way, is not reported.
+- A big gun battle raises thousands of `Fired` and `Over` events a minute. Keep the handlers cheap.
+
+| Call | Does |
+| --- | --- |
+| `Armoury.WeaponsOn(craft)` | Lists the weapons fitted: part Id, name, stations, rounds left, and why the trigger would be refused now. |
+| `Armoury.Aim(craft, weapon, target, answer)` | Points a weapon at another craft, as a shift-click does. An empty `target` lets go. |
+| `Armoury.Fire(craft, weapon, answer)` | Presses the trigger once, as the FIRE button does. |
+
+```csharp
+Armoury.Aim("Site", "KSArmory_Prefab_Ciws", "Drone 1");
+Armoury.Fire("Site", "KSArmory_Prefab_Ciws", why =>
+{
+    if (why.Length > 0) Console.WriteLine($"not fired: {why}");
+});
+```
+
+`Fire` is refused for everything the button is refused for: nothing locked, still turning, empty,
+overheated. Both calls are carried out after the next step, and `answer` is then given the reason, or
+an empty text when it was done. A gun fires its burst over the steps after the answer.
+
 ## What a pack cannot do
 
 A pack can set every number for flight, warhead, sensor and optics, tube positions and directions,

@@ -3052,6 +3052,37 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         ReleasedAt = ++_releases;
         _rounds.Add(round);
         _roundSet.Add(round);
+
+        if (ModFeed.Fired.Wanted)
+            ModFeed.Fired.Raise(new ShotFired(ModFeed.NumberOf(round), FiredBy, Profile.PartId, round.Munition.Name));
+    }
+
+    // Outlives the craft, as its rounds do.
+    private string FiredBy => Platform is { } shooter ? KsaWorld.DisplayName(shooter) : _looseName;
+
+    private void ReportOver(IProjectile round)
+    {
+        RoundEnded?.Invoke(round);
+        if (!ModFeed.Over.Wanted) return;
+
+        RoundEnd how = round.State switch
+        {
+            RoundState.ShotDown => RoundEnd.ShotDown,
+            RoundState.Dud => RoundEnd.Dud,
+            RoundState.Expired => RoundEnd.Expired,
+            _ => RoundEnd.Burst,
+        };
+        ModFeed.Over.Raise(new RoundOver(ModFeed.NumberOf(round), FiredBy, Profile.PartId, round.Munition.Name, how,
+                                         round.StruckBody is Vehicle struck ? KsaWorld.DisplayName(struck) : "", round.Age));
+    }
+
+    private void ReportHit(Vehicle v, MunitionProfile munition, int damaged, int broken)
+    {
+        if (!ModFeed.Hit.Wanted) return;
+
+        bool destroyed = _pendingKills.Contains(v);
+        ModFeed.Hit.Raise(new CraftHit(KsaWorld.DisplayName(v), FiredBy, Profile.PartId, munition.Name,
+                                       destroyed ? 0 : damaged, destroyed ? 0 : broken, destroyed));
     }
 
     private void DropRound(int index)
@@ -3537,7 +3568,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                          $"{round.DistanceFlown / 1000.0:F1} km out");
 
                 // Here, on the one frame it is reaped: BallisticScenario waits for every warhead to end.
-                RoundEnded?.Invoke(round);
+                ReportOver(round);
                 DropRound(i);
                 continue;
             }
@@ -3572,7 +3603,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                                             _airVelocityAt ??= AirVelocityIntoFrame));
 
             // Not "no longer flying": a shot-down round is reaped above, a frame later.
-            if (round.State is RoundState.Detonated or RoundState.Expired or RoundState.Dud) RoundEnded?.Invoke(round);
+            if (round.State is RoundState.Detonated or RoundState.Expired or RoundState.Dud) ReportOver(round);
 
             switch (round.State)
             {
@@ -4085,6 +4116,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             || !KsaWorld.TryCollectDamageableParts(v, KsaWorld.PositionEcl(v), _partScratch, _partHandles))
         {
             QueueWholeCraft(v);
+            ReportHit(v, munition, 0, 0);
             return;
         }
 
@@ -4099,6 +4131,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             if (_rammed.Count == 0)
             {
                 Announce($"holed {part.Id} on {KsaWorld.DisplayName(v)}");
+                ReportHit(v, munition, 1, 0);
                 return;
             }
 
@@ -4111,6 +4144,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             if (!PartHealth.World.Hit(part, impact, _config.DamageScale))
             {
                 Announce($"hit {part.Id} on {KsaWorld.DisplayName(v)}: {PartHealth.World.Of(part):P0} left");
+                ReportHit(v, munition, 1, 0);
                 return;
             }
         }
@@ -4119,6 +4153,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         if (KsaWorld.LosingThatManyPartsIsFatal(1, _partHandles.Count))
         {
             QueueWholeCraft(v);
+            ReportHit(v, munition, 0, 0);
             return;
         }
 
@@ -4132,6 +4167,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
         queued.Add(part);
         Announce($"1 part(s) broken off {KsaWorld.DisplayName(v)}");
+        ReportHit(v, munition, 1, 1);
     }
 
     // Measurement only: the burst carried by the platform's velocity (the effects) against the
@@ -4384,7 +4420,18 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         if (_pendingKills.Contains(v)) return true;
 
         _burstDamaged.Add(v);
+        _partShares.Clear();
+        _failedParts.Clear();
 
+        if (!Judge(v, burst, elapsed, munition, confirmed)) return false;
+
+        if (ModFeed.Hit.Wanted)
+            ReportHit(v, munition, _partShares.Select(p => p.Index).Union(_failedParts).Count(), _failedParts.Count);
+        return true;
+    }
+
+    private bool Judge(Vehicle v, double3 burst, double elapsed, MunitionProfile munition, bool confirmed)
+    {
         // Without the engine's event slot (KsaWorld.TryQueuePartFailure) whole craft are destroyed.
         if (!_config.DamageIndividualParts || !KsaWorld.CanQueuePartFailures)
         {

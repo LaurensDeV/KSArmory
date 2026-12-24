@@ -11,17 +11,23 @@ ignored.
 
 `docs/WEAPON-PACKS.md` is the same surface written for the author, with the reasons attached.
 
-**Definition schema 1.** 21 elements, 287 attributes, 15 entry-point lines.
+**Definition schema 1.** 21 elements, 287 attributes, 53 entry-point lines.
 
 ## Entry point
 
-What a pack calls. It takes text rather than profiles so that a pack needs no KSA assemblies
-to build; widening it to take a profile type would put that back.
+What a mod with code calls. It takes text and numbers rather than profiles or craft so that a mod
+needs no KSA assemblies to build; widening it to take either would put that back.
 
 ### KSArmory.Armoury
 - `static int Schema { get; }`
 - `static bool IsOpen { get; }`
 - `static PackResult Register(string definitions, string source)`
+- `static event Action<ShotFired>? Fired`
+- `static event Action<CraftHit>? Hit`
+- `static event Action<RoundOver>? Over`
+- `static IReadOnlyList<FittedWeapon> WeaponsOn(string craft)`
+- `static void Fire(string craft, string weapon, Action<string>? answer = null)`
+- `static void Aim(string craft, string weapon, string target, Action<string>? answer = null)`
 ### KSArmory.PackResult
 - `string Source`
 - `int Registered`
@@ -33,6 +39,38 @@ to build; widening it to take a profile type would put that back.
 - `string Name`
 - `string Reason`
 - `override string ToString()`
+### KSArmory.ShotFired
+- `long Round`
+- `string Craft`
+- `string Weapon`
+- `string Munition`
+### KSArmory.RoundOver
+- `long Round`
+- `string Craft`
+- `string Weapon`
+- `string Munition`
+- `RoundEnd How`
+- `string Struck`
+- `double AgeSeconds`
+### KSArmory.CraftHit
+- `string Struck`
+- `string Craft`
+- `string Weapon`
+- `string Munition`
+- `int PartsDamaged`
+- `int PartsBroken`
+- `bool Destroyed`
+### KSArmory.FittedWeapon
+- `string Weapon`
+- `string DisplayName`
+- `int Stations`
+- `int Rounds`
+- `string Holding`
+### KSArmory.RoundEnd
+- `Burst`
+- `Dud`
+- `Expired`
+- `ShotDown`
 
 ## Definition format
 

@@ -291,13 +291,18 @@ def csharp(path, kinds):
         if declaration.group(2):
             for parameter in declaration.group(2).split(","):
                 lines.append(f"- `{parameter.strip()}`")
+        if kinds == "enum":
+            values = text[declaration.end():]
+            values = values[:values.index("}")]
+            lines += [f"- `{v}`" for v in re.findall(r"^    (\w+),", values, re.M)]
 
     for member in re.finditer(r"^\s*public static (?!readonly|class|sealed|record|struct)"
                               r"([\w<>?\[\], ]+?) (\w+)(\([^)]*\))?\s*(?:=>|\{)", text, re.M):
-        signature = f"{member.group(1)} {member.group(2)}{member.group(3) or ' { get; }'}"
+        tail = "" if member.group(1).startswith("event ") else " { get; }"
+        signature = f"{member.group(1)} {member.group(2)}{member.group(3) or tail}"
         lines.append(f"- `static {signature.strip()}`")
 
-    for member in re.finditer(r"^\s*public (?!static|readonly|sealed)([\w<>?\[\], ]+?) (\w+)"
+    for member in re.finditer(r"^\s*public (?!static|readonly|sealed|enum)([\w<>?\[\], ]+?) (\w+)"
                               r"(\([^)]*\))?\s*(?:=>|\{)", text, re.M):
         signature = f"{member.group(1)} {member.group(2)}{member.group(3) or ' { get; }'}"
         lines.append(f"- `{signature.strip()}`")
@@ -347,7 +352,8 @@ def render(seen=None):
 
     total = sum(len(rows) for rows in element_rows.values())
     entry = []
-    for path, kinds in [("Armoury.cs", "class"), ("PackResult.cs", "record struct"), ("PackFault.cs", "record struct")]:
+    for path, kinds in [("Armoury.cs", "class"), ("PackResult.cs", "record struct"), ("PackFault.cs", "record struct"),
+                        ("ModEvents.cs", "record struct"), ("ModEvents.cs", "enum")]:
         entry += csharp(path, kinds)
 
     out += [
@@ -356,8 +362,8 @@ def render(seen=None):
         "",
         "## Entry point",
         "",
-        "What a pack calls. It takes text rather than profiles so that a pack needs no KSA assemblies",
-        "to build; widening it to take a profile type would put that back.",
+        "What a mod with code calls. It takes text and numbers rather than profiles or craft so that a mod",
+        "needs no KSA assemblies to build; widening it to take either would put that back.",
         "",
     ]
     out += entry

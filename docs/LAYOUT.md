@@ -16,11 +16,13 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | --- | --- |
 | **`src/KSArmory/Sim/`** | **no KSA types, linked into the tests wholesale** |
 | `Sim/Catalogue.cs` | **what the mod reads** — the built-ins from `KSArmory/*.xml` plus anything else registered; the only registry |
-| `Sim/Armoury.cs` | **the code surface a weapon pack may bind to**, for the pack that ships an assembly — four members, taking text rather than profiles so a pack needs no game assemblies. A pack with no code never calls it: `InstalledPacks` reads its folder and registers through the same `Register` |
+| `Sim/Armoury.cs` | **the code surface a weapon pack may bind to**, for the mod that ships an assembly: registering weapons, being told what weapons do, and firing them — text and numbers rather than profiles or craft, so it needs no game assemblies. A pack with no code never calls it: `InstalledPacks` reads its folder and registers through the same `Register` |
 | `Sim/PackReader.cs` | somebody else's weapon definitions, read into profiles — **text in, no file access**, so every refusal is testable headlessly |
 | `Sim/PackScan.cs` | where KSArmory looks for somebody else's weapons — **a convention, not a list** |
 | `Sim/PackAudit.cs` | whether what registered can actually be found — the half of validation that has to wait until the world has loaded |
 | `Sim/IPartCatalogue.cs` | **the seam the audit asks what parts exist through** |
+| `Sim/ModEvents.cs` | what a code mod is told: a shot, a hit, a round that is over, and the weapons on a craft |
+| `Sim/ModFeed.cs` | those events and a mod's requests, **both queued to the end of the step** — a handler run where the event happens would be inside the walk over the rounds; one that throws is dropped |
 | `Sim/PackResult.cs` | what one pack got out of registering: how much stuck, and everything that did not |
 | `Sim/CoreDefinitions.cs` | this mod's own definition files, registered **as one unit and before anyone else's** — from its own `[StarMapBeforeMain]`, which StarMap runs ahead of every pack that ships code, and its files read as one unit through `PackFiles` |
 | `Sim/PackFiles.cs` | one mod's definition files read **as one unit** -- every name each declares known to the others, so a launcher may name a round in another file whatever order they sort in; the built-ins and every pack go through it |
@@ -288,6 +290,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `Sim/Vec.cs`, `Sim/DrawAnchor.cs` | vector helpers, the two-instant draw anchor |
 | **`src/KSArmory/Ksa/`** | **everything that binds to the game** |
 | `Ksa/KSArmoryMod.cs` | StarMap entry point and frame hooks |
+| `Ksa/ModRequests.cs` | what a code mod asks of a craft's weapons, served where the panel's own trigger is pressed and stepping between stations as it does |
 | `Ksa/KsaWorld.cs` | most KSA contact is funnelled through this class — keep it that way. **One class in partial files by concern**, so every call site reads `KsaWorld.X` whichever file holds it; this one is the scene, the clock, warp and the save |
 | `Ksa/KsaWorld.Vehicles.cs` | a craft's state, the physics bubble as diagnostics, the census every scan shares, and whether a craft is a platform |
 | `Ksa/KsaWorld.Bodies.cs` | gravity, the air and the ocean, the ground's own motion, sea level, the sun, and what a burst went off in |
