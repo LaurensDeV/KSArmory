@@ -1066,8 +1066,8 @@
       <Battery>
         <MaximumCapacity J="50000" />
       </Battery>
-      <!-- Core's medium probe core's. With nobody aboard, a save requiring a signal leaves a craft
-         without one attitude-only and shuts its engine down every frame. -->
+      <!-- The range of Core's medium probe core. With nobody aboard, a save requiring a signal takes no
+         commands without one and shuts the engine down every frame. -->
       <Antenna>
         <RangePower Km="1000" />
         <RelayConsumed W="5" />

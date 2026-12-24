@@ -717,7 +717,8 @@ subpart `Mk8200` so that `BodyMarker="Mk82"` matches it and nothing else.
 - **A craft flown by its own computer needs a signal.** Since KSA 2026.12.7.6067 a probe is fully
   controllable only with a signal where the save's rules require one, which they do by default, and a
   signal needs an `<Antenna>`. A part carrying `<Control/>` and no antenna, flying a rocket with nobody
-  aboard, is left attitude-only and has its main engine shut down every frame.
+  aboard, takes no commands and has its main engine shut down every frame. Since 2026.12.16.6121 a craft
+  also has to stand 5° above a station's horizon to link with it, unless the save's rules say otherwise.
 - **A convex-hull collider's mesh comes from an atlas marked `HostOnly="true"`.** Since KSA 2026.12.7.6067
   an ordinary `<MeshAtlas>` skips every mesh whose name starts with `_Col`, so a `<ConvexHull>` naming
   `_ColMesh_...` out of the part's own `.glb` resolves to nothing and the part is hidden from the editor.

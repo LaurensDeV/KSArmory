@@ -2,7 +2,7 @@
 
 Everything here comes out of the shipped assemblies of **KSA build 2026.9.10.5438**, read with
 `tools/apidump`, or out of the StarMap sources, and was rechecked against **2026.9.22.5482**
-and again against **2026.10.7.5541**, **2026.10.10.5554**, **2026.10.13.5602**, **2026.10.19.5638**, **2026.10.25.5707**, **2026.11.10.5801**, **2026.11.16.5901**, **2026.11.25.5949** and **2026.12.7.6067** wherever those builds changed a type this mod uses. KSA is pre-release and unofficially moddable:
+and again against **2026.10.7.5541**, **2026.10.10.5554**, **2026.10.13.5602**, **2026.10.19.5638**, **2026.10.25.5707**, **2026.11.10.5801**, **2026.11.16.5901**, **2026.11.25.5949**, **2026.12.7.6067** and **2026.12.16.6121** wherever those builds changed a type this mod uses. KSA is pre-release and unofficially moddable:
 none of this is documented by RocketWerkz, and **it will drift between game builds**. Re-run
 the dumper rather than trusting this file after an update.
 
@@ -1120,19 +1120,32 @@ A solid motor has to be declared `<SolidRocket>`; a `<Rocket>` round one throws 
 
 ## A craft is controllable only with an able crew or a powered probe core, and a signal
 
-**Since 2026.12.7.6067 a probe also needs a signal.** `IsControllable` (`Vehicle.cs:780`) is now
-`Authority == ControlAuthority.Full`, and `ComputeAuthority` (`:3870`) gives Full only to a controllable craft
+**Since 2026.12.7.6067 a probe also needs a signal.** `IsControllable` (`Vehicle.cs:765` in
+2026.12.16.6121, as the lines below) is now `Authority == ControlAuthority.Full`, and `ComputeAuthority` (`:3860`) gives Full only to a controllable craft
 with an able crew aboard, or with `SignalStatus.Connected` or `NotTracked`, or where the save's rules say
 `RequireSignal="false"`. That rule defaults to **true** (`GameRules.cs:14`), so a save written before 6067 gets
-it. Short of Full a craft is left `AttitudeOnly` (`CommsRules.LossLeaves`, the default), and every frame
-`HoldWithoutSignal` (`:3941`) posts a main-engine shutdown while its engine is on and, under an Auto attitude
-with a track target, a rate hold over whatever the flight computer was pointing at — unless an uploaded Auto
-burn is flying. A signal comes only through a part with an `<Antenna>` (Core's command pods and probe cores
-carry one) to a ground station or a relay in sight (`CommsNetwork`); a craft with none is `NoAntenna` for ever.
-Without one, a bus-only rocket read `AttitudeOnly, signal NoAntenna` on the pad and its computer gave the
+it. Short of Full a craft is left `NoSignal`, and every frame `HoldWithoutSignal` (`:4030`) drops the held player
+input, thruster and engine flags included, then posts a main-engine shutdown while its engine is on and, under an
+Auto attitude with a track target, a rate hold over whatever the flight computer was pointing at — the last two not
+while an uploaded Auto burn is flying. `CommsRules.SasHoldsWithoutSignal="false"` lets the attitude go to Manual instead.
+A signal comes only through a part with an `<Antenna>` (Core's command pods and probe cores carry one) to a ground
+station or a relay in sight (`CommsNetwork`); a craft with none is `NoAntenna` for ever.
+Without one, on 6067, a bus-only rocket read `AttitudeOnly, signal NoAntenna` on the pad and its computer gave the
 craft up 40 ms after arming, so the Heavy MIRV Bus carries Core's medium probe core's antenna (1,000 km). A link
 reaches `sqrt(a x b)` of the two ends' `RangePower` (`RangeAndSightEvaluator`), and a ground station's is 250
 million km, so range never binds on Earth; what can is a body's mean sphere between the craft and every station.
+
+**Since 2026.12.16.6121 a craft also has to stand 5° above a station's horizon**: `CommsRules.StationMinElevation`
+(default 5) is the elevation over the station's horizon a craft needs to link, applied while `LineOfSight` is on, so
+a low craft loses a station sooner than the mean sphere alone would hide it. A craft with an able crew within
+`ControlPointReach` (60,000 km along the network) controls a probe with no link home. An `<Antenna>` may carry
+`<TransmitPower>` and `<Bands>`, read only under the `LinkBudget` rule, off by default; without them it is read as a
+1 W transmitter on the lowest band and keeps its range to the ground.
+
+**A command is delayed or refused only inside a `CommandDelay.From(vehicle)` scope.** `InputEvents`' `ForCommands`
+buffers ask `CommandDelay.Sending`, which KSA sets round its own keys, gauges and menus. The mod's hooks run outside
+any scope and `VehicleCommand` calls `Vehicle.ProcessInput` directly, so what it commands arrives at once whatever
+`SignalDelay` says.
 
 The rest of this section is as 5901 left it.
 
