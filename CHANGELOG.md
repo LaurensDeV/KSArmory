@@ -1,3 +1,23 @@
+## [0.10.7](https://github.com/LaurensDeV/KSArmory/compare/v0.10.6...v0.10.7) (2026-12-24)
+
+### Features
+
+* **pantsir:** drive it on its wheels, with levelling legs on G ([a5ab918](https://github.com/LaurensDeV/KSArmory/commit/a5ab918f108e0846166a4803757bc384de774176))
+* **pantsir:** replace the Pantsir-S1 with a realistic model ([e45c01c](https://github.com/LaurensDeV/KSArmory/commit/e45c01cefde7a0420c9d8d72c98d9ac995d52921))
+
+### Fixes
+
+* **f16:** brake on B and stay upright in fast turns on the wheels ([edbc6bb](https://github.com/LaurensDeV/KSArmory/commit/edbc6bb02a6fca1fcdd27bd2aa9c8e721a2c25ae))
+* **guns:** flash once a round on a gun slower than the flash lasts ([49bde36](https://github.com/LaurensDeV/KSArmory/commit/49bde362f5679c585c11270afb983c394b0ba8dd))
+* **mirv:** keep flying the bus when it loses its signal ([2eb23ba](https://github.com/LaurensDeV/KSArmory/commit/2eb23ba97c49de699b8429c08dacec8d1a5a7f79))
+* **rounds:** draw missile fins at full size instead of growing them ([f6837a3](https://github.com/LaurensDeV/KSArmory/commit/f6837a3c19b6f4d82d2c2c76f3b7fcec04ad765d))
+* **turret:** settle on a new designation before firing at it ([105cdc6](https://github.com/LaurensDeV/KSArmory/commit/105cdc6ced19bf06b2e8f5cf4ecdedc08fbca262))
+* **weapons:** crew weapons when a save loads with the UI hidden ([353ce65](https://github.com/LaurensDeV/KSArmory/commit/353ce65649b2de63af4f339bfc878569deed1f76))
+
+### Build and packaging
+
+* **ksa:** retarget 2026.12.16.6121 ([9c5b988](https://github.com/LaurensDeV/KSArmory/commit/9c5b988157a284247bd6dd42afc46c3fd3a4ec57))
+
 ## [0.10.6](https://github.com/LaurensDeV/KSArmory/compare/v0.10.5...v0.10.6) (2026-12-12)
 
 ### Features
