@@ -123,6 +123,34 @@ Four things changed shape and need watching, worst first:
 
 Also unflown on this build: everything the previous retarget listed as unwatched, and the turret.
 
+**Retargeted to KSA `2026.12.16.6121` — a craft has to stand 5° above a station's horizon to have a signal.**
+No member the mod binds to moved. Control without a signal is now `NoSignal`, and KSA drops the craft's held jets and
+throttle keys every frame as well as shutting its engine down and resetting its attitude hold.
+
+- [x] **`head-on`** on 6121, 2026-12-24: PASS, `built for KSA 2026.12.16.6121, running 2026.12.16.6121 - reporting on`,
+      round 1 burst **29 m** from the drone (34 parts dented, none broken), as on 6067; nothing in KSA's log, air
+      mirrored to a worst density error of 0.
+- [x] **The ballistic computer loses the bus on 6121 as retargeted.** `mirv:24S,62W` on `SOLVER SCALE 1`, 2026-12-24:
+      FAIL, `somebody else took the attitude (Auto/None)` at 766 km with 306 s to fall and all 7 warheads aboard. The
+      one station still in sight, Kourou, stood about 5.5° over the horizon by a spherical estimate, and sinking.
+- [x] **And at the split, once it flew on without a signal.** The same shot with the stations cut off below 45°,
+      2026-12-24: the climb, cutoff and coast flown with no signal from 32 km up, then FAIL at the separation. The stack
+      left behind has no control part, so KSA called it `None` rather than `NoSignal`, and the hold KSA had just dropped
+      was read as somebody else's.
+- [x] **Both shots with the computer flying on without a signal**, 2026-12-24. The one with the stations cut off below
+      45°: no signal from 32 km up, through staging, cutoff, coast, separation, trim and release; PASS, 7 of 7 within
+      **0.01 m** of the aim as the traces print it, worst walk from the release probe 7.3 mm. The one that failed on
+      `SOLVER SCALE 1`: the signal went at 766 km, 26 s before the release; PASS, 7 of 7 within 0.01 m, worst walk 4.7
+      mm. Nothing in KSA's log on either.
+- [x] **Seen through the bridge on 6121**, 2026-12-24, on `TARGET PRACTICE`: the Pantsir's turret traversed and its pods
+      went from low to high; a 57E6 left its own tube with the flame at its nozzle, and its body was whole in flight;
+      the LITENING in the main view at 3x and 16x and in a camera window, on its designated craft to under 0.0001°; a
+      1 kt burst's cloud 12 s old. The only warnings were a disabled pack's, two refused bridge commands and the roll
+      probe as the view was handed over.
+- [ ] **The world overlay sits on its craft, the sight's reticle paints, and the parts are under Weapons** in the
+      editor. The bridge's captures leave KSA's interface out, so none of the three has been looked at on 6121.
+- [ ] **`signal back` is not logged at the split.** The stack left behind used to say it; corrected after the flights.
+
 **Retargeted to KSA `2026.12.7.6067` — a G-buffer, terrain on its own object, and probes that need a signal.**
 The opaque pre-pass is now a G-buffer drawn into the scene's own depth, and the depth validator is gone, so
 `CloudPass` reads the normal and the PBR target through `PrePassData`'s accessors (roughness is still red, and
