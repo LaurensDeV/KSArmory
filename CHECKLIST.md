@@ -763,6 +763,22 @@ Re-check after any XML edit.
 
 ---
 
+### 1.4 What a pack or a code mod can now do that only a built-in could
+
+Built 2026-12-24 and tested headlessly; none of it has been flown. A pack re-declaring built-in parts with
+`Base` flies it on an existing save, with those families switched off under *KSArmory > Built-in weapons*.
+
+- [ ] A definition started with `Base` flies as its base does, with what it says changed.
+- [ ] A gun with `GunDispersionDeg` spreads: its hit rate falls, and its tracers fan.
+- [ ] `GunSpinUpSeconds` holds the first round while the barrels come up.
+- [ ] A gun past `GunMaxHeat` stops, says "overheated", and fires again once cooled.
+- [ ] Switching a `<Belt>` on the gun's row changes the rounds and their count, and a save keeps the choice.
+- [ ] `MotorSmokeWidth="0"` leaves no trail, a decoy's `SmokeWidth` thins its own, and a `MotorSoundId` is heard.
+- [ ] A `<Beam Colour>` is that colour in the beam, its glow and the cloud it meets; one without is the green it was.
+- [ ] The flare looks as it did: its declared size moved to 0.48 with the drawn size meant to stay.
+- [ ] The empty Weapon Mount hides its rack while a store hangs there, now that `Carriages.xml` says so.
+- [ ] A code mod hears `Fired`, `Hit` and `Over` for a burst and a kill, and `Aim` then `Fire` shoots.
+
 ## 2. The part
 
 ### 2.1 The part appears in the editor
