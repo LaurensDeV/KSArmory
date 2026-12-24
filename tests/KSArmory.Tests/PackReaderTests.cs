@@ -455,6 +455,36 @@ public class PackReaderTests
         Assert.Contains(pack.Faults, f => f.Reason.Contains("RateDegPerSecond"));
     }
 
+    [Fact]
+    public void AMidcourseAndATerminalModeAreRead()
+    {
+        PackContents pack = Read(Wrap(
+            """
+            <Munition Name="Slammer" DisplayName="Slammer" Guidance="CommandLink" SeekerBand="Radar">
+              <Terminal Guidance="Seeker" RangeMetres="16000" AfterSeconds="30" />
+            </Munition>
+            """));
+
+        Assert.Empty(pack.Faults);
+        TerminalPhase phase = Assert.Single(pack.Munitions).Terminal!.Value;
+        Assert.Equal((GuidanceMode.Seeker, 16_000f, 30f), (phase.Guidance, phase.RangeMetres, phase.AfterSeconds));
+    }
+
+    [Theory]
+    [InlineData("""<Terminal Guidance="Seeker" />""", "RangeMetres")]
+    [InlineData("""<Terminal RangeMetres="16000" />""", "Guidance")]
+    [InlineData("""<Terminal Guidance="CommandLink" RangeMetres="16000" />""", "already flies")]
+    [InlineData("""<Terminal Guidance="Seeker" RangeMetres="16000" /><Terminal Guidance="Inertial" AfterSeconds="4" />""",
+                "hands over once")]
+    public void AHandoverThatChangesNothingIsRefused(string terminal, string reason)
+    {
+        PackContents pack = Read(Wrap(
+            $"""<Munition Name="Slammer" DisplayName="Slammer" Guidance="CommandLink">{terminal}</Munition>"""));
+
+        Assert.Empty(pack.Munitions);
+        Assert.Contains(pack.Faults, f => f.Reason.Contains(reason, StringComparison.Ordinal));
+    }
+
     private const string ASnakeye =
         """
         <Munition Name="Snake" DisplayName="Snake" Guidance="None" HitsTerrain="true" FuseRadius="0"

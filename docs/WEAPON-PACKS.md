@@ -263,7 +263,7 @@ A motor with more than one stage lists the extra stages as `<Stage>` children. `
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
-| `Guidance` | `Seeker` or `AntiRadiation` or `CommandLink` or `Inertial` or `None` | `CommandLink` | `Seeker`, `AntiRadiation`, `CommandLink`, `Inertial` or `None`. |
+| `Guidance` | `Seeker` or `AntiRadiation` or `SemiActive` or `CommandLink` or `Inertial` or `None` | `CommandLink` | What steers it. `Seeker` finds the target itself, `AntiRadiation` homes on a radar that is transmitting, `SemiActive` on the launcher's own transmission reflected off the target, `CommandLink` is steered by the launcher, `Inertial` flies at a point it was given, `None` does not steer. |
 | `NavConstant` | number | `4` | Proportional navigation gain. `0` flies straight. |
 | `MaxLateralG` | number | `35` | Hardest turn the round can pull, in g. |
 | `LateralGPerKpa` | number | `0` | Turn the air gives per kPa of dynamic pressure, in g, capped by `MaxLateralG`: the maximum normal-force coefficient times the reference area, over the weight. `0` ignores the air, so the round turns as hard in vacuum as at sea level. |
@@ -271,7 +271,7 @@ A motor with more than one stage lists the extra stages as `<Stage>` children. `
 | `MaxAngleOfAttackDeg` | number | `0` | The angle of attack, in degrees, at which the body reaches what `LateralGPerKpa` gives. A turn then costs its own size times the tangent of the angle holding it in drag. `0` makes turning free; needs `LateralGPerKpa`. |
 | `GravityCompensation` | number | `1` | How much of gravity the guidance cancels. An `Inertial` tail kit ignores it. |
 | `SeekerFovDeg` | number | `55` | Half-angle off the round's flight direction within which a seeker still sees its target. Not used by `CommandLink`. |
-| `SeekerBand` | `Radar` or `Infrared` or `None` | `Radar` | `Radar`, `Infrared` or `None`. Chaff decoys radar seekers, flares decoy infrared ones, nothing decoys `None`. Read only when `Guidance` is `Seeker`. |
+| `SeekerBand` | `Radar` or `Infrared` or `None` | `Radar` | What the receiver aboard the round sees with. Chaff decoys radar seekers, flares decoy infrared ones, nothing decoys `None`. Read when `Guidance` is `Seeker` or `SemiActive`, which are the two that hold the target on a receiver of their own. |
 | `CountermeasureResistance` | number | `0` | From 0 to 1: how much of a decoy's chance of pulling the seeker away is ignored. |
 | `ReacquiresAfterDecoy` | `true` or `false` | `true` | Whether a decoyed seeker looks for its target again once the decoy burns out. |
 | `DopplerGateMps` | number | `0` | A radar seeker only sees chaff within this many m/s of the target's closing speed, which in practice means only when the target flies at right angles to it. `0` turns the gate off. |
@@ -304,6 +304,30 @@ A motor with more than one stage lists the extra stages as `<Stage>` children. `
 | `MaxFaithfulStepSeconds` | number | `0.32` | Longest game frame the round can be simulated across accurately. Longer frames slow time warp while it flies. |
 | `PreferredStepSeconds` | number | `0` | Frame length time warp is held to while this round flies. `0` uses `MaxFaithfulStepSeconds`. |
 | `SubStepSeconds` | number | `0` | The round's own integration step. `0` means 5 ms. |
+
+### `<Terminal>`: changing guidance on the way in
+
+A round that flies on one mode out to the basket and another from there carries a `<Terminal>`,
+which is what a two-phase missile is: steered on the launcher's track, then on its own seeker. Once
+it hands over it stays handed over.
+
+```xml
+<Munition Name="Slammer" DisplayName="Example AMRAAM" Guidance="CommandLink" SeekerBand="Radar">
+  <Terminal Guidance="Seeker" RangeMetres="16000" />
+</Munition>
+```
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `Guidance` | `Seeker` or `AntiRadiation` or `SemiActive` or `CommandLink` or `Inertial` or `None` | **required** | What it flies on from the handover. Refused if it is the mode the round already flies. |
+| `RangeMetres` | number | `0` | Range to the target it hands over at. `0` never hands over by range. |
+| `AfterSeconds` | number | `0` | Age it hands over at. `0` never hands over by time. |
+
+Either bound alone hands over, so a weapon can be described by whichever of the two its manual
+states; one with neither is refused, since nothing would ever reach it. Everything that asks what a
+round in flight is — whether it needs its launcher, what a decoy can take, what the panel says it is
+holding for — reads the mode it is on now, so a datalinked round has no seeker to fool until it has
+one.
 
 ### Retarding tails and arming vanes
 

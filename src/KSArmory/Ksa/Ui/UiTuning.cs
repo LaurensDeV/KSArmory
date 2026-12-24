@@ -273,9 +273,22 @@ internal sealed partial class Ui
                     ImGui.SliderFloat("Coast before steering (s)", ref _munition.SeparationSeconds, 0f, 3f);
                     Tip("A round leaves along the tube and is clear before it turns.");
 
+                    // What the weapon is, rather than a setting: the mode is in its definition.
+                    if (_munition.Terminal is { } handover)
+                    {
+                        string at = handover.RangeMetres > 0f ? $" at {handover.RangeMetres / 1000f:F1} km" : "";
+                        string after = handover.AfterSeconds > 0f ? $" after {handover.AfterSeconds:F0} s" : "";
+                        ImGui.TextDisabled($"  flies on {_munition.Guidance}, then {handover.Guidance}{at}{after}");
+                    }
+
                     // Only a seeker the round carries can be fooled; a command link and an
-                    // anti-radiation head see nothing a flare or chaff makes.
-                    if (_munition.Guidance == GuidanceMode.Seeker) DrawSeekerBand();
+                    // anti-radiation head see nothing a flare or chaff makes. A round that hands
+                    // over to a seeker is carrying one the whole way.
+                    if (_munition.Guidance == GuidanceMode.Seeker
+                        || _munition.Terminal?.Guidance == GuidanceMode.Seeker)
+                    {
+                        DrawSeekerBand();
+                    }
                 }
             }
 

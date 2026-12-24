@@ -60,6 +60,7 @@ CHILDREN = [
     ("Nozzle", 's._taken.Add("Nozzle")', "if (z.Sound())", "ReleaseSpin"),
     ("Retarder", "public Retarder? Retarder()", "if (t.Sound())", "Munition"),
     ("ArmingVane", "public ArmingVane? ArmingVane()", "if (v.Sound())", "Munition"),
+    ("Terminal", "public TerminalPhase? Terminal()", "if (t.Sound())", "Munition"),
 ]
 
 # The Values column of WEAPON-PACKS.md: what a cell may hold, said once for the author. Whether it is

@@ -346,6 +346,32 @@ public class FireLadderTests
         Assert.Null(Hold(Ready() with { LockedIsEmitting = false }));
     }
 
+    /// <summary>
+    /// A semi-active round is gated on the set lighting what it is about to be fired at: its whole
+    /// seeker is that transmission, so without this rung the weapon locks a contact its own set
+    /// cannot illuminate, fires, and the round coasts.
+    /// </summary>
+    [Fact]
+    public void ASemiActiveRoundWillNotLaunchAtSomethingTheSetIsNotLighting()
+    {
+        MunitionProfile sparrow = Round();
+        sparrow.Guidance = GuidanceMode.SemiActive;
+
+        Assert.Equal("not illuminating Bandit 2 - it homes on this set's own transmission",
+                     Hold(Ready() with { Illuminating = false, LockedName = "Bandit 2" },
+                          munition: sparrow));
+        Assert.True(BindsTrigger(Ready() with { Illuminating = false }, munition: sparrow));
+
+        Assert.Null(Hold(Ready() with { Illuminating = true }, munition: sparrow));
+    }
+
+    /// <summary>And no other guidance mode reads the illumination at all.</summary>
+    [Fact]
+    public void EveryOtherRoundIgnoresWhetherTheSetIsIlluminating()
+    {
+        Assert.Null(Hold(Ready() with { Illuminating = false }));
+    }
+
     [Fact]
     public void AFriendlyIsNotEngageable()
     {

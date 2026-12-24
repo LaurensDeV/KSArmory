@@ -25,6 +25,18 @@ public enum GuidanceMode
     AntiRadiation,
 
     /// <summary>
+    /// The round homes on the launcher's own transmission reflected off the target. It carries a
+    /// receiver and no transmitter, so it steers only while the set that fired it is illuminating:
+    /// transmitting, with the target inside its volume and its track not gone to chaff.
+    ///
+    /// <para>Losing the illumination stops it steering and leaves the fuse armed, and it steers
+    /// again the moment the light comes back — which is what separates this from losing a target.
+    /// So the counter is to break the illuminator's track rather than the round's, and a launcher
+    /// that shuts down, turns away or dies disarms every round already in the air.</para>
+    /// </summary>
+    SemiActive,
+
+    /// <summary>
     /// The launcher tracks the target and uplinks steering commands — the round carries no
     /// seeker. It therefore cannot be blinded by a hard-manoeuvring target, and its gimbal
     /// limit is irrelevant; what breaks the engagement is the *launcher* losing the track.
@@ -379,13 +391,37 @@ public sealed class MunitionProfile
     /// </summary>
     public bool NeedsUplink => Guidance == GuidanceMode.CommandLink;
 
+    /// <summary>
+    /// What this round changes to on the way in, or null for one that flies on <see cref="Guidance"/>
+    /// the whole way.
+    /// </summary>
+    public TerminalPhase? Terminal;
+
+    /// <summary>
+    /// Whether a round flying on this mode holds its target on light somebody else makes, and so
+    /// stops steering while that light is off.
+    ///
+    /// <para>Asked by the round and by whatever states the light, so the two cannot disagree about
+    /// which modes need one.</para>
+    /// </summary>
+    public static bool NeedsIllumination(GuidanceMode guidance) => guidance == GuidanceMode.SemiActive;
+
+    /// <summary>
+    /// What the round is flying on: <see cref="Guidance"/>, or <see cref="Terminal"/>'s mode once it
+    /// has handed over. Asked by everything that reads a round <em>in flight</em>, since the shared
+    /// profile only ever describes the mode it left the tube on.
+    /// </summary>
+    public GuidanceMode GuidanceAt(bool terminal)
+        => terminal && Terminal is { } phase ? phase.Guidance : Guidance;
+
     /// <summary>Seeker gimbal limit, half-angle off the round's velocity vector (degrees).</summary>
     public float SeekerFovDeg = 55f;
 
     /// <summary>
-    /// What the seeker sees with. Read only for <see cref="GuidanceMode.Seeker"/>: a command-link
-    /// round has no seeker to fool and an anti-radiation one homes on an emission, which neither
-    /// decoy makes.
+    /// What the seeker sees with. Read for <see cref="GuidanceMode.Seeker"/> and
+    /// <see cref="GuidanceMode.SemiActive"/>, which both hold the target on a receiver aboard the
+    /// round: a command-link round has no seeker to fool and an anti-radiation one homes on an
+    /// emission, which neither decoy makes.
     /// </summary>
     public SeekerBand Band = SeekerBand.Radar;
 
@@ -409,7 +445,14 @@ public sealed class MunitionProfile
     public float DopplerGateMps;
 
     /// <summary>Whether a decoy can take this round's seeker at all.</summary>
-    public bool Seducible => Guidance == GuidanceMode.Seeker && Band != SeekerBand.None;
+    public bool Seducible => SeducibleAs(Guidance);
+
+    /// <summary>
+    /// The same question for a round flying on <paramref name="guidance"/>, which is not always the
+    /// mode it was fired on: a datalinked round has no seeker to fool until it hands over to one.
+    /// </summary>
+    public bool SeducibleAs(GuidanceMode guidance)
+        => guidance is (GuidanceMode.Seeker or GuidanceMode.SemiActive) && Band != SeekerBand.None;
 
     /// <summary>
     /// Seconds after launch during which the round does not steer at all.
@@ -652,3 +695,25 @@ public sealed class MunitionProfile
 /// acceleration can be indexed apart is a stage that can be half-edited.</para>
 /// </summary>
 public readonly record struct BoostStage(float Seconds, float Accel);
+
+/// <summary>
+/// The guidance a round changes to on the way in, and when it changes.
+///
+/// <para>A midcourse mode that needs the launcher and a terminal one that does not is what a
+/// two-phase missile is: steered out to the basket on the set's track, flying on its own seeker
+/// from there. Either bound alone hands over, so a weapon can be described by whichever of the two
+/// its manual states.</para>
+///
+/// <para>One way only. A seeker that has gone active does not give the engagement back, and a round
+/// that handed back would lose it again at the same range and oscillate there.</para>
+/// </summary>
+/// <param name="Guidance">What it flies on from the handover.</param>
+/// <param name="RangeMetres">Range to the target it hands over at; zero never hands over by range.</param>
+/// <param name="AfterSeconds">Age it hands over at; zero never hands over by time.</param>
+public readonly record struct TerminalPhase(GuidanceMode Guidance, float RangeMetres, float AfterSeconds)
+{
+    /// <summary>Whether the handover is due for a round of this age at this range.</summary>
+    public bool Reached(double ageSeconds, double rangeMetres)
+        => (RangeMetres > 0f && rangeMetres <= RangeMetres)
+           || (AfterSeconds > 0f && ageSeconds >= AfterSeconds);
+}

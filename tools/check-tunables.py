@@ -90,6 +90,9 @@ EXEMPT = {
         "as above -- it counts the subparts the model declares",
     "MunitionProfile.Stages":
         "a boost schedule is a table, not a slider",
+    "MunitionProfile.Terminal":
+        "which mode a round hands over to, and where, is what the weapon is rather than how well it "
+        "flies -- as Guidance is; the guidance node states it under the sliders",
     "MunitionProfile.MaxFaithfulStepSeconds":
         "the integrator's own limit; WarpPolicy reads it and a player must not raise it",
     "MunitionProfile.PreferredStepSeconds":

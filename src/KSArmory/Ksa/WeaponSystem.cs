@@ -908,6 +908,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                 Locked = locked,
                 LockedIsEmitting = locked is not null && TargetIsEmitting(locked),
                 LockedWithinSeeker = withinSeeker,
+                Illuminating = locked is not null
+                               && Illuminating(locked.PositionEcl, locked.Contact.MeanRadius, locked.Contact.Handle),
                 LockedOffTubeDeg = offTubeDeg,
                 LockedName = locked?.Contact.DisplayName ?? "",
                 DesignatedName = designated,
@@ -2269,6 +2271,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                     $"localspeed {Vec.Len(r.VelocityLocal):F0} m/s age {r.Age:F2}s " +
                     $"tgt {(tgtRange < 0 ? "gone" : $"{tgtRange:F0} m")} " +
                     $"link {(r.SeekerInView ? "on" : "OFF")} " +
+                    $"on {r.Guidance} " +
                     $"drift {drift:F1} m");
 
                 // "Wrong way up" is no air, no speed, or a wrong release heading; all three printed.
@@ -3768,7 +3771,24 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             }
         }
 
-        return new TargetState(positionEcl, velocityEcl, radius, handle, emitting);
+        // A semi-active round carries a receiver and no transmitter, so it steers only while this
+        // set is lighting the target. Handed on unlit rather than withheld: it coasts with its fuse
+        // armed and steers again if the light comes back, where a broken uplink ends the engagement.
+        bool lit = !MunitionProfile.NeedsIllumination(round.Guidance) || Illuminating(positionEcl, radius, handle);
+
+        return new TargetState(positionEcl, velocityEcl, radius, handle, emitting, lit);
+    }
+
+    // Transmitting, with the contact in the set's volume and its track not gone to chaff. A set that
+    // does not transmit at all cannot illuminate, whatever the operator's switch says.
+    private bool Illuminating(double3 positionEcl, double radius, object handle)
+    {
+        if (Platform is null || !Sensor.Emits || _policy.RadarSilent) return false;
+
+        var signature = new ThreatModel.ContactSignature(radius, double.PositiveInfinity);
+
+        return ThreatModel.InSensorVolume(positionEcl - PlatformEcl, Boresight, Sensor, signature)
+               && !Radar.ChaffBroke(handle);
     }
 
     // Held for each round's whole flight.
@@ -3778,7 +3798,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     // Only on the round's own step, never from SampleTarget, which would roll a decoy's chance twice.
     private TargetState? Seek(IProjectile round, TargetState? target, double dt)
     {
-        if (target is not { } t || !round.Munition.Seducible) return target;
+        if (target is not { } t || !round.Seducible) return target;
         if (t.Handle is not (Vehicle or IProjectile)) return target;
 
         if (!_seekers.TryGetValue(round, out SeekerLock? seeker))
@@ -3790,7 +3810,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         Decoy? before = seeker.OnDecoy;
         double signature = SignatureOf(round.Munition.Band, t);
         SeekerPick pick = seeker.Choose(round.Munition, round.PositionEcl, round.VelocityEcl, round.VelocityLocal,
-                                        t, signature, Countermeasures.Live, dt);
+                                        t, signature, Countermeasures.Live, dt, round.Guidance);
 
         if (seeker.OnDecoy is { } taken && !ReferenceEquals(taken, before))
         {

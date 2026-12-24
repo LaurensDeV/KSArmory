@@ -609,32 +609,36 @@ public class ArsenalTests
     }
 
     /// <summary>
-    /// Which rounds survive their launcher being destroyed, stated as the one thing that decides
-    /// it: whether the steering is aboard the round or back at the shooter.
+    /// What each mode needs from the launcher it was fired by: the uplink that steers it, and the
+    /// light it holds its target on. Those are different losses — one cuts the round loose, the
+    /// other leaves it flying with its receiver and nothing to receive.
     ///
     /// <para>Every mode has to be named here, so a new one cannot arrive and be quietly assumed
     /// autonomous — the failure would be a round that goes on steering with nothing behind it,
     /// which looks exactly like one that is working.</para>
     /// </summary>
     [Theory]
-    [InlineData(GuidanceMode.Seeker, false)]
-    [InlineData(GuidanceMode.AntiRadiation, false)]
-    [InlineData(GuidanceMode.CommandLink, true)]
+    [InlineData(GuidanceMode.Seeker, false, false)]
+    [InlineData(GuidanceMode.AntiRadiation, false, false)]
+    // Its receiver is aboard, so it is not cut loose; what it loses with the launcher is the light.
+    [InlineData(GuidanceMode.SemiActive, false, true)]
+    [InlineData(GuidanceMode.CommandLink, true, false)]
     // Told the point at release and left to it: nothing to uplink, and nothing to lose.
-    [InlineData(GuidanceMode.Inertial, false)]
-    [InlineData(GuidanceMode.None, false)]
-    public void OnlyACommandLinkRoundNeedsItsLauncher(GuidanceMode mode, bool needsUplink)
+    [InlineData(GuidanceMode.Inertial, false, false)]
+    [InlineData(GuidanceMode.None, false, false)]
+    public void EachModeSaysWhatItNeedsFromItsLauncher(GuidanceMode mode, bool needsUplink, bool needsIllumination)
     {
         MunitionProfile round = new() { Name = "t", DisplayName = "t", Guidance = mode };
 
         Assert.Equal(needsUplink, round.NeedsUplink);
+        Assert.Equal(needsIllumination, MunitionProfile.NeedsIllumination(mode));
     }
 
     /// <summary>And the list above covers the enum, so adding a mode fails here rather than in flight.</summary>
     [Fact]
     public void EveryGuidanceModeIsAccountedFor()
     {
-        Assert.Equal(5, Enum.GetValues<GuidanceMode>().Length);
+        Assert.Equal(6, Enum.GetValues<GuidanceMode>().Length);
     }
 
 

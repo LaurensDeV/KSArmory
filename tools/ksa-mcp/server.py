@@ -433,14 +433,15 @@ TOOLS = {
                             {"name": {"type": "string"}, "crop": {"type": "boolean"}}, [],
                             lambda a: player_captures(a.get("name"), bool(a.get("crop", False)))),
     "ksa_system": ("One craft's weapons settings, as its panel would set them: auto_engage, protect (never "
-                   "target the flown craft), silent. seeker flies its missiles on an infrared, radar or "
-                   "radar-gated seeker to test decoys against, resistance 0-1 beside it; stock puts it back. trigger "
+                   "target the flown craft), silent. seeker flies its missiles on an infrared, radar, "
+                   "radar-gated or semi-active seeker to test decoys and illumination against, resistance 0-1 "
+                   "beside it; stock puts it back. trigger "
                    "points the trigger at the cannon, the tubes or a beam; gun picks the launcher's Nth cannon and belt what it is fed; beam switches a beam weapon on or off. turret sets the "
                    "turret's mode as the panel does -- track, manual (bearing_deg/elevation_deg), stow or spin. Reads back each "
                    "weapon's hold and turret, whether the ring claims the gun lead, and a beam's seconds left and whether it is lasing.",
                    {"craft": {"type": "string"}, "auto_engage": {"type": "boolean"},
                     "protect": {"type": "boolean"}, "silent": {"type": "boolean"}, "guns": {"type": "boolean"}, "chase": {"type": "boolean"}, "focus": {"type": "boolean"},
-                    "seeker": {"type": "string", "enum": ["infrared", "radar", "radar-gated", "stock"]},
+                    "seeker": {"type": "string", "enum": ["infrared", "radar", "radar-gated", "semi-active", "stock"]},
                     "trigger": {"type": "string", "enum": ["cannon", "tubes", "beam"]}, "beam": {"type": "boolean"},
                     "gun": _num("cannon index from 0"), "belt": _num("belt index from 0"),
                     "resistance": _num("0..1"),

@@ -11,7 +11,7 @@ ignored.
 
 `docs/WEAPON-PACKS.md` is the same surface written for the author, with the reasons attached.
 
-**Definition schema 1.** 21 elements, 287 attributes, 53 entry-point lines.
+**Definition schema 1.** 22 elements, 290 attributes, 53 entry-point lines.
 
 ## Entry point
 
@@ -82,7 +82,7 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | Attribute | Reads | Default |
 | --- | --- | --- |
 | `Name` | text, required | **required** |
-| `Guidance` | one of `Seeker`, `AntiRadiation`, `CommandLink`, `Inertial`, `None` | `CommandLink` |
+| `Guidance` | one of `Seeker`, `AntiRadiation`, `SemiActive`, `CommandLink`, `Inertial`, `None` | `CommandLink` |
 | `DisplayName` | text, required | **required** |
 | `BodyMarker` | text | *none* |
 | `BodyModel` | text | *none* |
@@ -468,3 +468,11 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | --- | --- | --- |
 | `Marker` | text, required | **required** |
 | `RevsPerSecond` | number | `0.0` |
+
+### `<Terminal>` - child of `<Munition>`
+
+| Attribute | Reads | Default |
+| --- | --- | --- |
+| `Guidance` | one of `Seeker`, `AntiRadiation`, `SemiActive`, `CommandLink`, `Inertial`, `None` | **required** |
+| `RangeMetres` | number | `0` |
+| `AfterSeconds` | number | `0` |

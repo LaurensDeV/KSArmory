@@ -88,8 +88,10 @@ public static class FireGate
                                             double seekerFovRad,
                                             double3 launchDirection, double3 toAimpoint)
     {
-        // An anti-radiation round homes through the same gimbal as a seeker, so it is gated too.
-        if (guidance is not (GuidanceMode.Seeker or GuidanceMode.AntiRadiation) || operatorHeld)
+        // An anti-radiation round homes through the same gimbal as a seeker, and a semi-active one
+        // through its receiver's, so both are gated too.
+        if (guidance is not (GuidanceMode.Seeker or GuidanceMode.AntiRadiation or GuidanceMode.SemiActive)
+            || operatorHeld)
         {
             return true;
         }

@@ -1166,7 +1166,7 @@ internal sealed class Bridge : IViewPose
                 MunitionProfile flown = stock.Copy();
                 if (seeker != "stock")
                 {
-                    flown.Guidance = GuidanceMode.Seeker;
+                    flown.Guidance = seeker == "semi-active" ? GuidanceMode.SemiActive : GuidanceMode.Seeker;
                     flown.Band = seeker == "infrared" ? SeekerBand.Infrared : SeekerBand.Radar;
                     flown.DopplerGateMps = seeker == "radar-gated" ? 40f : 0f;
                     flown.CountermeasureResistance = (float)command.Number("resistance", 0.0);

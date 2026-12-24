@@ -114,6 +114,22 @@ internal interface IProjectile
     /// </summary>
     MunitionProfile Munition { get; init; }
 
+    /// <summary>
+    /// Whether it has handed over to <see cref="MunitionProfile.Terminal"/>. False for anything that
+    /// cannot change guidance in flight, which is every round with no terminal phase declared.
+    /// </summary>
+    bool InTerminalPhase => false;
+
+    /// <summary>
+    /// What it is flying on now. <b>Read this, not <c>Munition.Guidance</c>,</b> for a round already
+    /// in the air: the profile's mode is the one it left the tube on, and a two-phase round changes
+    /// what needs the launcher, what a decoy can take and what the fire ladder is describing.
+    /// </summary>
+    GuidanceMode Guidance => Munition.GuidanceAt(InTerminalPhase);
+
+    /// <summary>Whether a decoy can take it now; see <see cref="Guidance"/>.</summary>
+    bool Seducible => Munition.SeducibleAs(Guidance);
+
     /// <summary>Opaque handle to the target, compared by reference. Null once lock is lost.</summary>
     object? TargetRef { get; }
 

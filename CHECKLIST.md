@@ -778,6 +778,13 @@ Built 2026-12-24 and tested headlessly; none of it has been flown. A pack re-dec
 - [ ] The flare looks as it did: its declared size moved to 0.48 with the drawn size meant to stay.
 - [ ] The empty Weapon Mount hides its rack while a store hangs there, now that `Carriages.xml` says so.
 - [ ] A code mod hears `Fired`, `Hit` and `Over` for a burst and a kill, and `Aim` then `Fire` shoots.
+- [ ] A `SemiActive` round steers while the set lights the target and coasts the moment it stops:
+      *Radar silent* on, the launcher turned away, or the launcher destroyed. The fire ladder reads
+      `not illuminating <name>` with the set silent, and chaff in the target's cell still takes it.
+      `ksa_system seeker=semi-active` flies the Pantsir's rounds that way without a pack.
+- [ ] A `<Terminal>` round changes mode where it says: the verbose round line reads `on CommandLink`
+      past the handover range and `on Seeker` inside it, and the Tuning tab's guidance node says
+      what it flies on and what it hands over to.
 
 ## 2. The part
 

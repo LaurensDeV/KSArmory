@@ -30,9 +30,16 @@ internal enum RoundState
 /// <para><paramref name="Emitting"/> is whether the contact is radiating this frame, which only
 /// <see cref="GuidanceMode.AntiRadiation"/> reads. It defaults to <c>true</c> because a caller that
 /// has no notion of emission is describing a target every other seeker can still see.</para>
+///
+/// <para><paramref name="Illuminated"/> is whether somebody is lighting it for a round that cannot
+/// find it alone, which for <see cref="GuidanceMode.SemiActive"/> is the launcher's own set. False
+/// stops the round steering and leaves its fuse armed, and it steers again if the light returns —
+/// which is why this is a flag on the target rather than the absence of one: a null target breaks
+/// the lock for good.</para>
 /// </summary>
 internal readonly record struct TargetState(double3 PositionEcl, double3 VelocityEcl, double Radius,
-                                            object? Handle = null, bool Emitting = true);
+                                            object? Handle = null, bool Emitting = true,
+                                            bool Illuminated = true);
 
 /// <summary>
 /// A guided round: proportional navigation, boost, proximity fuse, and the ground it stops on.
@@ -284,6 +291,9 @@ internal sealed class Interceptor : IProjectile
 
     public bool HasLock => TargetRef is not null && SeekerInView;
 
+    /// <inheritdoc cref="IProjectile.InTerminalPhase"/>
+    public bool InTerminalPhase { get; private set; }
+
     /// <summary>
     /// Whether an <see cref="GuidanceMode.AntiRadiation"/> round has ever heard its target, and so
     /// has somewhere to go if the set shuts down. Always false for every other guidance.
@@ -436,10 +446,19 @@ internal sealed class Interceptor : IProjectile
             double3 targetPos = InFrame.AtBurst(t.PositionEcl, t.VelocityEcl, elapsedInFrame - frameSeconds);
             double3 targetVel = t.VelocityEcl;
 
+            // On the sample rather than on the memory below, which is a bearing and not a range.
+            if (!InTerminalPhase && munition.Terminal is { } phase
+                && phase.Reached(Age, Vec.Len(targetPos - PositionEcl)))
+            {
+                InTerminalPhase = true;
+            }
+
+            GuidanceMode guidance = munition.GuidanceAt(InTerminalPhase);
+
             // A silent set is remembered as a position and the velocity it was seen with, replayed on
             // the round's own clock: the velocity carries the planet's ~29.8 km/s, which a bare point loses.
             bool homingOnMemory = false;
-            if (munition.Guidance == GuidanceMode.AntiRadiation && !OperatorHeld)
+            if (guidance == GuidanceMode.AntiRadiation && !OperatorHeld)
             {
                 if (t.Emitting)
                 {
@@ -471,11 +490,16 @@ internal sealed class Interceptor : IProjectile
             //
             // An anti-radiation round that has never heard its target is blind rather than
             // off-axis: there is no emission to point a gimbal at, so it coasts.
-            bool blind = munition.Guidance == GuidanceMode.AntiRadiation
+            bool blind = guidance == GuidanceMode.AntiRadiation
                          && !OperatorHeld && !t.Emitting && !homingOnMemory;
 
-            SeekerInView = !blind
-                           && (munition.Guidance == GuidanceMode.CommandLink
+            // A round that holds its target on somebody else's light has nothing to steer on while
+            // that light is off, wherever its gimbal is pointing. Recomputed each sub-step, so the
+            // light coming back puts it back on the target.
+            bool unlit = MunitionProfile.NeedsIllumination(guidance) && !t.Illuminated;
+
+            SeekerInView = !blind && !unlit
+                           && (guidance == GuidanceMode.CommandLink
                                || OperatorHeld
                                || Vec.AngleBetween(r, localVelocity) <= munition.SeekerFovRad);
 

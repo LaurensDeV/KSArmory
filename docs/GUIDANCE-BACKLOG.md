@@ -14,6 +14,7 @@ where an item here depends on one of its gaps, the gap is named by its number th
 | Active radar homing (ARH) | `GuidanceMode.Seeker` with `SeekerBand.Radar` — AIM-120C | `Sim/Interceptor.cs`, `Sim/SeekerLock.cs` |
 | Infrared homing | `GuidanceMode.Seeker` with `SeekerBand.Infrared` — AIM-9J | same |
 | Passive radar homing / anti-radiation | `GuidanceMode.AntiRadiation` — AGM-88 | `Sim/MunitionProfile.cs` |
+| Semi-active radar homing (SARH) | `GuidanceMode.SemiActive` — no shipped weapon uses it | `MunitionProfile.NeedsIllumination`, `WeaponSystem.Illuminating` |
 | Command guidance (target-referenced) | `GuidanceMode.CommandLink` — 57E6 | `MunitionProfile.NeedsUplink` |
 | Inertial / coordinate | `GuidanceMode.Inertial` — B61-12 tail kit | `Sim/TailKit.cs` |
 | Proportional navigation | one law, N·(ω × Vc) projected square to the flight path | `Interceptor.GuidanceAccel` |
@@ -22,11 +23,12 @@ where an item here depends on one of its gaps, the gap is named by its number th
 
 Roughly in order of how much existing code each one reuses.
 
-1. **Semi-active radar homing (SARH).** A radar seeker that sees only what the launcher's own set is
-   illuminating. It is `Seeker` with a condition borrowed from `CommandLink`: the launcher's radar must
-   hold the track *and* be transmitting (`SystemConfig.RadarSilent`), or the round stops steering. So
-   the launcher cannot turn away, go silent or die until impact, which is the whole tactical shape.
-   The illuminator as a scarce channel (Aegis) is taxonomy gap 4 and not needed for the first version.
+1. ~~**Semi-active radar homing (SARH).**~~ **Built**, unflown: `GuidanceMode.SemiActive`, lit while
+   the launcher's set transmits with the contact in its volume and its track off chaff. Unlit the
+   round coasts with its fuse armed and steers again if the light comes back, so the launcher cannot
+   turn away, go silent or die until impact. Chaff in the target's cell takes it as it takes an
+   active seeker, and `FireLadder` holds the shot while the set is not lighting the lock. The
+   illuminator as a scarce channel (Aegis) is taxonomy gap 4 and still not built.
 
 2. **Semi-active laser (SAL).** A seeker homing on a spot a designator holds on the target. The
    designator half exists: a director with a laser lays a coded spot (`OpticConfig.LaserCode`,
@@ -55,9 +57,10 @@ Roughly in order of how much existing code each one reuses.
    the gun's lead. Zero-effort-miss PN is the same idea stated differently. Worth doing only with a
    headless engagement that PN misses and APN hits, in the style of `GuidanceDiscriminationTests`.
 
-7. **Mid-course plus terminal guidance.** Inertial or datalink updates first, the seeker switching on
-   near the target — AMRAAM's real profile, lock-on-after-launch. Taxonomy gap 2: `GuidanceMode` as
-   a sequence rather than a constant.
+7. ~~**Mid-course plus terminal guidance.**~~ **Built**, unflown: `MunitionProfile.Terminal` is a
+   mode and a handover bound, and `IProjectile.Guidance` is what a round in flight is asked. One
+   handover rather than an arbitrary sequence, which is what every two-phase weapon in the list is.
+   No built-in uses it; a pack declares `<Terminal>`.
 
 8. **Beam riding and SACLOS.** The launcher owns a line and the round flies along it: Kornet,
    Starstreak, TOW. Taxonomy cluster 3; a launcher-referenced law, not a bearing to the target.

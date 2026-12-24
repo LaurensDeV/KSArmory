@@ -43,11 +43,16 @@ internal sealed class SeekerLock
     /// The target and the decoys are end-of-step samples and the seeker is at the step's start, so
     /// both are put back by <paramref name="frameSeconds"/> of their own velocity, as the round does.
     /// </summary>
+    /// <param name="flownAs">
+    /// The mode the round is on this step, for one that changes guidance in flight; its profile's
+    /// when left out.
+    /// </param>
     public SeekerPick Choose(MunitionProfile munition, double3 seekerPosEcl, double3 seekerVelEcl,
                              double3 seekerLocalVel, TargetState target, double targetSignature,
-                             IReadOnlyList<Decoy> decoys, double frameSeconds)
+                             IReadOnlyList<Decoy> decoys, double frameSeconds,
+                             GuidanceMode? flownAs = null)
     {
-        if (!munition.Seducible) return SeekerPick.Target;
+        if (!munition.SeducibleAs(flownAs ?? munition.Guidance)) return SeekerPick.Target;
 
         if (OnDecoy is { } held)
         {

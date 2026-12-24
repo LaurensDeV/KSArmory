@@ -326,7 +326,15 @@ public static class PackReader
             Stages = r.Stages(),
             Retarder = r.Retarder(),
             ArmingVane = r.ArmingVane(),
+            Terminal = r.Terminal(),
         };
+
+        // Handing over to the mode it already flies is a declaration with no effect, which reads as
+        // a two-phase round and is not one.
+        if (round.Terminal is { } handover && handover.Guidance == round.Guidance)
+        {
+            r.Fault($"<Terminal> hands over to {handover.Guidance}, which is what it already flies");
+        }
 
         // A round given part of what its drag is computed from would fly on DragK without a word.
         int shape = (round.MassKg > 0f ? 1 : 0) + (round.CalibreMm > 0f ? 1 : 0) + (round.DragCoefficient > 0f ? 1 : 0);
@@ -1390,6 +1398,43 @@ public static class PackReader
             }
 
             return [.. stages];
+        }
+
+        public TerminalPhase? Terminal()
+        {
+            _taken.Add("Terminal");
+
+            TerminalPhase? phase = null;
+            foreach (XElement el in element.Elements("Terminal"))
+            {
+                Reader t = new(el, source, "Terminal", faults);
+                t.Describe(_name);
+
+                if (phase is not null)
+                {
+                    t.Fault("a round hands over once");
+                    _sound = false;
+                    continue;
+                }
+
+                if (el.Attribute("Guidance") is null) t.Fault("needs a Guidance to hand over to");
+
+                TerminalPhase read = new(t.Choice("Guidance", GuidanceMode.Seeker),
+                                         t.Number("RangeMetres", 0f),
+                                         t.Number("AfterSeconds", 0f));
+
+                // Neither bound is a phase nothing ever reaches, which reads as a round that
+                // ignores the element it declares.
+                if (!(read.RangeMetres > 0f) && !(read.AfterSeconds > 0f))
+                {
+                    t.Fault("needs a RangeMetres or an AfterSeconds to hand over at");
+                }
+
+                if (t.Sound()) phase = read;
+                else _sound = false;
+            }
+
+            return phase;
         }
 
         private static bool TryVector(string raw, out double3 value)

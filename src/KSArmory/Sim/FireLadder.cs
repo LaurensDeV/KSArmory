@@ -73,6 +73,13 @@ internal readonly record struct FireConditions
     /// </summary>
     public required bool LockedWithinSeeker { get; init; }
 
+    /// <summary>
+    /// This set is lighting the locked contact for a <see cref="GuidanceMode.SemiActive"/> round:
+    /// transmitting, with the contact in its volume and its track not on chaff. False for a set that
+    /// does not transmit at all, and whenever there is nothing locked.
+    /// </summary>
+    public bool Illuminating { get; init; }
+
     /// <summary>How far the locked contact is off the tube, in degrees, for the reason that says so.</summary>
     public required double LockedOffTubeDeg { get; init; }
 
@@ -211,6 +218,13 @@ internal static class FireLadder
         if (munition.Guidance == GuidanceMode.AntiRadiation && !now.LockedIsEmitting)
         {
             return Targeting(tubes, $"{now.LockedName} is not radiating");
+        }
+
+        // Binding for the same reason: a round whose whole seeker is this set's transmission has
+        // nothing to steer on, and holding the shot is what says the set has to keep lighting it.
+        if (munition.Guidance == GuidanceMode.SemiActive && !now.Illuminating)
+        {
+            return Targeting(tubes, $"not illuminating {now.LockedName} - it homes on this set's own transmission");
         }
 
         if (!ThreatModel.MayEngage(locked, policy.Iff)) return Targeting(tubes, "target is not engageable (IFF)");

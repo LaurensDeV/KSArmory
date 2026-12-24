@@ -249,7 +249,7 @@ internal sealed class Countermeasures
             if (airborne[i] is not RoundContact { Round: { } round } contact) continue;
             if (!ReferenceEquals(round.TargetRef, craft) || !AutoDispense.Warns(round)) continue;
 
-            SeekerBand? band = round.Munition.Seducible ? round.Munition.Band : null;
+            SeekerBand? band = round.Seducible ? round.Munition.Band : null;
             _incoming.Add(new IncomingMissile(contact.PositionEcl, contact.VelocityEcl, band));
         }
     }
