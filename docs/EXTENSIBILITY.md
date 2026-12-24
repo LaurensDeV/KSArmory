@@ -326,10 +326,9 @@ otherwise silent in game: a mesh Id absent from the atlas, a texture path whose 
 marker matching two subparts or none. All of these run today; a tube seat disagreeing with the mesh
 is still only checked for the built-ins.
 
-The generated half stays here. `muzzles.json` is an artefact of `tools/model/pantsir.py` and means
+The generated half stays here. `muzzles.json` is an artefact of `tools/model/atlas.py` and means
 nothing to a pack; the path that generalises is the **authored-launcher** one, which reads mesh
-bounds and the XML seat and needs no generator. `tools/model/checkswept.py` has the same shape —
-`vehicles()` hard-codes two entries by C# field name — and the same answer, lower value, can wait.
+bounds and the XML seat and needs no generator.
 
 ### 4. Nothing registered silently
 

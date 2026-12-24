@@ -1,13 +1,12 @@
 """
-Builds the radially mounted AIM-9J rail and its round, into the Pantsir's atlas.
+Builds the radially mounted AIM-9J rail and its round, into the generated atlas.
 
-Imported by pantsir.py rather than run on its own: one Blender session, one scene, one atlas,
-exactly as Core keeps several prefabs in CoreElectricalA_MeshAtlas.glb. Every primitive here is
-created *after* all the Pantsir's, so the shared box jitter reshuffles nothing that already ships.
+Imported by atlas.py rather than run on its own: one Blender session, one scene, one atlas,
+exactly as Core keeps several prefabs in CoreElectricalA_MeshAtlas.glb.
 
 ## Coordinate system
 
-The rail is in part space, the same convention as the vehicle:
+The rail is in part space:
 
     +X  out of the surface the part attaches to
     +Y  along the host's long axis, the way the missile points
@@ -54,7 +53,7 @@ GROUPS = ("sidewinder", "aim9")
 
 
 def build(m):
-    """Adds both meshes to `m`'s scene. `m` is the pantsir module: primitives and group registry."""
+    """Adds both meshes to `m`'s scene. `m` is the atlas module: primitives and group registry."""
     for name in GROUPS:
         m._objects[name] = []
 
@@ -158,8 +157,7 @@ def report(muzzles):
     """Emits the rail's tube as the XML it is declared with, and records it for tools/validate-parts.py.
 
     The nose of the seated round, in part space, plus the direction it leaves along. A fixed
-    launcher has no pods to follow, so unlike the Pantsir's parallel bundle this tube has to
-    declare its own axis.
+    launcher has no pods to follow, so this tube has to declare its own axis.
     """
     nose = (AXIS_X, BODY_LEN / 2, 0.0)
 

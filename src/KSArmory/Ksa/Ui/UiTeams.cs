@@ -141,7 +141,7 @@ internal sealed partial class Ui
     private string Members(string? team)
     {
         int n = 0;
-        foreach ((KSA.Vehicle craft, _) in _systems)
+        foreach ((KSA.Vehicle craft, _) in _roster.Installations)
         {
             if (string.Equals(TeamOf(craft) ?? "", team ?? "", StringComparison.OrdinalIgnoreCase)) n++;
         }

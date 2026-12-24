@@ -220,11 +220,12 @@ public static class PackReader
             BodyLength = r.Number("BodyLength", 3.10f),
             TracerEvery = r.Count("TracerEvery", 0),
             TracerBurnSeconds = r.Number("TracerBurnSeconds", 3f),
-            FinDeploySeconds = r.Number("FinDeploySeconds", 0.18f),
+            TracerColour = r.Colour("TracerColour"),
+            TracerWidthMetres = r.Number("TracerWidthMetres", (float)TracerLook.GlowWidthMetres),
+            TracerLengthMetres = r.Number("TracerLengthMetres", 0f),
             FinDeflectionDeg = r.Number("FinDeflectionDeg", 0f),
             FinHingeStation = r.Number("FinHingeStation", 0f),
             FinsPerRound = r.Count("FinsPerRound", 0),
-            FinStowedScale = r.Number("FinStowedScale", 0.06f),
 
             LaunchSpeed = r.Number("LaunchSpeed", 45f),
             BoostSeconds = r.Number("BoostSeconds", released ? 0f : 2.4f),
@@ -586,6 +587,7 @@ public static class PackReader
 
             GunMunition = r.OptionalReference("GunMunition", ownRounds, knownRounds, m => m.Name),
             GunMuzzles = r.Muzzles(),
+            ExtraGuns = r.Guns(ownRounds, knownRounds),
 
             SlewRateDeg = r.Number("SlewRateDeg", 70f),
             ElevationRateDeg = r.Number("ElevationRateDeg", 45f),
@@ -640,6 +642,11 @@ public static class PackReader
         List<BuiltInComponent> declared = r.Provides();
         string fireControl = r.Text("FireControlLabel") ?? $"{launcher.DisplayName} fire control";
         bool mintRows = r.Flag("MintRows", true);
+
+        if (launcher.ExtraGuns.Length > 0 && !launcher.HasCannon)
+        {
+            r.Fault("declares a <Gun> without a GunMunition and Muzzle of its own; the first cannon is the launcher's");
+        }
 
         // A launcher that can shoot with nothing is a part fire control adopts and then holds
         // fire on for ever, with no gate reporting why.
@@ -715,6 +722,12 @@ public static class PackReader
         {
             provides.Add(new(WeaponRole.Gun,
                              Resolved(shell, ownRounds, knownRounds, m => m.Name)?.DisplayName ?? shell));
+        }
+        foreach (GunProfile gun in launcher.ExtraGuns)
+        {
+            if (gun.Munition is not { } round) continue;
+            provides.Add(new(WeaponRole.Gun,
+                             Resolved(round, ownRounds, knownRounds, m => m.Name)?.DisplayName ?? round));
         }
 
         provides.Add(new(WeaponRole.FireControl, fireControl));
@@ -833,6 +846,27 @@ public static class PackReader
 
             Fault($"{attribute}=\"{raw}\" is not a number");
             return fallback;
+        }
+
+        public double3? Colour(string attribute)
+        {
+            if (Text(attribute) is not { } raw) return null;
+
+            string[] parts = raw.Split(',');
+            double[] rgb = new double[3];
+            if (parts.Length == 3)
+            {
+                int i = 0;
+                for (; i < 3; i++)
+                {
+                    if (!double.TryParse(parts[i].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out rgb[i])
+                        || !(rgb[i] >= 0.0)) break;
+                }
+                if (i == 3) return new double3(rgb[0], rgb[1], rgb[2]);
+            }
+
+            Fault($"{attribute}=\"{raw}\" is not three numbers r,g,b of zero or more");
+            return null;
         }
 
         public double Number(string attribute, double fallback)
@@ -1171,6 +1205,41 @@ public static class PackReader
             }
 
             return [.. tubes];
+        }
+
+        public GunProfile[] Guns(List<MunitionProfile> ownRounds, IReadOnlyList<MunitionProfile> knownRounds)
+        {
+            _taken.Add("Gun");
+
+            List<GunProfile> guns = [];
+            foreach (XElement el in element.Elements("Gun"))
+            {
+                Reader g = new(el, source, "Gun", faults);
+                g.Describe(_name);
+
+                GunProfile gun = new()
+                {
+                    Label = g.Text("Label") ?? "Cannon",
+                    Munition = g.OptionalReference("Munition", ownRounds, knownRounds, m => m.Name),
+                    Muzzles = g.Muzzles(),
+                    Ammo = g.Count("Ammo", 480),
+                    RoundMassKg = g.Number("RoundMassKg", 0f),
+                    RoundsPerMinute = g.Number("RoundsPerMinute", 2500f),
+                    BurstRounds = g.Count("BurstRounds", 12),
+                    BurstGapSeconds = g.Number("BurstGapSeconds", 0.55f),
+                    ReloadSeconds = g.Number("ReloadSeconds", 0f),
+                    SoundId = g.Text("SoundId"),
+                    GunshotSoundId = g.Text("GunshotSoundId"),
+                    MuzzleFlashEffect = g.Text("MuzzleFlashEffect"),
+                };
+                if (gun.Munition is null) g.Fault("needs a Munition");
+                if (gun.Muzzles.Length == 0) g.Fault("needs at least one <Muzzle>");
+
+                if (g.Sound()) guns.Add(gun);
+                else _sound = false;
+            }
+
+            return [.. guns];
         }
 
         public double3[] Muzzles()

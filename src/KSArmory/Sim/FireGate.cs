@@ -38,6 +38,23 @@ public static class FireGate
            && range >= gunMinRange && range <= gunMaxRange;
 
     /// <summary>
+    /// Which cannon automatic fire uses on a target at <paramref name="range"/>: the first, in the
+    /// order the launcher declares them, with rounds left and the range inside its round's envelope;
+    /// <paramref name="fallback"/> when none is.
+    ///
+    /// <para>One, because every cannon rides one mount and the mount is laid on one lead. Declaration
+    /// order is the priority, so a pack puts its short-reaching gun first for whatever comes close.</para>
+    /// </summary>
+    public static int ChooseGun(int fallback, double range, ReadOnlySpan<(bool HasRounds, double MinRange, double MaxRange)> guns)
+    {
+        for (int i = 0; i < guns.Length; i++)
+        {
+            if (guns[i].HasRounds && range >= guns[i].MinRange && range <= guns[i].MaxRange) return i;
+        }
+        return fallback;
+    }
+
+    /// <summary>
     /// Whether a missile may leave the tube. False whenever the ring is laid on something other
     /// than what the missile is about to be fired at — the gun's ballistic lead, or the operator's
     /// cursor. Rounds leave along the tube, so the ring's aim is the missile's launch heading.

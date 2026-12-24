@@ -561,7 +561,7 @@ rotation axis at a thrust share of **0.1**, not the 0.5 translation uses, and su
 `MinRotationalImpulse` — so a nozzle nobody meant to steer with still coarsens the quantum that does.
 What decides enrolment is the axial gap between the ring and where the part declares its mass, which
 defaults to the mounting face where nothing physically is. `tools/model/checkring.py` gates it, and
-nothing else can: the mesh is clean, the pivots agree and `checkswept.py` finds no intersection.
+nothing else can: the mesh is clean and the pivots agree.
 `docs/MIRV-NEXT.md` has the measurement.
 
 **Commands other than the attitude take a frame to arrive.** KSA copies a vehicle's control inputs
@@ -614,6 +614,13 @@ kept 0.54-0.57 m/s2 to the trim on all three. The drift drops KSA's own hold as 
 written from `AttitudeHook`'s window every frame (`AttitudeHook.Drift`): a craft picked up holding one kept it,
 which is how the 11 h warp emptied the jets; flown since, the tank held 133.8 kg through that hold. `HoldPointsLoosely` (off, five flights) points with the Balanced
 profile's 1 deg until the burn lights.
+
+**A lost signal does not end the flight.** KSA takes no commands for a probe without a signal and each frame resets its
+attitude hold, shuts its main engine down and lets go of its held jets and throttle keys. The computer is on board, so
+an armed one flies on: `AttitudeHook` writes its aim as ever, does not read KSA's reset as somebody taking the craft,
+and has `IcbmComputer.RestateControls` say the last commands again after KSA has dropped them and before the worker
+reads them. The log says `no signal; flying on from on board` and `signal back`. A craft with no control part or no
+power still ends it after a second.
 
 ## Cutting off is a timing problem
 

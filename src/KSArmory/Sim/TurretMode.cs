@@ -3,6 +3,7 @@ namespace KSArmory;
 /// <summary>What the traverse ring was laid on this frame, in the order the drives try them.</summary>
 public enum TurretRung
 {
+    Travelling,
     Spin,
     Manual,
     Cursor,

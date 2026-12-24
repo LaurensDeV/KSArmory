@@ -36,13 +36,12 @@ public class MuzzleClusterTests
     [Fact]
     public void TwoSponsonsStayTwoGroups()
     {
-        // BuiltIns.PantsirS1.GunMuzzles: pairs at Z = -1.94/-1.76 and +1.76/+1.94.
         double3[] muzzles =
         [
-            new(1.01144, 2.50340, -1.94000),
-            new(1.01144, 2.50340, -1.76000),
-            new(1.01144, 2.50340,  1.76000),
-            new(1.01144, 2.50340,  1.94000),
+            new(0.96499, 2.38843, -0.94700),
+            new(0.94513, 2.33928, -0.85300),
+            new(0.94513, 2.33928,  0.85300),
+            new(0.96499, 2.38843,  0.94700),
         ];
 
         Span<int> into = stackalloc int[muzzles.Length];
@@ -56,7 +55,7 @@ public class MuzzleClusterTests
 
         double3 mean = (muzzles[0] + muzzles[1] + muzzles[2] + muzzles[3]) / 4.0;
         Assert.Equal(0.0, mean.Z, 6);
-        Assert.True(Math.Abs(muzzles[0].Z) > 1.5, "which is nowhere near either sponson");
+        Assert.True(Math.Abs(muzzles[1].Z) > TubeGeometry.GunFlashClusterMetres, "which is nowhere near either sponson");
     }
 
     /// <summary>A long row of barrels stays one group, because the link is to any member.</summary>

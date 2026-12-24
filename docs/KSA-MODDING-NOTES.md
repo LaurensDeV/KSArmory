@@ -2,7 +2,7 @@
 
 Everything here comes out of the shipped assemblies of **KSA build 2026.9.10.5438**, read with
 `tools/apidump`, or out of the StarMap sources, and was rechecked against **2026.9.22.5482**
-and again against **2026.10.7.5541**, **2026.10.10.5554**, **2026.10.13.5602**, **2026.10.19.5638**, **2026.10.25.5707**, **2026.11.10.5801**, **2026.11.16.5901**, **2026.11.25.5949** and **2026.12.7.6067** wherever those builds changed a type this mod uses. KSA is pre-release and unofficially moddable:
+and again against **2026.10.7.5541**, **2026.10.10.5554**, **2026.10.13.5602**, **2026.10.19.5638**, **2026.10.25.5707**, **2026.11.10.5801**, **2026.11.16.5901**, **2026.11.25.5949**, **2026.12.7.6067** and **2026.12.16.6121** wherever those builds changed a type this mod uses. KSA is pre-release and unofficially moddable:
 none of this is documented by RocketWerkz, and **it will drift between game builds**. Re-run
 the dumper rather than trusting this file after an update.
 
@@ -796,8 +796,7 @@ silent failures.
 
 A consequence worth stating separately: because node transforms are not read, **an atlas is a
 library of bodies in their own local frames**, and placement lives entirely in the part XML's
-`<Transform><Position>`. That is what makes a pose reconstructible outside the game — see
-`tools/model/checkswept.py`.
+`<Transform><Position>`. That is what makes a pose reconstructible outside the game.
 - **`AoRoughMetal` is R=occlusion, G=roughness, B=metalness** (glTF ORM). Core's own
   `Textures/default_pbr.png` is `(255, 180, 0)` and `EmptyAoRoughMetallic.png` is
   `(255, 255, 0)`: unoccluded, rough, non-metal.
@@ -1121,19 +1120,32 @@ A solid motor has to be declared `<SolidRocket>`; a `<Rocket>` round one throws 
 
 ## A craft is controllable only with an able crew or a powered probe core, and a signal
 
-**Since 2026.12.7.6067 a probe also needs a signal.** `IsControllable` (`Vehicle.cs:780`) is now
-`Authority == ControlAuthority.Full`, and `ComputeAuthority` (`:3870`) gives Full only to a controllable craft
+**Since 2026.12.7.6067 a probe also needs a signal.** `IsControllable` (`Vehicle.cs:765` in
+2026.12.16.6121, as the lines below) is now `Authority == ControlAuthority.Full`, and `ComputeAuthority` (`:3860`) gives Full only to a controllable craft
 with an able crew aboard, or with `SignalStatus.Connected` or `NotTracked`, or where the save's rules say
 `RequireSignal="false"`. That rule defaults to **true** (`GameRules.cs:14`), so a save written before 6067 gets
-it. Short of Full a craft is left `AttitudeOnly` (`CommsRules.LossLeaves`, the default), and every frame
-`HoldWithoutSignal` (`:3941`) posts a main-engine shutdown while its engine is on and, under an Auto attitude
-with a track target, a rate hold over whatever the flight computer was pointing at — unless an uploaded Auto
-burn is flying. A signal comes only through a part with an `<Antenna>` (Core's command pods and probe cores
-carry one) to a ground station or a relay in sight (`CommsNetwork`); a craft with none is `NoAntenna` for ever.
-Without one, a bus-only rocket read `AttitudeOnly, signal NoAntenna` on the pad and its computer gave the
+it. Short of Full a craft is left `NoSignal`, and every frame `HoldWithoutSignal` (`:4030`) drops the held player
+input, thruster and engine flags included, then posts a main-engine shutdown while its engine is on and, under an
+Auto attitude with a track target, a rate hold over whatever the flight computer was pointing at — the last two not
+while an uploaded Auto burn is flying. `CommsRules.SasHoldsWithoutSignal="false"` lets the attitude go to Manual instead.
+A signal comes only through a part with an `<Antenna>` (Core's command pods and probe cores carry one) to a ground
+station or a relay in sight (`CommsNetwork`); a craft with none is `NoAntenna` for ever.
+Without one, on 6067, a bus-only rocket read `AttitudeOnly, signal NoAntenna` on the pad and its computer gave the
 craft up 40 ms after arming, so the Heavy MIRV Bus carries Core's medium probe core's antenna (1,000 km). A link
 reaches `sqrt(a x b)` of the two ends' `RangePower` (`RangeAndSightEvaluator`), and a ground station's is 250
 million km, so range never binds on Earth; what can is a body's mean sphere between the craft and every station.
+
+**Since 2026.12.16.6121 a craft also has to stand 5° above a station's horizon**: `CommsRules.StationMinElevation`
+(default 5) is the elevation over the station's horizon a craft needs to link, applied while `LineOfSight` is on, so
+a low craft loses a station sooner than the mean sphere alone would hide it. A craft with an able crew within
+`ControlPointReach` (60,000 km along the network) controls a probe with no link home. An `<Antenna>` may carry
+`<TransmitPower>` and `<Bands>`, read only under the `LinkBudget` rule, off by default; without them it is read as a
+1 W transmitter on the lowest band and keeps its range to the ground.
+
+**A command is delayed or refused only inside a `CommandDelay.From(vehicle)` scope.** `InputEvents`' `ForCommands`
+buffers ask `CommandDelay.Sending`, which KSA sets round its own keys, gauges and menus. The mod's hooks run outside
+any scope and `VehicleCommand` calls `Vehicle.ProcessInput` directly, so what it commands arrives at once whatever
+`SignalDelay` says.
 
 The rest of this section is as 5901 left it.
 
@@ -1145,9 +1157,11 @@ stops being controllable, `UpdateControl` (`:3751`) queues its flight computer b
 the transition -- applied in `ApplyInputEvents`, before `PrepareWorker`, whose prefix (`Ksa/AttitudeHook.cs`)
 writes the mod's `Custom` attitude again on the same frame. Only the player's keys, gauges and part menus
 ask `IsControllable`; `ProcessInput`, staging and the flight computer do not, so nothing the mod commands
-is lost. A `<Control/>` part with no `PowerConsumer`, as the Pantsir and the bus are, counts as a probe
-core that is always powered. `KsaWorld.ControlSaid` puts KSA's reason in the drone and ballistic logs.
-Read from the source, not yet flown.
+is lost to that. What a missing signal drops every frame is, and the ballistic computer says it again
+(`docs/ICBM-GUIDANCE.md`, *Attitude is driven for every phase*). A `<Control/>` part with no
+`PowerConsumer`, as the Pantsir and the bus are, counts as a probe core that is always powered.
+`KsaWorld.ControlSaid` puts KSA's reason in the drone and ballistic logs. Read from the source; losing
+the signal is flown, on 2026.12.16.6121.
 
 ## TVC tracking has an integral term, and the steering period stretches when settled
 
@@ -1237,6 +1251,19 @@ only gates the menu's "Check for Update" — and a newer server version raises `
 console modal that stays until a button is clicked. Popups sit on `Popup`'s private static `Popups`
 list, `Popup.AnyOpen` is public, and setting a popup's public `Active` to false is how its own buttons
 close it.
+
+## Wheels of a mod's own: a resting craft reads as falling, and a landing is judged by area
+
+- **KSA integrates by velocity Verlet**, so a craft held still by forces a mod writes reads half a step of
+  gravity, 0.08 m/s at 60 fps. A damper fed that reading pushes against it and a parked craft creeps up any
+  slope; `LandingGear.TrueVelocity` takes it out.
+- **The same reading keeps KSA from parking it.** It rails a landed craft whose `Props.MotionlessTime` has run
+  for a second under 0.07 m/s, which that never is. Setting the timer to 1 parks it at the next step
+  (`WheelGround.Park`).
+- **A collision breaks a part on pressure**: the momentum taken over 0.01 s, spread over the area of the
+  collider boxes that touch. Four 0.17 m² pads broke a 30 t truck set down at 0.5 m/s; one plate the size of
+  their footprint stands it on 13° hillsides. Raising `CrashTolerance` instead would also armour the part
+  against every warhead, since the blast law reads the same number.
 
 ## Dents are the engine's, and a mod can make one
 

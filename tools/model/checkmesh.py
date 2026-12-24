@@ -537,7 +537,7 @@ def compare(path_a, path_b):
 def node_transforms(ga, gb, path_a, path_b):
     """How many mesh-bearing nodes' TRS differ.
 
-    A pose from `build.sh --pose` lands only here, leaving every vertex buffer untouched.
+    A posed export lands only here, leaving every vertex buffer untouched.
     """
     def by_mesh(gltf):
         names = [m.get("name", "?") for m in gltf.get("meshes", [])]

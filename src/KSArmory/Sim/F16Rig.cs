@@ -79,6 +79,10 @@ public static partial class F16Rig
     /// <summary>What the gear and its doors add down, m2: about an F-16's gear-down drag.</summary>
     public const double GearDragArea = 0.45;
 
+    // On its wheels the jet goes over at about 0.45 g, and at 0.34 with the nose pressed down, so neither the nose
+    // wheel nor the rudder may ask for more than this.
+    private const double TurnOnWheelsG = 0.22, TyreGrip = 0.8;
+
     /// <summary>
     /// The F-16's: +9 g and -3 g at the stick's ends with the gear up, a pitch rate with it down, 180°/s of
     /// roll, pedals that wash out by 20° of angle of attack, and the 25° limit, short of where these wings stall.
@@ -87,7 +91,7 @@ public static partial class F16Rig
         MaxPitchRate: 20 * Math.PI / 180, MaxLoadG: 9.0, MinLoadG: -3.0, LoadGain: 0.5, OnsetGPerSecond: 6.0, MaxRollRate: Math.PI,
         MaxAlpha: 25 * Math.PI / 180, MinAlpha: -8 * Math.PI / 180, AlphaGain: 1.5,
         PitchGain: 2.0, PitchIntegral: 3.0, RollGain: 0.45, RollIntegral: 0.6, SideslipGain: 1.5, YawDamping: 1.0,
-        PedalShare: 0.5, RudderWashoutAlpha: 20 * Math.PI / 180,
+        PedalShare: 0.5, RudderWashoutAlpha: 20 * Math.PI / 180, WheelsTurnG: TurnOnWheelsG, WheelsYawGain: 10.0, WheelsNoseDownPascals: 500,
         ReferencePascals: 20000, EngageSpeed: 30, BlendSpeed: 20, StickRate: 8.0);
 
     private static LiftingPanel Horizontal(string key, double3 centre, double area, double aspect, double sweepDeg,
@@ -107,7 +111,7 @@ public static partial class F16Rig
         new GearWheel(new(0.23, 1.8258, 0.0), 0.23, Steers: true, Brakes: false),
         new GearWheel(new(0.35, -2.1726, 0.96), 0.35, Steers: false, Brakes: true),
         new GearWheel(new(0.35, -2.1726, -0.96), 0.35, Steers: false, Brakes: true),
-    ]) { MinSpringShare = 0.3 };
+    ]) { MinSpringShare = 0.3, Grip = TyreGrip, SteerOverGrip = TurnOnWheelsG / TyreGrip, SwivelsFreeAt = 60 };
 
     /// <summary>The gear phase under which the wheels are down and locked and carry the craft.</summary>
     public const double GearLocked = 0.01;

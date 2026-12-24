@@ -180,16 +180,13 @@ internal sealed partial class Ui(Config config, WeaponSystems roster, OpticalHea
         return label.ToString();
     }
 
-    public void Draw()
+    /// <summary>
+    /// Carries the selection across what the roster just crewed, followed and retired. Run with the step
+    /// and not from <see cref="Draw"/>: the cameras and the clicks follow <see cref="Focused"/> with the
+    /// UI hidden too.
+    /// </summary>
+    public void FollowRoster()
     {
-        // A different hook from the simulation step, and either can run without the other.
-        KsaWorld.InvalidateCensus();
-
-        RefreshSystems();
-        _roster.Sync(_systems);
-        _icbms.Sync(_systems, _roster.Handovers);
-
-
         // Before the test below, which would shut the window on the craft a decoupler emptied.
         for (int i = 0; i < _roster.Handovers.Count; i++)
         {
@@ -213,6 +210,12 @@ internal sealed partial class Ui(Config config, WeaponSystems roster, OpticalHea
 
         // The Weapons window's craft is the one operated: trigger, designator and sight follow it.
         Focused = _weaponsCraft ?? _managed ?? _roster.Default();
+    }
+
+    public void Draw()
+    {
+        // A different hook from the simulation step, and either can run without the other.
+        KsaWorld.InvalidateCensus();
 
         // Two questions: the panes read `_system` and need the first; the manage window also opens
         // for a director, so it asks the second. Collapsing them is a null dereference.
@@ -257,40 +260,12 @@ internal sealed partial class Ui(Config config, WeaponSystems roster, OpticalHea
         DrawWeaponsWindow();
     }
 
-    // On a timer: a survey walks every part of every loaded vehicle.
-    private readonly List<(KSA.Vehicle Craft, WeaponInventory Inventory)> _systems = [];
-    private int _systemsAge = RefreshSystemsEvery;
-    private const int RefreshSystemsEvery = 60;
-
-    /// <summary>The weapons systems last surveyed, for the on-screen markers.</summary>
-    public IReadOnlyList<(KSA.Vehicle Craft, WeaponInventory Inventory)> Systems
-    {
-        get { RefreshSystems(); return _systems; }
-    }
-
-    private void RefreshSystems()
-    {
-        if (++_systemsAge < RefreshSystemsEvery) return;
-        _systemsAge = 0;
-
-        _systems.Clear();
-        IReadOnlyList<KSA.Vehicle> world = KsaWorld.Vehicles;
-        for (int i = 0; i < world.Count; i++)
-        {
-            KSA.Vehicle craft = world[i];
-            KsaWorld.SurveyParts(craft, _surveyed);
-            WeaponInventory inv = WeaponSurvey.Survey(_surveyed, Catalogue.Components);
-            if (inv.IsInstallation) _systems.Add((craft, inv));
-        }
-    }
-
     // Grouped by team, one row per installation.
     private void DrawSystemList()
     {
-        RefreshSystems();
         RefreshLoose();
 
-        if (_systems.Count == 0 && _looseFlying.Count == 0)
+        if (_roster.Installations.Count == 0 && _looseFlying.Count == 0)
         {
             ImGui.TextColored(Grey, "No weapons or sensors on any craft.");
             ImGui.SameLine();
@@ -316,9 +291,9 @@ internal sealed partial class Ui(Config config, WeaponSystems roster, OpticalHea
         {
             bool headed = false;
 
-            for (int i = 0; i < _systems.Count; i++)
+            for (int i = 0; i < _roster.Installations.Count; i++)
             {
-                (KSA.Vehicle craft, WeaponInventory inv) = _systems[i];
+                (KSA.Vehicle craft, WeaponInventory inv) = _roster.Installations[i];
                 if (GroupOf(TeamOf(craft), teams) != group) continue;
 
                 if (!headed)
@@ -1046,7 +1021,7 @@ internal sealed partial class Ui(Config config, WeaponSystems roster, OpticalHea
     private static (int Remaining, bool Firing) LiveState(WeaponSystem system, Armament arm)
         => arm.Kind switch
         {
-            ArmamentKind.Belt => (system.GunAmmo, system.GunsFiring),
+            ArmamentKind.Belt => (system.GunAmmoOf(arm.Gun), system.GunsFiring && system.ActiveGunIndex == arm.Gun),
             ArmamentKind.Beam => (system.BeamSecondsLeft, system.BeamLasing),
             _ => (system.Ammo, false),
         };

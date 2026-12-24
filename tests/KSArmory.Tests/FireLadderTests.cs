@@ -70,6 +70,17 @@ public class FireLadderTests
         Assert.Null(Hold(Ready()));
     }
 
+    [Fact]
+    public void OnTheRoadNeitherTheTubesNorTheCannonFireAndItSaysHowTo()
+    {
+        foreach (bool tubes in new[] { true, false })
+        {
+            FireConditions now = Ready() with { Travelling = true, HasTubes = tubes, IsLaid = false, GunsAreLaid = false };
+            Assert.Equal(FireLadder.OnItsWheels, Hold(now));
+            Assert.True(BindsTrigger(now));
+        }
+    }
+
     /// <summary>
     /// No platform outranks everything, including having no launcher. Both are true of a system
     /// that has come unmounted, and the launcher answer sends whoever reads it looking at a craft

@@ -784,51 +784,6 @@ public class TubeGeometryTests
                     Vec.Unit(rotation * FireGeometry.NoseAxis), "body nose");
     }
 
-    [Fact]
-    public void FinsGrowFromStowedToFullSpanWithoutChangingLength()
-    {
-        var munition = new MunitionProfile { Name = "test", DisplayName = "test", FinStowedScale = 0.06f };
-
-        double3 stowed = TubeGeometry.FinScale(munition, 0.0);
-        double3 open = TubeGeometry.FinScale(munition, 1.0);
-
-        // X is along the body, so the round never changes length.
-        Assert.Equal(1.0, stowed.X, 9);
-        Assert.Equal(1.0, open.X, 9);
-
-        Assert.Equal(munition.FinStowedScale, stowed.Y, 6);
-        Assert.Equal(munition.FinStowedScale, stowed.Z, 6);
-        Assert.Equal(1.0, open.Y, 9);
-        Assert.Equal(1.0, open.Z, 9);
-    }
-
-    [Theory]
-    [InlineData(-5.0)]
-    [InlineData(2.0)]
-    [InlineData(1e30)]
-    public void FinDeploymentIsClampedRatherThanTrusted(double deployment)
-    {
-        var munition = new MunitionProfile { Name = "test", DisplayName = "test", FinStowedScale = 0.06f };
-
-        double3 scale = TubeGeometry.FinScale(munition, deployment);
-
-        // A negative span would invert the mesh and a runaway one would explode it.
-        Assert.True(double.IsFinite(scale.Y) && scale.Y >= munition.FinStowedScale - 1e-9 && scale.Y <= 1.0,
-            $"deployment {deployment} produced a span of {scale.Y}");
-    }
-
-    /// <summary>
-    /// <c>Math.Clamp(NaN, ..)</c> is NaN, so the caller's finite check is load-bearing:
-    /// <c>LauncherPart.TryPlaceFins</c> refuses the write and the fins hold their last good transform.
-    /// </summary>
-    [Fact]
-    public void ANonFiniteDeploymentStaysNonFiniteSoTheCallerRejectsIt()
-    {
-        var munition = new MunitionProfile { Name = "test", DisplayName = "test", FinStowedScale = 0.06f };
-
-        Assert.False(Vec.IsFinite(TubeGeometry.FinScale(munition, double.NaN)));
-    }
-
     /// <summary>
     /// The anchor is where the tube was, in the launcher's frame at launch, so it has to be carried
     /// through the craft's turn since as the travel is. Checked back in the world the player sees.

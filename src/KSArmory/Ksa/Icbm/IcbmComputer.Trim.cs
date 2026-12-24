@@ -58,7 +58,7 @@ internal sealed partial class IcbmComputer
         {
             if (_trim.Firing != TrimAxes.None)
             {
-                VehicleCommand.DriveTranslation(Craft, TrimAxes.None);
+                DriveJets(TrimAxes.None);
                 AttitudeHook.PulseMode(Craft, pulsing: false);
             }
             return;
@@ -104,7 +104,7 @@ internal sealed partial class IcbmComputer
             _trimAbandoned = true;
             if (_trim.Firing != TrimAxes.None)
             {
-                VehicleCommand.DriveTranslation(Craft, TrimAxes.None);
+                DriveJets(TrimAxes.None);
                 AttitudeHook.PulseMode(Craft, pulsing: false);
             }
             Say(clearance.Said, "");
@@ -161,7 +161,7 @@ internal sealed partial class IcbmComputer
         // anything written outside it.
         AttitudeHook.PulseMode(Craft, trim.Pulse);
         AttitudeHook.KeepJetsThroughTheClear(Craft, Config.JetsThroughTheKeyboardClear);
-        VehicleCommand.DriveTranslation(Craft, trim.Fire);
+        DriveJets(trim.Fire);
         _lastOwed = trim.ToGainMetresPerSecond;
 
         // Every frame the clearance holds the trim, not only the first wait: the gap it asks for is re-read each frame,

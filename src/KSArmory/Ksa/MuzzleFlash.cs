@@ -5,8 +5,8 @@ using KSA.Rendering.Particles;
 namespace KSArmory;
 
 /// <summary>
-/// The flash at the cannon's muzzles: one endless emitter per barrel cluster, held open while the
-/// gun is firing and for a moment after each round, then handed back.
+/// The flash at the cannon's muzzles: one endless emitter per barrel cluster, open for a moment after
+/// each round and, on a gun firing faster than that, through the burst; <see cref="ShotFlash"/> decides.
 ///
 /// <para>Per system rather than per round: a CIWS cycles at 75 rounds a second, and taking an emitter
 /// from the pool that often would drain it within a second.</para>
@@ -14,8 +14,8 @@ namespace KSArmory;
 /// <para>The moment after each round is for a gun too slow to hold a burst open: a one-round burst
 /// opens and closes inside a single step, so a flash gated on firing alone never appears.</para>
 ///
-/// <para>One per cluster rather than one per mount: a Pantsir's sponsons are 3.7 m apart and their
-/// mean is on the hull, where no barrel is. Within a cluster it is anchored to the mean of its
+/// <para>One per cluster rather than one per mount: a Pantsir's two pairs are 1.8 m apart and their
+/// mean is on the centreline, where no barrel is. Within a cluster it is anchored to the mean of its
 /// muzzles, so the flash stays on the cluster axis rather than hopping between barrels.</para>
 ///
 /// <para>Tracers cannot be emitted here: the engine assigns <c>EmitterVelocity</c> only for a
@@ -28,9 +28,6 @@ namespace KSArmory;
 internal sealed class MuzzleFlash
 {
     private const string FlashId = "KSArmoryMuzzleFlash";
-
-    // Simulated time, so a paused world holds the flash rather than letting it expire unseen.
-    private const double ShotFlashSeconds = 0.12;
 
     private sealed class Live
     {
@@ -49,7 +46,8 @@ internal sealed class MuzzleFlash
     public void Update(IEffectSource system)
     {
         bool wanted = system.PlumesEnabled
-                      && (system.GunsFiring || system.GunSecondsSinceShot < ShotFlashSeconds)
+                      && system.ActiveGunSpec is { } gun
+                      && ShotFlash.Lit(system.GunsFiring, system.GunSecondsSinceShot, gun.RoundInterval)
                       && system.Platform is not null
                       && system.HasGunFlash();
 
@@ -94,7 +92,7 @@ internal sealed class MuzzleFlash
 
         if (!_firing.TryGetValue(system, out Live? live))
         {
-            if (Acquire(platform, count, EmitterPool.Chosen(system.Profile.MuzzleFlashEffect, FlashId)) is not { } fresh) return;
+            if (Acquire(platform, count, EmitterPool.Chosen(system.ActiveGunSpec?.MuzzleFlashEffect, FlashId)) is not { } fresh) return;
 
             live = fresh;
             _firing[system] = live;

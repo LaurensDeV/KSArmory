@@ -509,4 +509,79 @@ public class TurretTests
 
         Assert.Equal(55.0, double.RadiansToDegrees(turret.BearingRad), 9);
     }
+
+    [Fact]
+    public void ANewOrderInsideTheToleranceIsNotLaidUntilItHasSettled()
+    {
+        var turret = new Turret();
+        turret.Point(0.0, double.DegreesToRadians(20.0));
+        for (int i = 0; i < 120; i++) turret.Update(1.0 / 60.0, ElevRate, ElevRate);
+        Assert.True(turret.IsLaid(0.5));
+
+        // 1.5 degrees on, as a place 3 km out is from a head at rest: inside the band, so nothing breaks the settle.
+        turret.Point(0.0, double.DegreesToRadians(21.5));
+        turret.Reorder();
+        turret.Update(1.0 / 60.0, ElevRate, ElevRate);
+        Assert.False(turret.IsLaid(0.5));
+
+        for (int i = 0; i < 30; i++) turret.Update(1.0 / 60.0, ElevRate, ElevRate);
+        Assert.True(turret.IsLaid(0.5));
+    }
+
+    private static readonly double Slew = double.DegreesToRadians(70);
+
+    [Fact]
+    public void ForTheRoadItFacesForwardWithTheBarrelsLevel()
+    {
+        var turret = new Turret();
+        turret.Point(2.0, 1.0);
+        for (int i = 0; i < 200; i++) turret.Update(0.05, Slew, ElevRate);
+
+        for (int i = 0; i < 200; i++) { turret.StowForTravel(); turret.Update(0.05, Slew, ElevRate); }
+
+        Assert.Equal(0.0, turret.BearingRad, 9);
+        Assert.Equal(turret.MinElevationRad, turret.ElevationRad, 9);
+        Assert.True(turret.ForwardMinElevationRad > turret.ElevationRad, "the forward floor must not be what level is");
+    }
+
+    [Fact]
+    public void OffTheRoadTheBarrelsRiseAtTheDrivesOwnRate()
+    {
+        var turret = new Turret();
+        for (int i = 0; i < 200; i++) { turret.StowForTravel(); turret.Update(0.05, Slew, ElevRate); }
+
+        double step = ElevRate / 60.0, previous = turret.ElevationRad;
+        for (int i = 0; i < 300; i++)
+        {
+            turret.Stow();
+            turret.Update(1.0 / 60.0, Slew, ElevRate);
+            Assert.InRange(turret.ElevationRad - previous, -1e-9, step + 1e-9);
+            previous = turret.ElevationRad;
+        }
+        Assert.Equal(turret.RestElevationRad, turret.ElevationRad, 9);
+
+        // And the floor is back: sent level over the bow, it stops where it always did.
+        turret.Point(0.0, 0.0);
+        for (int i = 0; i < 300; i++) turret.Update(1.0 / 60.0, Slew, ElevRate);
+        Assert.Equal(turret.ForwardMinElevationRad, turret.ElevationRad, 9);
+    }
+
+    [Theory]
+    [InlineData(1, 3.0)]
+    [InlineData(2, 0.4)]
+    [InlineData(2, -1.0)]
+    public void TheSearchArrayRunsOnToAFaceAndStaysThere(int faces, double from)
+    {
+        double spin = from, step = 0.05;
+        for (int i = 0; i < 400; i++)
+        {
+            double next = Turret.TurnOnToAFace(spin, faces, step);
+            Assert.InRange(Turret.WrapPi(next - spin), -1e-9, step + 1e-9);
+            spin = next;
+        }
+
+        double between = Math.Tau / faces;
+        Assert.Equal(0.0, Math.IEEERemainder(spin, between), 6);
+        Assert.Equal(spin, Turret.TurnOnToAFace(spin, faces, step), 9);
+    }
 }

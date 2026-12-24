@@ -499,11 +499,11 @@ TOOLS = {
                  "to the ground under it). A gun or a launcher that trains is designated onto the point and "
                  "fires once it is laid, answering when the shot is away; lay=false fires it wherever it "
                  "points now. rounds sets how many a gun fires in place of its burst. station=N fires the "
-                 "craft's Nth launcher instead of the selected one. at_craft designates that named craft instead "
-                 "of the point, as a shift-click does.",
+                 "craft's Nth launcher instead of the selected one. gun=N fires that launcher's Nth cannon "
+                 "(from 0). at_craft designates that named craft instead of the point, as a shift-click does.",
                  {"craft": {"type": "string"}, "east_m": _num("m"), "north_m": _num("m"), "up_m": _num("m"),
                   "lay": {"type": "boolean"}, "rounds": _num("rounds"), "station": _num("launcher number"),
-                  "at_craft": {"type": "string"}}, [],
+                  "gun": _num("cannon index from 0"), "at_craft": {"type": "string"}}, [],
                  lambda a: [_text(json.dumps(send("fire", **a)))]),
     "ksa_icbm_map": ("Open or close this mod's own ICBM map window on a craft (default: the one being flown). "
                     "open=0 shuts it, which also gives the planet texture back.",
@@ -559,6 +559,14 @@ TOOLS = {
                           "ignite": {"type": "boolean"}, "refill": {"type": "boolean"},
                           "view": {"type": "string", "enum": ["cockpit", "outside"]}},
                          [], lambda a: [_text(json.dumps(send("fly_aircraft", **a)))]),
+    "ksa_drive_truck": ("Drive a Pantsir by numbers for a test: hold throttle and steer (-1 to 1, forward and left positive) "
+                        "and brake (0 to 1) until changed or release=true hands them back to the keys; legs up or down, which "
+                        "it cannot drive on; reads back speed, legs, steering, wheel travel, heading, lean and whether KSA has "
+                        "parked it. Craft defaults to the one flown.",
+                        {"craft": {"type": "string"}, "throttle": _num("throttle"), "steer": _num("steer"),
+                         "brake": _num("brake"), "legs": {"type": "string", "enum": ["up", "down"]},
+                         "release": {"type": "boolean"}},
+                        [], lambda a: [_text(json.dumps(send("drive_truck", **a)))]),
     "ksa_dogfight": ("Two F-16s flown against each other by the mod's pilot, gun and rail missiles, under paintball, hits "
                      "counted per jet. action=start spawns Blue and Red (setup merge, offensive or abreast; seconds, "
                      "alt_m, speed_ms, and lat and lon, which default to late morning under the sun); status reads the score, modes and flight state, and the last "

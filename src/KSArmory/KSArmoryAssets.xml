@@ -11,7 +11,7 @@
   mod root or against this file's own directory. With the XML at the root both readings give
   the same answer, so the question never has to be settled.
 
-  On the Pantsir, +X is the vehicle's up, +Y the direction it drives and +Z its right side; the
+  On the Pantsir, +X is the vehicle's up, +Y the direction it drives and +Z its left side; the
   origin sits on the ground between the wheels.
 -->
 <Assets>
@@ -25,7 +25,7 @@
     LightPartMesh. validate-parts.py fails if the two namespaces ever touch again.
   -->
   <!--
-    One material for the whole vehicle. Every face is UV-mapped to the centre of a flat swatch
+    One material for the generated parts. Every face is UV-mapped to the centre of a flat swatch
     in a 4x4 palette, so surface variety comes from UVs rather than from painted texels - see
     tools/model/palette.py. AoRoughMetal is R=occlusion, G=roughness, B=metalness, matching the
     element name, the glTF ORM convention, and Core's own default_pbr.png of (255, 180, 0).
@@ -37,6 +37,20 @@
     <Diffuse Ref="KSArmory_Diffuse" />
     <Normal Ref="KSArmory_Normal" />
     <AoRoughMetal Ref="KSArmory_PBR" />
+  </PbrMaterial>
+  <!--
+    The Pantsir's atlas: twelve bodies unwrapped into one set, 4096 with the shading map at half that.
+    Authored in Blender; its .blend and the scripts that build, bake and export it are not in this
+    repository.
+  -->
+  <MeshAtlas Id="KSArmory_Pantsir_Atlas" Path="Meshes/KSArmory_Pantsir.glb" />
+  <Texture Id="KSArmory_Pantsir_Diffuse" Path="Textures/KSArmory_Pantsir_Diffuse.png" Category="Vessel" />
+  <Texture Id="KSArmory_Pantsir_Normal" Path="Textures/KSArmory_Pantsir_Normal.png" Category="Vessel" />
+  <Texture Id="KSArmory_Pantsir_PBR" Path="Textures/KSArmory_Pantsir_PBR.png" Category="Vessel" />
+  <PbrMaterial Id="KSArmory_Pantsir_Material">
+    <Diffuse Ref="KSArmory_Pantsir_Diffuse" />
+    <Normal Ref="KSArmory_Pantsir_Normal" />
+    <AoRoughMetal Ref="KSArmory_Pantsir_PBR" />
   </PbrMaterial>
   <!--
     The targeting pod's atlas: three bodies unwrapped into one 2048 set. Authored in Blender to the
@@ -282,27 +296,27 @@
     <Normal Ref="KSArmory_Irst_Normal" />
     <AoRoughMetal Ref="KSArmory_Irst_PBR" />
   </PbrMaterial>
-  <!-- KAMAZ-6560 8x8 chassis: wheels, hull, deck, cab, stowage. -->
+  <!-- KAMAZ-6560 8x8 chassis: wheels, frame, cab, generator housing, stowage. -->
   <SubPart Id="KSArmory_Chassis_SubPart">
     <Components>
       <PartModel Key="KSArmory_Subpart_Chassis_Model">
-        <Mesh Ref="KSArmory_Subpart_Chassis" />
-        <Material Ref="KSArmory_Material" />
+        <Mesh Ref="KSArmory_Subpart_PantsirChassis" />
+        <Material Ref="KSArmory_Pantsir_Material" />
       </PartModel>
       <MeshView>
-        <Mesh Ref="KSArmory_Subpart_Chassis_VM" />
+        <Mesh Ref="KSArmory_Subpart_PantsirChassis_VM" />
       </MeshView>
     </Components>
   </SubPart>
-  <!-- Turret: twin 30 mm cannon, tracking array, search radar, trunnions. Traverses. -->
+  <!-- The turret's fixed structure: body, trunnions, the search radar's mast. Traverses. -->
   <SubPart Id="KSArmory_Turret_SubPart">
     <Components>
       <PartModel Key="KSArmory_Subpart_Turret_Model">
-        <Mesh Ref="KSArmory_Subpart_Turret" />
-        <Material Ref="KSArmory_Material" />
+        <Mesh Ref="KSArmory_Subpart_PantsirTurret" />
+        <Material Ref="KSArmory_Pantsir_Material" />
       </PartModel>
       <MeshView>
-        <Mesh Ref="KSArmory_Subpart_Turret_VM" />
+        <Mesh Ref="KSArmory_Subpart_PantsirTurret_VM" />
       </MeshView>
     </Components>
   </SubPart>
@@ -314,18 +328,18 @@
   <SubPart Id="KSArmory_Missile_SubPart">
     <Components>
       <PartModel Key="KSArmory_Subpart_Missile_Model">
-        <Mesh Ref="KSArmory_Subpart_Missile" />
-        <Material Ref="KSArmory_Material" />
+        <Mesh Ref="KSArmory_Subpart_PantsirMissile" />
+        <Material Ref="KSArmory_Pantsir_Material" />
       </PartModel>
       <MeshView>
-        <Mesh Ref="KSArmory_Subpart_Missile_VM" />
+        <Mesh Ref="KSArmory_Subpart_PantsirMissile_VM" />
       </MeshView>
     </Components>
   </SubPart>
   <!--
-      The round's fins, a template of their own so the mod can scale them independently of the
-      body: flat against the casing while stowed in the tube, flicked out to full span once the
-      round is away. Modelled about the same origin as the body, so the two share a transform.
+      The round's fins, a template of their own because they are wider than the tube: the mod hides
+      them until the round is clear of it. Modelled about the same origin as the body, so the two
+      share a transform.
 
       The SubPart entries further down name this template with InstanceOf, and without it the game throws
       "PartTemplate is null for 'KSArmory_Fins_SubPart'" and takes the session with it.
@@ -333,11 +347,11 @@
   <SubPart Id="KSArmory_Fins_SubPart">
     <Components>
       <PartModel Key="KSArmory_Subpart_Fins_Model">
-        <Mesh Ref="KSArmory_Subpart_Fins" />
-        <Material Ref="KSArmory_Material" />
+        <Mesh Ref="KSArmory_Subpart_PantsirFins" />
+        <Material Ref="KSArmory_Pantsir_Material" />
       </PartModel>
       <MeshView>
-        <Mesh Ref="KSArmory_Subpart_Fins_VM" />
+        <Mesh Ref="KSArmory_Subpart_PantsirFins_VM" />
       </MeshView>
     </Components>
   </SubPart>
@@ -626,8 +640,8 @@
       </MeshView>
     </Components>
   </SubPart>
-  <!-- A Zuni's four fins, about the body's origin, scaled radially by the mod: folded
-       while it sits in the tube, open once it is away. -->
+  <!-- A Zuni's four fins, about the body's origin. Wider than the tube, so the mod hides them
+       until the rocket is clear of it. -->
   <SubPart Id="KSArmory_ZuniFins_SubPart">
     <Components>
       <PartModel Key="KSArmory_Subpart_ZuniFins_Model">
@@ -883,27 +897,27 @@
       </MeshView>
     </Components>
   </SubPart>
-  <!-- Double-sided hexagonal search array. Turns continuously on its own turntable. -->
+  <!-- Search array. Turns continuously on its mast. -->
   <SubPart Id="KSArmory_Radar_SubPart">
     <Components>
       <PartModel Key="KSArmory_Subpart_Radar_Model">
-        <Mesh Ref="KSArmory_Subpart_Radar" />
-        <Material Ref="KSArmory_Material" />
+        <Mesh Ref="KSArmory_Subpart_PantsirRadar" />
+        <Material Ref="KSArmory_Pantsir_Material" />
       </PartModel>
       <MeshView>
-        <Mesh Ref="KSArmory_Subpart_Radar_VM" />
+        <Mesh Ref="KSArmory_Subpart_PantsirRadar_VM" />
       </MeshView>
     </Components>
   </SubPart>
-  <!-- Twin 30 mm cannon, one each side. Pitch on their own trunnion, outboard of the pods. -->
+  <!-- Twin 30 mm cannon, one each side. Pitch on their own trunnion, inboard of the pods. -->
   <SubPart Id="KSArmory_Guns_SubPart">
     <Components>
       <PartModel Key="KSArmory_Subpart_Guns_Model">
-        <Mesh Ref="KSArmory_Subpart_Guns" />
-        <Material Ref="KSArmory_Material" />
+        <Mesh Ref="KSArmory_Subpart_PantsirGuns" />
+        <Material Ref="KSArmory_Pantsir_Material" />
       </PartModel>
       <MeshView>
-        <Mesh Ref="KSArmory_Subpart_Guns_VM" />
+        <Mesh Ref="KSArmory_Subpart_PantsirGuns_VM" />
       </MeshView>
     </Components>
   </SubPart>
@@ -911,11 +925,71 @@
   <SubPart Id="KSArmory_Pods_SubPart">
     <Components>
       <PartModel Key="KSArmory_Subpart_Pods_Model">
-        <Mesh Ref="KSArmory_Subpart_Pods" />
-        <Material Ref="KSArmory_Material" />
+        <Mesh Ref="KSArmory_Subpart_PantsirPods" />
+        <Material Ref="KSArmory_Pantsir_Material" />
       </PartModel>
       <MeshView>
-        <Mesh Ref="KSArmory_Subpart_Pods_VM" />
+        <Mesh Ref="KSArmory_Subpart_PantsirPods_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <!-- The roof director's base. Rides the traverse. -->
+  <SubPart Id="KSArmory_PantsirOpticBase_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_PantsirOpticBase_Model">
+        <Mesh Ref="KSArmory_Subpart_PantsirOpticBase" />
+        <Material Ref="KSArmory_Pantsir_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_PantsirOpticBase_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <!-- The roof director's head, recentred on its pivot. -->
+  <SubPart Id="KSArmory_PantsirOpticHead_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_PantsirOpticHead_Model">
+        <Mesh Ref="KSArmory_Subpart_PantsirOpticHead" />
+        <Material Ref="KSArmory_Pantsir_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_PantsirOpticHead_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <!-- The tracking radar's drum. Nods with the cannon on a pin of its own. -->
+  <SubPart Id="KSArmory_PantsirTracker_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_PantsirTracker_Model">
+        <Mesh Ref="KSArmory_Subpart_PantsirTracker" />
+        <Material Ref="KSArmory_Pantsir_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_PantsirTracker_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <!-- A road wheel about its hub, its outer face on -Z. Eight are placed. -->
+  <SubPart Id="KSArmory_PantsirWheel_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_PantsirWheel_Model">
+        <Mesh Ref="KSArmory_Subpart_PantsirWheel" />
+        <Material Ref="KSArmory_Pantsir_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_PantsirWheel_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <!-- A levelling leg's foot and rod, its origin on the ground under it. Four are placed. -->
+  <SubPart Id="KSArmory_PantsirJackFoot_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_PantsirJackFoot_Model">
+        <Mesh Ref="KSArmory_Subpart_PantsirJackFoot" />
+        <Material Ref="KSArmory_Pantsir_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_PantsirJackFoot_VM" />
       </MeshView>
     </Components>
   </SubPart>
@@ -1064,11 +1138,11 @@
       The turret mesh is exported centred on its slew axis, so this puts it back on the deck.
       KSA rotates a subpart about its own origin; without that recentring, writing the turret's
       Asmb2ParentAsmb each frame would swing it around the chassis rather than spin it in place.
-      Keep this in step with TURRET_PIVOT in tools/model/pantsir.py.
+      Keep in step with TurretPivot in KSArmory/Pantsir.xml.
     -->
       <SubPart Key="KSArmory_Launcher_Turret" Ref="KSArmory_Turret_SubPart">
         <Transform>
-          <Position X="0.00000" Y="-1.42000" Z="0.00000" />
+          <Position X="0.00000" Y="-1.95000" Z="0.00000" />
         </Transform>
       </SubPart>
       <!--
@@ -1076,31 +1150,31 @@
       it - SubParts are placed against the Part and do not nest - so the mod composes traverse
       and elevation itself and rewrites this position every frame as the turret swings. The
       value here is only the rest pose, with the turret facing forward.
-      Keep in step with POD_PIVOT in tools/model/pantsir.py.
+      Keep in step with PodPivotFromTurret in KSArmory/Pantsir.xml.
     -->
       <SubPart Key="KSArmory_Launcher_Pods" Ref="KSArmory_Pods_SubPart">
         <Transform>
-          <Position X="2.62000" Y="-2.05000" Z="0.00000" />
+          <Position X="3.58000" Y="-3.20000" Z="0.00000" />
         </Transform>
       </SubPart>
       <!--
       Cannon. Pitch about their own trunnion while riding the turret, so like the pods they get
       both rotation and position rewritten every frame.
-      Keep in step with GUN_PIVOT in tools/model/pantsir.py.
+      Keep in step with GunPivotFromTurret in KSArmory/Pantsir.xml.
     -->
       <SubPart Key="KSArmory_Launcher_Guns" Ref="KSArmory_Guns_SubPart">
         <Transform>
-          <Position X="3.70000" Y="-1.35000" Z="0.00000" />
+          <Position X="3.90000" Y="-2.80000" Z="0.00000" />
         </Transform>
       </SubPart>
       <!--
       Search array. Turns continuously about its own vertical axis while riding the turret,
       so like the pods it gets both its rotation and its position rewritten every frame.
-      Keep in step with RADAR_PIVOT in tools/model/pantsir.py.
+      Keep in step with RadarPivotFromTurret in KSArmory/Pantsir.xml.
     -->
       <SubPart Key="KSArmory_Launcher_Radar" Ref="KSArmory_Radar_SubPart">
         <Transform>
-          <Position X="4.05000" Y="-2.52000" Z="0.00000" />
+          <Position X="4.42000" Y="-3.69000" Z="0.00000" />
         </Transform>
       </SubPart>
       <!-- Twelve rounds, parked below the vehicle and shrunk away until fired. -->
@@ -1177,8 +1251,7 @@
         </Transform>
       </SubPart>
       <!-- Fin sets, one per round. Modelled about the same origin as the round body so they can
-         share its transform, and scaled radially by the mod: flat against the casing while
-         stowed in the tube, flicked out to full span once the round is clear. -->
+         share its transform, and hidden by the mod until the round is clear of its tube. -->
       <SubPart Key="KSArmory_Launcher_Fins00" Ref="KSArmory_Fins_SubPart">
         <Transform>
           <Position X="-4.00000" Y="0.00000" Z="0.00000" />
@@ -1252,24 +1325,97 @@
         </Transform>
       </SubPart>
       <!--
-      The turret's own electro-optical director, instancing the same two bodies the standalone
-      part uses rather than modelling a second one. Appended last on purpose: KSA pairs a saved
-      part with its definition positionally, so adding to the end is free and removing anything
-      terminates the game on every save holding this part.
+      The turret's own electro-optical director. From here down the order is history rather than
+      layout: KSA pairs a saved part with its definition positionally, so a new body goes at the end
+      and none is ever removed.
 
       The base rides the traverse - the mod writes its transform each frame, like the pods, the
       guns and the array - and the head reads wherever that put it. Neither position below is
-      where either body ends up in flight; they are the rest pose, and OPTIC_MOUNT in
-      tools/model/pantsir.py is what validate-parts.py checks them against.
+      where either body ends up in flight; they are the rest pose, which validate-parts.py checks
+      against OpticBaseFromTurret and HeadPivot.
     -->
-      <SubPart Key="KSArmory_Launcher_OpticBase" Ref="KSArmory_OpticBase_SubPart">
+      <SubPart Key="KSArmory_Launcher_OpticBase" Ref="KSArmory_PantsirOpticBase_SubPart">
         <Transform>
-          <Position X="3.46000" Y="-0.60000" Z="0.44000" />
+          <Position X="4.37600" Y="-2.47000" Z="0.00000" />
         </Transform>
       </SubPart>
-      <SubPart Key="KSArmory_Launcher_OpticHead" Ref="KSArmory_OpticHead_SubPart">
+      <SubPart Key="KSArmory_Launcher_OpticHead" Ref="KSArmory_PantsirOpticHead_SubPart">
         <Transform>
-          <Position X="4.09000" Y="-0.60000" Z="0.44000" />
+          <Position X="4.66000" Y="-2.47000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <!-- The tracking radar, posed as the cannon's feed is: its own pin, a share of the elevation. -->
+      <SubPart Key="KSArmory_Launcher_Tracker" Ref="KSArmory_PantsirTracker_SubPart">
+        <Transform>
+          <Position X="3.77500" Y="-1.83000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <!--
+      The road wheels, front axle first and left before right, and the levelling legs down. The left
+      wheels are turned to face out. Keep in step with Sim/PantsirRig.cs, which drives them.
+    -->
+      <SubPart Key="KSArmory_Launcher_Wheel1" Ref="KSArmory_PantsirWheel_SubPart">
+        <Transform>
+          <Position X="0.66000" Y="3.40000" Z="1.03500" />
+          <Rotation X="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_Wheel2" Ref="KSArmory_PantsirWheel_SubPart">
+        <Transform>
+          <Position X="0.66000" Y="3.40000" Z="-1.03500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_Wheel3" Ref="KSArmory_PantsirWheel_SubPart">
+        <Transform>
+          <Position X="0.66000" Y="1.30000" Z="1.03500" />
+          <Rotation X="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_Wheel4" Ref="KSArmory_PantsirWheel_SubPart">
+        <Transform>
+          <Position X="0.66000" Y="1.30000" Z="-1.03500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_Wheel5" Ref="KSArmory_PantsirWheel_SubPart">
+        <Transform>
+          <Position X="0.66000" Y="-2.30000" Z="1.03500" />
+          <Rotation X="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_Wheel6" Ref="KSArmory_PantsirWheel_SubPart">
+        <Transform>
+          <Position X="0.66000" Y="-2.30000" Z="-1.03500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_Wheel7" Ref="KSArmory_PantsirWheel_SubPart">
+        <Transform>
+          <Position X="0.66000" Y="-3.74000" Z="1.03500" />
+          <Rotation X="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_Wheel8" Ref="KSArmory_PantsirWheel_SubPart">
+        <Transform>
+          <Position X="0.66000" Y="-3.74000" Z="-1.03500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_Leg1" Ref="KSArmory_PantsirJackFoot_SubPart">
+        <Transform>
+          <Position X="0.00000" Y="0.30000" Z="1.13000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_Leg2" Ref="KSArmory_PantsirJackFoot_SubPart">
+        <Transform>
+          <Position X="0.00000" Y="0.30000" Z="-1.13000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_Leg3" Ref="KSArmory_PantsirJackFoot_SubPart">
+        <Transform>
+          <Position X="0.00000" Y="-4.72000" Z="1.13000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_Leg4" Ref="KSArmory_PantsirJackFoot_SubPart">
+        <Transform>
+          <Position X="0.00000" Y="-4.72000" Z="-1.13000" />
         </Transform>
       </SubPart>
     </SubParts>
@@ -1504,28 +1650,28 @@
         <Transform>
           <Position X="0.29882" Y="0.33809" Z="0.06841" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_Lau10_Zuni_Fins01" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.16201" Y="0.33809" Z="-0.06841" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_Lau10_Zuni_Fins02" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.29882" Y="0.33809" Z="-0.06840" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_Lau10_Zuni_Fins03" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.16201" Y="0.33809" Z="0.06841" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <!-- The ejector rack the pod brings, its top a rack's depth above the lugs, the hooks at 30 inches. -->
@@ -1623,42 +1769,42 @@
         <Transform>
           <Position X="0.37281" Y="0.41311" Z="0.08002" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_ZuniPod6_Zuni_Fins01" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.22061" Y="0.41311" Z="-0.12947" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_ZuniPod6_Zuni_Fins02" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.22061" Y="0.41311" Z="0.12947" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_ZuniPod6_Zuni_Fins03" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.37281" Y="0.41311" Z="-0.08002" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_ZuniPod6_Zuni_Fins04" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.12666" Y="0.41311" Z="0.00000" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <SubPart Key="KSArmory_ZuniPod6_Zuni_Fins05" Ref="KSArmory_ZuniFins_SubPart">
         <Transform>
           <Position X="0.26462" Y="0.41311" Z="0.00000" />
           <Rotation Z="1.57080" />
-          <Scale X="1.00000" Y="0.06000" Z="0.06000" />
+          <Scale X="0.00100" Y="0.00100" Z="0.00100" />
         </Transform>
       </SubPart>
       <!-- The ejector rack the pod brings, its top a rack's depth above the lugs, the hooks at 30 inches. -->

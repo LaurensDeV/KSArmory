@@ -1,3 +1,5 @@
+using Brutal.Numerics;
+
 namespace KSArmory;
 
 /// <summary>How a round is told where to go.</summary>
@@ -136,9 +138,8 @@ public sealed class MunitionProfile
     public string? FinMarker { get; init; }
 
     /// <summary>
-    /// Length of the round's body mesh (m). The mesh is modelled about its centre — see
-    /// build_missile in tools/model/pantsir.py — so a round placed at a tube mouth sits half
-    /// out of it. This is what lets the mod seat it properly instead.
+    /// Length of the round's body mesh (m). The mesh is modelled about its centre, so a round placed
+    /// at a tube mouth sits half out of it. This is what lets the mod seat it properly instead.
     /// </summary>
     public float BodyLength = 3.10f;
 
@@ -151,12 +152,14 @@ public sealed class MunitionProfile
     /// <summary>How long a tracer burns (s). After it the round is drawn like any other.</summary>
     public float TracerBurnSeconds = 3f;
 
-    /// <summary>
-    /// Seconds the fins take to snap from stowed to full span after launch.
-    ///
-    /// <para>A flick, not a hinge easing open.</para>
-    /// </summary>
-    public float FinDeploySeconds = 0.18f;
+    /// <summary>A tracer's colour, linear RGB; null is the burning compound's orange.</summary>
+    public double3? TracerColour { get; init; }
+
+    /// <summary>How wide a tracer burns (m).</summary>
+    public float TracerWidthMetres { get; init; } = (float)TracerLook.GlowWidthMetres;
+
+    /// <summary>A tracer's streak (m) whatever the speed and the exposure; zero is the eye's own blend.</summary>
+    public float TracerLengthMetres { get; init; }
 
     /// <summary>
     /// Blade travel at full steering demand, in degrees. Zero — the default — leaves the fins
@@ -176,13 +179,10 @@ public sealed class MunitionProfile
     public float FinHingeStation;
 
     /// <summary>
-    /// How many blades one round carries. Zero means the fin subparts are a single set per round
-    /// scaled for deployment, as on the 57E6.
+    /// How many blades one round carries. Zero means the fin subparts are a single set per round,
+    /// hidden until it is clear of its tube, as on the 57E6.
     /// </summary>
     public int FinsPerRound;
-
-    /// <summary>Fin span while stowed, as a fraction of full. Small enough to clear the bore.</summary>
-    public float FinStowedScale = 0.06f;
 
     /// <summary>Speed the round leaves the rail at, relative to the platform (m/s).</summary>
     public float LaunchSpeed = 45f;

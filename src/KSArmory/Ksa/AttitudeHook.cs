@@ -17,7 +17,8 @@ namespace KSArmory;
 internal static class AttitudeHook
 {
     /// <summary>What a vehicle should be pointed at, until told otherwise.</summary>
-    internal readonly record struct Aim(double3 DirectionCci, double3 RollReferenceCci, bool Loosely, bool StandsDown);
+    internal readonly record struct Aim(double3 DirectionCci, double3 RollReferenceCci, bool Loosely, bool StandsDown,
+                                        Action? RestateControls);
 
     private const string HarmonyId = "com.kesslersystems.ksarmory.attitude";
 
@@ -68,6 +69,10 @@ internal static class AttitudeHook
     // the craft's assembly frame. Written here for the reason attitude is: a velocity written from
     // any other hook is overwritten by the worker's results before anything reads it.
     private static readonly Dictionary<Vehicle, (double3 Linear, double3 Angular, double Wind, double3 AwayEcl)> Shoves = [];
+
+    // Craft flown without a signal last frame, whose aim KSA has since dropped: a split can leave one with no control
+    // part, and so no longer short of only a signal, before anything else has steered it.
+    private static readonly HashSet<Vehicle> FlewOnBoard = [];
 
     // Which way a craft's throttle key is held this frame, for the frames KSA clears held keys on the craft being flown.
     private static readonly Dictionary<Vehicle, int> ThrottleKeys = [];
@@ -149,6 +154,7 @@ internal static class AttitudeHook
         Aimed.Clear();
         Lost.Clear();
         UncontrollableSince.Clear();
+        FlewOnBoard.Clear();
         Staging.Clear();
         StagingAfter.Clear();
         Shoves.Clear();
@@ -170,14 +176,15 @@ internal static class AttitudeHook
     /// <summary>
     /// Point this craft here, every frame, until <see cref="Release"/>. With <paramref name="standsDown"/> the aim is
     /// given up the frame the craft cannot be controlled or somebody else changes its attitude mode; <see cref="TakeLost"/>
-    /// says why.
+    /// says why. A craft given <paramref name="restateControls"/> is flown from on board: without a signal it keeps its
+    /// aim, and that is called each frame to say again the engine and jets KSA has just dropped.
     /// </summary>
     public static void Hold(Vehicle craft, double3 directionCci, double3 rollReferenceCci, bool loosely = false,
-                            bool standsDown = false)
+                            bool standsDown = false, Action? restateControls = null)
     {
         if (!KsaWorld.IsAlive(craft)) return;
         Drifting.Remove(craft);
-        Wanted[craft] = new Aim(directionCci, rollReferenceCci, loosely, standsDown);
+        Wanted[craft] = new Aim(directionCci, rollReferenceCci, loosely, standsDown, restateControls);
     }
 
     /// <summary>Why this craft's aim was given up since last asked, once.</summary>
@@ -361,6 +368,7 @@ internal static class AttitudeHook
         Wanted.Remove(craft);
         Aimed.Remove(craft);
         UncontrollableSince.Remove(craft);
+        FlewOnBoard.Remove(craft);
         Drifting.Remove(craft);
 
         // Left in pulse mode, the player's own translation keys would fire in millisecond taps. The
@@ -398,6 +406,17 @@ internal static class AttitudeHook
                 VehicleCommand.Stage(__instance);
             }
 
+            // Before the held controls are read below: KSA dropped them applying the last step's results.
+            bool flyingOnBoard = Wanted.TryGetValue(__instance, out Aim flown) && flown.RestateControls is not null
+                                 && KsaWorld.LacksOnlyASignal(__instance);
+            bool flewOnBoard = FlewOnBoard.Remove(__instance);
+            if (flyingOnBoard)
+            {
+                FlewOnBoard.Add(__instance);
+                UncontrollableSince.Remove(__instance);
+                flown.RestateControls!();
+            }
+
             if (JetsThroughTheClear.Count > 0 && JetsThroughTheClear.Contains(__instance)
                 && KsaWorld.DiscardsHeldControls(__instance, out _))
             {
@@ -428,8 +447,9 @@ internal static class AttitudeHook
             // And a computer-flown craft's stage performance, which KSA keeps current for the controlled craft alone.
             StageModel.Apply(__instance);
 
-            // And an aircraft's wheels, the ground's push on it.
+            // And an aircraft's or a truck's wheels, the ground's push on it.
             Airframes.Physics(__instance, simStep.DeltaTime);
+            Trucks.Physics(__instance, simStep.DeltaTime);
 
             if (Shoves.Count > 0 && Shoves.Remove(__instance, out (double3 Linear, double3 Angular, double Wind, double3 AwayEcl) shove))
             {
@@ -475,7 +495,7 @@ internal static class AttitudeHook
             if (Wanted.Count == 0) return;
             if (!Wanted.TryGetValue(__instance, out Aim aim)) return;
 
-            if (aim.StandsDown && GivenUp(__instance) is { } why)
+            if (aim.StandsDown && !flyingOnBoard && GivenUp(__instance, flewOnBoard) is { } why)
             {
                 Wanted.Remove(__instance);
                 Aimed.Remove(__instance);
@@ -507,8 +527,8 @@ internal static class AttitudeHook
     }
 
     // KSA releases the flight computer of a craft it can no longer control and never stops a mod writing to it; and a
-    // mode other than the one written last frame is a player or another mod steering.
-    private static string? GivenUp(Vehicle craft)
+    // mode other than the one written last frame is a player or another mod steering -- or KSA itself, with no signal.
+    private static string? GivenUp(Vehicle craft, bool aimDroppedByKsa)
     {
         if (!craft.IsControllable)
         {
@@ -523,7 +543,7 @@ internal static class AttitudeHook
         {
             UncontrollableSince.Remove(craft);
         }
-        if (Aimed.Contains(craft) && !VehicleCommand.HoldsOurAim(craft))
+        if (!aimDroppedByKsa && Aimed.Contains(craft) && !VehicleCommand.HoldsOurAim(craft))
         {
             FlightComputer computer = craft.FlightComputer;
             return $"somebody else took the attitude ({computer.AttitudeMode}/{computer.AttitudeTrackTarget})";

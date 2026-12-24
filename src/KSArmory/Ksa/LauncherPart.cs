@@ -271,8 +271,8 @@ internal static class LauncherPart
         }
     }
 
-    /// <summary>Places a loaded round in its tube, at rest, with its fins stowed.</summary>
-    public static bool TrySeatMissile(Part? pods, LauncherProfile profile, Part missile, Part? fins,
+    /// <summary>Places a loaded round in its tube, at rest. Its fins are the caller's.</summary>
+    public static bool TrySeatMissile(Part? pods, LauncherProfile profile, Part missile,
                                       int tubeIndex, MunitionProfile munition)
     {
         try
@@ -288,12 +288,6 @@ internal static class LauncherPart
             missile.Asmb2ParentAsmbSafe = rotation;
             missile.Scale = Shown;
             missile.ResetCachedPosMatrixValues();
-
-            // Stowed: flat against the casing, so the round clears the bore. A hinged set has no
-            // stowed state and four blades rather than one, so the caller places those itself —
-            // scaling blade zero to nothing here would leave one missing on the rack.
-            if (fins is not null && munition.FinsPerRound == 0)
-                TryPlaceFins(fins, seated, rotation, 0.0, munition);
             return true;
         }
         catch (Exception e)
@@ -496,24 +490,18 @@ internal static class LauncherPart
         }
     }
 
-    /// <summary>
-    /// Places a fin set on its round. Same position and rotation as the body, which shares its
-    /// origin; the span is carried entirely by a radial scale.
-    /// </summary>
-    public static bool TryPlaceFins(Part fins, double3 position, doubleQuat rotation,
-                                    double deployment, MunitionProfile munition)
+    /// <summary>Places a fin set on its round, whose origin it shares.</summary>
+    public static bool TryPlaceFins(Part fins, double3 position, doubleQuat rotation)
     {
         try
         {
-            // X is along the body, so length is untouched; Y and Z carry the span.
-            double3 scale = TubeGeometry.FinScale(munition, deployment);
-            if (!Vec.IsFinite(position) || !Vec.IsFinite(scale)) return false;
+            if (!Vec.IsFinite(position)) return false;
 
             fins.PositionParentAsmb = position;
             fins.PositionParentAsmbSafe = position;
             fins.Asmb2ParentAsmb = rotation;
             fins.Asmb2ParentAsmbSafe = rotation;
-            fins.Scale = scale;
+            fins.Scale = Shown;
             fins.ResetCachedPosMatrixValues();
             return true;
         }

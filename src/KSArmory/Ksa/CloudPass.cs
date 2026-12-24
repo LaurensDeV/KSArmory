@@ -1808,7 +1808,6 @@ internal static class CloudPass
         public int Count;
         public int OriginX;            // the dispatch's first pixel
         public int OriginY;
-        public float4 Colour;          // the core's colour, and the halo's share of it
         public float4 BallColour;      // a round with no tracer's
     }
 
@@ -1818,9 +1817,6 @@ internal static class CloudPass
     // A view's own run of the buffer, so two views in one frame do not write over each other's
     // segments before the GPU has read them. Past this many views a frame they wrap.
     private const int TracerViewsPerFrame = 4;
-
-    // A tracer's burning compound, warm orange: it is only as white as bloom makes it.
-    private static readonly float4 TracerColour = new(1.0f, 0.42f, 0.12f, 0.12f);
 
     // A round with no tracer: warm grey, sunlit metal seen in passing rather than anything burning.
     private static readonly float4 BallColour = new(0.9f, 0.85f, 0.75f, 0f);
@@ -1870,7 +1866,6 @@ internal static class CloudPass
             Count = count,
             OriginX = minX,
             OriginY = minY,
-            Colour = TracerColour,
             BallColour = BallColour,
         };
 

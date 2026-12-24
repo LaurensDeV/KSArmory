@@ -278,6 +278,7 @@ internal sealed class Bridge : IViewPose
             "crew" => CrewCraft(command),
             "aero_dump" => AeroDump(command),
             "fly_aircraft" => FlyAircraft(command),
+            "drive_truck" => DriveTruck(command),
             "dogfight" => DogfightCommand(command),
             "orbit" => PutInOrbit(command),
             "attitude" => Attitude(command),
@@ -397,6 +398,11 @@ internal sealed class Bridge : IViewPose
                               + (north * command.Number("north_m", 0.0)) + (up * command.Number("up_m", -agl));
         double3 at = PointEcl();
         int before = weapon.Rounds.Count;
+        if (command.Has("gun"))
+        {
+            weapon.TriggerArmament = ArmamentKind.Belt;
+            weapon.TriggerGun = (int)command.Number("gun", 0.0);
+        }
 
         // Designated as a shift-click would, and the shot waits for the lay: nothing points the
         // launcher here, and a round would leave along the rest line.
@@ -436,6 +442,7 @@ internal sealed class Bridge : IViewPose
                 // Two frames, so the lay is read against the new order rather than the last one's.
                 if (++frames < 2 || !(belt ? weapon.GunsAreLaid : weapon.IsLaid))
                 {
+                    if (frames > 2 && weapon.TriggerHold is { Reason: FireLadder.OnItsWheels } locked) return Failed($"refused: {locked.Reason}");
                     return waited > LayBudgetSeconds ? Failed($"not laid after {LayBudgetSeconds:F0} s: {weapon.Hold}") : null;
                 }
 
@@ -912,6 +919,44 @@ internal sealed class Bridge : IViewPose
         return Done(reply);
     }
 
+    // A Pantsir driven by numbers for a test: throttle and steer (-1 to 1) and brake (0 to 1) held until release=true
+    // hands them back to the keys, legs up or down, and what it is doing read back.
+    private static Reply DriveTruck(BridgeCommand command)
+    {
+        string name = command.String("craft");
+        Vehicle? craft = name.Length > 0 ? CraftNamed(name) : KsaWorld.ControlledVehicle;
+        if (craft is null || Trucks.StateOf(craft) is null) return Failed("no such truck");
+
+        if (command.Flag("release", false)) Trucks.Drive(craft, null);
+        else if (command.Has("throttle") || command.Has("steer") || command.Has("brake"))
+            Trucks.Drive(craft, (Math.Clamp(command.Number("throttle", 0.0), -1, 1), Math.Clamp(command.Number("steer", 0.0), -1, 1),
+                                 Math.Clamp(command.Number("brake", 0.0), 0, 1)));
+        if (command.Has("legs")) Trucks.SetLegs(craft, command.String("legs") == "up");
+
+        Trucks.State s = Trucks.StateOf(craft)!;
+        double3 up = Vec.Unit(KsaWorld.VehicleAsmbDirectionToEcl(craft, new double3(1, 0, 0)));
+        double3 forward = KsaWorld.VehicleAsmbDirectionToEcl(craft, new double3(0, 1, 0));
+        var reply = new Dictionary<string, object?>
+        {
+            ["craft"] = KsaWorld.DisplayName(craft),
+            ["speed_ms"] = Math.Round(s.Speed, 2),
+            ["forward_ms"] = Math.Round(s.ForwardSpeed, 2),
+            ["legs"] = Math.Round(s.LegPhase, 2),
+            ["planted"] = s.Planted,
+            ["steer_deg"] = Math.Round(s.SteerDeg, 1),
+            ["travel_mm"] = s.Travel.Select(t => Math.Round(t * 1000.0)).ToArray(),
+            ["wheels_down"] = s.WheelsDown,
+            ["parked"] = s.Parked,
+        };
+        if (double.IsFinite(s.LowestHub)) reply["lowest_hub_m"] = Math.Round(s.LowestHub, 3);
+        if (craft.Parent is Celestial body && DropScenario.TryLocalFrame(craft, body, out double3 above, out double3 east, out double3 north, out _))
+        {
+            reply["heading_deg"] = Math.Round((Math.Atan2(Vec.Dot(forward, east), Vec.Dot(forward, north)) * 180.0 / Math.PI + 360.0) % 360.0, 1);
+            reply["lean_deg"] = Math.Round(Vec.AngleBetween(up, above) * 180.0 / Math.PI, 2);
+        }
+        return Done(reply);
+    }
+
     // Two F-16s flown against each other with gun and rail missiles under paintball: action=start (setup merge, offensive or
     // abreast; seconds, alt_m, speed_ms, craft, and lat and lon, else wherever the sun is up), stop, or status, which also gives the last result.
     private Reply DogfightCommand(BridgeCommand command)
@@ -1109,6 +1154,7 @@ internal sealed class Bridge : IViewPose
 
             string trigger = command.String("trigger");
             if (trigger == "cannon") e.Weapon.TriggerArmament = ArmamentKind.Belt;
+            if (command.Has("gun")) e.Weapon.TriggerGun = (int)command.Number("gun", 0.0);
             else if (trigger == "tubes") e.Weapon.TriggerArmament = ArmamentKind.Tubes;
             else if (trigger == "beam") e.Weapon.TriggerArmament = ArmamentKind.Beam;
 
@@ -1139,6 +1185,7 @@ internal sealed class Bridge : IViewPose
                     ArmamentKind.Beam => "beam",
                     _ => "tubes",
                 },
+                ["gun"] = e.Weapon.Profile.Guns.Count > 1 ? e.Weapon.Profile.Guns[e.Weapon.TriggerGun].Label : null,
                 ["hold"] = e.Weapon.Hold,
                 ["turret"] = p.TurretSpin ? "spin" : p.TurretManual ? "manual" : p.TurretTracking ? "track" : "stow",
                 ["ring_on_gun_lead"] = e.Weapon.RingClaimsGunLead,

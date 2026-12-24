@@ -15,6 +15,9 @@ internal readonly record struct FireConditions
     /// <summary>Its launcher part resolved on that craft.</summary>
     public required bool IsOperational { get; init; }
 
+    /// <summary>It is on a truck standing on its wheels, with the turret locked forward for the road.</summary>
+    public bool Travelling { get; init; }
+
     /// <summary>
     /// It has tubes, and therefore takes the missile rungs rather than the belt's.
     ///
@@ -121,6 +124,8 @@ internal readonly record struct FireHold(string Reason, bool BindsTrigger);
 /// </summary>
 internal static class FireLadder
 {
+    public const string OnItsWheels = "on its wheels, lower the legs to fire";
+
     /// <summary>
     /// The first reason this system is holding fire, or null if it is not.
     ///
@@ -136,6 +141,8 @@ internal static class FireLadder
 
         // The platform was answered above, so this is the launcher and nothing else.
         if (!now.IsOperational) return Binding("no launcher resolved on this craft");
+
+        if (now.Travelling) return Binding(OnItsWheels);
 
         if (now.Beam is { } beam) return BeamHolding(now, beam, policy);
 

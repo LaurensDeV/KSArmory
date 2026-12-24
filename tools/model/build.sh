@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
 #
-# Regenerates the launcher's art: palette textures, then the mesh atlas.
+# Regenerates the generated art, the LAU-7 rail and the EO director: palette textures, then the atlas.
 #
 #   ./tools/model/build.sh                       # build, render previews, install into the mod
 #   ./tools/model/build.sh --previews            # renders only, leave the committed atlas alone
-#   ./tools/model/build.sh --pose elev=0         # ...posed the way the drives would pose it
-#   ./tools/model/build.sh --previews --pose elev=0,bearing=90
-#
-# Without --pose the previews show the modelled rest pose, which the drives leave at once. Angles
-# are degrees. --pose implies --previews: a posed scene would export a posed atlas.
 #
 # Blender is a Windows binary, so every path it is given is a Windows path, and it cannot write
 # into the WSL tree reliably, so it works in a temp folder and the results are copied back.
@@ -22,21 +17,13 @@ WIN_WORK='C:\Windows\Temp\airdefence-model'
 WORK="$(wslpath -u "$WIN_WORK")"
 
 PREVIEWS_ONLY=0
-POSE=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --previews) PREVIEWS_ONLY=1 ;;
-        --pose)     POSE="${2:-}"; shift ;;
-        --pose=*)   POSE="${1#--pose=}" ;;
         *)          echo "unknown option: $1" >&2; exit 2 ;;
     esac
     shift
 done
-
-if [[ -n "$POSE" && $PREVIEWS_ONLY -eq 0 ]]; then
-    echo "--pose renders only; the committed atlas is left alone"
-    PREVIEWS_ONLY=1
-fi
 
 EXPORT_FLAG=()
 [[ $PREVIEWS_ONLY -eq 1 ]] && EXPORT_FLAG=(--no-export)
@@ -57,12 +44,12 @@ cp "$REPO_ROOT/tools/model/palette.json" "$WORK/"
 echo
 echo "building mesh (headless Blender)..."
 "$BLENDER" --background \
-    --python "$(wslpath -w "$REPO_ROOT/tools/model/pantsir.py")" \
-    -- "$WIN_WORK" "$WIN_WORK\\palette.json" "$WIN_WORK\\KSArmory_Diffuse.png" "$POSE" \
+    --python "$(wslpath -w "$REPO_ROOT/tools/model/atlas.py")" \
+    -- "$WIN_WORK" "$WIN_WORK\\palette.json" "$WIN_WORK\\KSArmory_Diffuse.png" \
     "${EXPORT_FLAG[@]}" \
     2>&1 | grep -v '^Fra:' | sed '/^$/d'
 
-# The muzzle table validate-parts.py checks the launcher profiles against.
+# The geometry validate-parts.py checks the definitions against.
 cp "$WORK/muzzles.json" "$REPO_ROOT/tools/model/"
 
 if [[ $PREVIEWS_ONLY -eq 0 ]]; then

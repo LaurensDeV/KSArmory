@@ -127,8 +127,8 @@ public sealed class TravelSweep
         DrivePose gun = TubeGeometry.GunPose(profile, bearingRad, elevationRad);
 
         double3 mean = Vec.Zero;
-        foreach (double3 muzzle in profile.GunMuzzles) mean += muzzle;
-        if (profile.GunMuzzles.Length > 0) mean *= 1.0 / profile.GunMuzzles.Length;
+        foreach (double3 muzzle in profile.AllGunMuzzles) mean += muzzle;
+        if (profile.AllGunMuzzles.Length > 0) mean *= 1.0 / profile.AllGunMuzzles.Length;
 
         double3 muzzleAt = gun.Position + gun.Rotation * mean;
         double3 bore = TubeGeometry.GunAxisPartFrame(profile, gun.Rotation);

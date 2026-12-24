@@ -8,8 +8,8 @@ exceeds 0.1, and then SUMS the torque of the whole enrolled set. So a nozzle tha
 to steer still coarsens the quantum that does, and the coupling is set by where the part's mass
 is declared -- which defaults to the mounting face, where nothing physically is.
 
-Nothing else in this repository can see that. The mesh is clean, the pivots agree, checkswept
-finds no intersection, and the vehicle simply holds its nose less well than it could.
+Nothing else in this repository can see that. The mesh is clean, the pivots agree, and
+the vehicle simply holds its nose less well than it could.
 
     ./tools/model/checkring.py                # report every ring
     ./tools/model/checkring.py --check        # ...and fail if one is above its own floor

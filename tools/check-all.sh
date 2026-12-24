@@ -3,7 +3,6 @@
 # Runs every check CI runs, in the same order, so a push is not the first time you find out.
 #
 #     ./tools/check-all.sh              # everything quick -- about 45 s, nearly all of it the suite
-#     ./tools/check-all.sh --with-sweep # ...plus the drive sweep, which is ~43 s on its own
 #     ./tools/check-all.sh --list       # name the checks and exit
 #
 # `.githooks/pre-push` and `ci.yml` both run this script, so the two cannot drift.
@@ -15,13 +14,11 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
-WITH_SWEEP=0
 LIST=0
 for arg in "$@"; do
     case "$arg" in
-        --with-sweep|--sweep) WITH_SWEEP=1 ;;
-        --list)               LIST=1 ;;
-        -h|--help)            sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
+        --list)    LIST=1 ;;
+        -h|--help) sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
         *) echo "unknown option: $arg" >&2; exit 2 ;;
     esac
 done
@@ -131,10 +128,7 @@ fi
 
 run "Thruster rings steer on their axial pair" ./tools/model/checkring.py --check
 
-# Off by default: the defect it finds is only reachable by changing the model or the drive limits.
-if (( WITH_SWEEP )) || (( LIST )); then
-    run "Nothing adrift or passing through" ./tools/model/checkswept.py --step 2 --bearing-step 5
-fi
+run "No cover stands proud, every trainer swept" ./tools/model/checkswept.py
 
 if (( LIST )) || have_assemblies; then
     run "Build"                 ./tools/build.sh
@@ -160,8 +154,4 @@ if (( ${#FAILED[@]} )); then
     exit 1
 fi
 
-if (( WITH_SWEEP )); then
-    printf '\033[32mall %d checks passed\033[0m\n' "$PASSED"
-else
-    printf '\033[32mall %d checks passed\033[0m (drive sweep not run; --with-sweep)\n' "$PASSED"
-fi
+printf '\033[32mall %d checks passed\033[0m\n' "$PASSED"

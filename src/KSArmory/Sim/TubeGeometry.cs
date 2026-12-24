@@ -47,7 +47,7 @@ public static class TubeGeometry
 
     /// <summary>
     /// Which way <em>one</em> tube points in the pods' own frame. A tube with no direction of its
-    /// own follows the pod axis, which is the parallel-bundle case the model generator emits.
+    /// own follows the pod axis, which is the parallel-bundle case.
     ///
     /// <para>Out-of-range indices fall back to the pod axis rather than throwing: a tube number
     /// comes from a magazine slot, and firing into empty air beats taking the game down.</para>
@@ -115,9 +115,9 @@ public static class TubeGeometry
                                              out double3 partFrame)
     {
         partFrame = Vec.Zero;
-        if (barrelIndex < 0 || barrelIndex >= profile.GunMuzzles.Length) return false;
+        if (barrelIndex < 0 || barrelIndex >= profile.AllGunMuzzles.Length) return false;
 
-        partFrame = gunPosition + gunRotation * profile.GunMuzzles[barrelIndex];
+        partFrame = gunPosition + gunRotation * profile.AllGunMuzzles[barrelIndex];
         return Vec.IsFinite(partFrame);
     }
 
@@ -252,7 +252,7 @@ public static class TubeGeometry
     ///
     /// <para>Comfortably above the spacing inside a barrel cluster and comfortably below the gap
     /// between two of them: a Phalanx's six sit within 0.2 m of each other, and a Pantsir's four
-    /// are in two sponsons 3.5 m apart.</para>
+    /// are in two pairs 1.7 m apart.</para>
     /// </summary>
     public const double GunFlashClusterMetres = 0.6;
 
@@ -452,14 +452,8 @@ public static class TubeGeometry
         => asmb2Part * ecl2Asmb * attitudeEcl;
 
     /// <summary>
-    /// Per-axis scale for a fin set. X is along the body, so length is untouched and Y and Z carry
-    /// the span. Stowed is a small fraction rather than zero, which would be singular.
+    /// Whether a round has left its tube, so its fin set can be drawn: at full span they are wider than the tube.
     /// </summary>
-    public static double3 FinScale(MunitionProfile munition, double deployment)
-    {
-        double span = munition.FinStowedScale
-                      + (1.0 - munition.FinStowedScale) * Math.Clamp(deployment, 0.0, 1.0);
-
-        return new double3(1.0, span, span);
-    }
+    public static bool FinsClearOfTube(double3 travelSinceLaunch, MunitionProfile munition)
+        => Vec.Len2(travelSinceLaunch) > (double)munition.BodyLength * munition.BodyLength;
 }

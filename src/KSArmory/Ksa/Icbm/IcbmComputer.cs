@@ -586,7 +586,7 @@ internal sealed partial class IcbmComputer
 
         AttitudeHook.HandBack(Craft);
         AttitudeHook.ThrottleKey(Craft, 0);
-        VehicleCommand.DriveTranslation(Craft, TrimAxes.None);
+        DriveJets(TrimAxes.None);
         AttitudeHook.PulseMode(Craft, pulsing: false);
         _driving = false;
 
@@ -618,7 +618,7 @@ internal sealed partial class IcbmComputer
         }
 
         // Outside that block: the thruster flags are held keys, and one left down translates the bus.
-        VehicleCommand.DriveTranslation(Craft, TrimAxes.None);
+        DriveJets(TrimAxes.None);
         AttitudeHook.PulseMode(Craft, pulsing: false);
 
         ForgetTheFlight();
@@ -865,7 +865,7 @@ internal sealed partial class IcbmComputer
         WatchTheReleased(simStep);
         if (_hopBurn.Holds)
         {
-            if (_trim.Firing != TrimAxes.None) VehicleCommand.DriveTranslation(Craft, TrimAxes.None);
+            if (_trim.Firing != TrimAxes.None) DriveJets(TrimAxes.None);
         }
         else
         {
@@ -909,7 +909,7 @@ internal sealed partial class IcbmComputer
                     {
                         AttitudeHook.Release(Craft);
                     }
-                    VehicleCommand.DriveTranslation(Craft, TrimAxes.None);
+                    DriveJets(TrimAxes.None);
                     AttitudeHook.PulseMode(Craft, pulsing: false);
                     Log.Info($"ICBM computer on {KsaWorld.DisplayName(Craft)}: the salvo is away; the bus is let go");
                 }
@@ -929,7 +929,9 @@ internal sealed partial class IcbmComputer
 
                 AttitudeHook.Hold(Craft, held, _deploy.RollCci,
                                   loosely: Config.HoldPointsLoosely && Program.Phase == IcbmPhase.Holding,
-                                  standsDown: Config.StandsDownWhenControlIsTaken);
+                                  standsDown: Config.StandsDownWhenControlIsTaken,
+                                  restateControls: _restateControls ??= RestateControls);
+                SayTheSignal(state);
                 aimed = AttitudeHook.Installed;
                 if (aimed) _driving = true;
             }
@@ -954,7 +956,8 @@ internal sealed partial class IcbmComputer
 
         if (Command.EngineOn)
         {
-            _throttleAchieved = VehicleCommand.DriveThrottle(Craft, Command.Throttle, Config.ThrottleThroughTheKeyboardClear);
+            _throttleWanted = Command.Throttle;
+            _throttleAchieved = VehicleCommand.DriveThrottle(Craft, _throttleWanted, Config.ThrottleThroughTheKeyboardClear);
 
             // A held control the engine drops reads exactly like a throttle on its way down, until the
             // airframe comes apart. The gap is past the servo's own tolerance, so a settled throttle is quiet.
@@ -1082,8 +1085,8 @@ internal sealed partial class IcbmComputer
         else if (_driving)
         {
             VehicleCommand.SetEngine(Craft, running: _engineLit);
-            _throttleAchieved = VehicleCommand.DriveThrottle(Craft, Command.Pulsing || Command.HoldsLever ? Command.Throttle : 1.0,
-                                                             Config.ThrottleThroughTheKeyboardClear);
+            _throttleWanted = Command.Pulsing || Command.HoldsLever ? Command.Throttle : 1.0;
+            _throttleAchieved = VehicleCommand.DriveThrottle(Craft, _throttleWanted, Config.ThrottleThroughTheKeyboardClear);
         }
 
         if (Config.AutoRelease && _deploy.ReleaseNow && Release(release) && ReleasesTogether)
@@ -1096,6 +1099,43 @@ internal sealed partial class IcbmComputer
 
         CarryOurWarp();
         CarryTheView();
+    }
+
+    private Action? _restateControls;
+
+    private double _throttleWanted = 1.0;
+
+    // What was last commanded, not _trim.Firing: that keeps its last answer once the trim is abandoned.
+    private TrimAxes _jets;
+
+    private void DriveJets(TrimAxes fire)
+    {
+        _jets = fire;
+        VehicleCommand.DriveTranslation(Craft, fire);
+    }
+
+    // From the attitude window each frame without a signal, after KSA has shut the engine down and let every held control go.
+    private void RestateControls()
+    {
+        VehicleCommand.SetEngine(Craft, running: Command.EngineOn || _engineLit);
+        VehicleCommand.DriveThrottle(Craft, _throttleWanted, Config.ThrottleThroughTheKeyboardClear);
+        VehicleCommand.DriveTranslation(Craft, _jets);
+    }
+
+    private bool _withoutASignal;
+
+    private void SayTheSignal(in IcbmState state)
+    {
+        bool without = KsaWorld.LacksOnlyASignal(Craft);
+        if (without == _withoutASignal) return;
+
+        // A stack whose control part has just left with the bus is not short of a signal either.
+        if (!without && !Craft.IsControllable) return;
+
+        _withoutASignal = without;
+        Log.Info($"{KsaWorld.DisplayName(Craft)} ICBM: "
+                 + (without ? "no signal; flying on from on board" : "signal back")
+                 + $" at {state.Altitude / 1000.0:F0} km in {Program.Phase}");
     }
 
     /// <summary>
@@ -1123,6 +1163,7 @@ internal sealed partial class IcbmComputer
         // Unconditionally: the trim may already have commanded the half left behind, and a thruster
         // flag is a held key.
         VehicleCommand.DriveTranslation(left, TrimAxes.None);
+        _jets = TrimAxes.None;
         AttitudeHook.PulseMode(left, pulsing: false);
 
         Craft = craft;
@@ -1130,8 +1171,8 @@ internal sealed partial class IcbmComputer
         Log.Info($"ICBM computer followed its weapon from {KsaWorld.DisplayName(left)} "
                  + $"onto {KsaWorld.DisplayName(craft)}");
 
-        // Only if the player was watching what split; deferred, because a handover is decided during
-        // the panel's pass and moving the view then pulls the craft from under it.
+        // Only if the player was watching what split; deferred, because a handover is decided between
+        // the step and the panel's draw, and moving the view there pulls the craft from under the draw.
         if (KsaWorld.IsWatching(left)) _viewWanted = craft;
 
         // A live stack, held for the coast to measure from; ForgetTheFlight clears it.
@@ -1141,7 +1182,7 @@ internal sealed partial class IcbmComputer
         _saidClearOnce = false;
     }
 
-    // Deferred out of Rehome, which runs in the panel's pass (Ui calls IcbmComputers.Sync).
+    // Deferred out of Rehome, which runs between the step and the panel's draw.
     private void CarryTheView()
     {
         if (_viewWanted is not { } craft) return;

@@ -45,7 +45,7 @@ internal sealed class GunChannel
     /// <para><paramref name="wantToFire"/> only starts bursts, so a flickering track does not stutter the
     /// gun; <paramref name="mayContinue"/> false ends a burst and starts the gap.</para>
     /// </summary>
-    public int Step(double dt, bool wantToFire, LauncherProfile profile, bool mayContinue = true)
+    public int Step(double dt, bool wantToFire, IGunSpec gun, bool mayContinue = true)
     {
         if (!(dt > 0.0) || !double.IsFinite(dt)) return 0;
 
@@ -55,7 +55,7 @@ internal sealed class GunChannel
         if (BurstRemaining > 0 && !mayContinue)
         {
             BurstRemaining = 0;
-            Cooldown = Math.Max(Cooldown, profile.GunBurstGapSeconds);
+            Cooldown = Math.Max(Cooldown, gun.BurstGapSeconds);
             return 0;
         }
 
@@ -67,11 +67,11 @@ internal sealed class GunChannel
                 if (Cooldown < 0.0) Cooldown = 0.0;
                 return 0;
             }
-            BurstRemaining = Math.Max(1, NextBurstRounds > 0 ? NextBurstRounds : profile.GunBurstRounds);
+            BurstRemaining = Math.Max(1, NextBurstRounds > 0 ? NextBurstRounds : gun.BurstRounds);
             NextBurstRounds = 0;
         }
 
-        double interval = profile.GunRoundInterval;
+        double interval = gun.RoundInterval;
         if (!(interval > 0.0)) return 0;
 
         int fired = 0;
@@ -90,7 +90,7 @@ internal sealed class GunChannel
 
         if (BurstRemaining <= 0 && fired > 0)
         {
-            Cooldown = Math.Max(Cooldown, profile.GunBurstGapSeconds);
+            Cooldown = Math.Max(Cooldown, gun.BurstGapSeconds);
         }
 
         return fired;

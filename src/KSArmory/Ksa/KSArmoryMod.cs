@@ -300,8 +300,11 @@ public sealed class KSArmoryMod
         }
         foreach (LauncherProfile launcher in Catalogue.Launchers)
         {
-            if (launcher.MuzzleFlashEffect is { } flash && !EmitterPool.Declared(flash))
-                Log.Warn($"{launcher.PartId}: MuzzleFlashEffect=\"{flash}\" is not a particle emitter any mod declares; it flashes with KSArmory's");
+            foreach (IGunSpec gun in launcher.Guns)
+            {
+                if (gun.MuzzleFlashEffect is { } flash && !EmitterPool.Declared(flash))
+                    Log.Warn($"{launcher.PartId}: MuzzleFlashEffect=\"{flash}\" is not a particle emitter any mod declares; it flashes with KSArmory's");
+            }
         }
     }
 
@@ -392,6 +395,7 @@ public sealed class KSArmoryMod
             using (_budget.Measure("aero tables")) AeroTables.Step();
             using (_budget.Measure("dogfight")) Dogfight.Current?.Update(_lastSimStep);
             using (_budget.Measure("airframes")) Airframes.Step(_lastSimStep);
+            using (_budget.Measure("trucks")) Trucks.Step(_lastSimStep);
         }
 
         // Not in the GUI hook, which F2 skips: a borrowed view left unrestated freezes. Outside the
@@ -401,8 +405,22 @@ public sealed class KSArmoryMod
         // Outside the flight gate: a rail is built in the editor, where nothing else here runs.
         using (_budget.Measure("store carriage")) StoreCarriage.Update();
 
+        // With the step, not the panel, or a save loaded with the UI hidden has no weapons. Outside the
+        // flight gate, so craft gone with the scene are retired, and before the clicks, which act on
+        // the focused craft.
+        using (_budget.Measure("crew")) Crew();
+
         // The UI pass reads clicks when it runs; with the UI hidden it does not run at all.
         if (!KsaWorld.UiDrawn && KsaWorld.InFlight) UpdateWorldClicks();
+    }
+
+    private void Crew()
+    {
+        if (_roster is null) return;
+
+        _roster.Sync();
+        _icbms?.Sync(_roster.Installations, _roster.Handovers);
+        _ui?.FollowRoster();
     }
 
     // InFlightScene stays true across a load, so the out-of-flight path never runs, and every system
@@ -431,6 +449,7 @@ public sealed class KSArmoryMod
         BusEngineHold.Clear();
         StageModel.Clear();
         Airframes.Clear();
+        Trucks.Clear();
 
         // Keyed on craft DeserializeSave has destroyed; CollectTeams rebuilds it, but not while paused.
         KsaWorld.TeamRoster.Clear();
@@ -610,7 +629,7 @@ public sealed class KSArmoryMod
 
             // Under the panel, which is submitted first: ImGui draws windows in submission order.
             if (KsaWorld.InFlight && _config.DrawSystemMarkers)
-                using (_budget.Measure("markers")) Markers.Draw(_ui.Systems, _ui.Focused, dt);
+                using (_budget.Measure("markers")) Markers.Draw(_roster.Installations, _ui.Focused, dt);
 
             if (KsaWorld.InFlight && _config.DrawPartHealth)
                 using (_budget.Measure("health bars")) PartHealthBars.Draw();
@@ -1172,8 +1191,8 @@ public sealed class KSArmoryMod
                             ? 0.0
                             : p.StoreMassKg;
 
-            double shed = StoreLoad.ShedKg(perRound, w.MagazineFull, w.Ammo)
-                        + StoreLoad.ShedKg(p.GunRoundMassKg, p.GunAmmo, w.GunAmmo);
+            double shed = StoreLoad.ShedKg(perRound, w.MagazineFull, w.Ammo);
+            for (int g = 0; g < p.Guns.Count; g++) shed += StoreLoad.ShedKg(p.Guns[g].RoundMassKg, p.Guns[g].Ammo, w.GunAmmoOf(g));
 
             StoreMass.Want(craft, part, shed);
         }

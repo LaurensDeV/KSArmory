@@ -389,20 +389,47 @@ internal sealed class WeaponSystems(Config config)
     private readonly List<HandoverCandidate> _candidates = [];
     private readonly List<Vehicle> _handoverScratch = [];
 
-    /// <summary>Crews anything new, follows what a decoupler carried off, forgets what was destroyed.</summary>
-    public void Sync(IReadOnlyList<(Vehicle Craft, WeaponInventory Inventory)> systems)
+    /// <summary>Every craft carrying a weapon, a director or a search set, as last surveyed.</summary>
+    public IReadOnlyList<(Vehicle Craft, WeaponInventory Inventory)> Installations => _installations;
+
+    private readonly List<(Vehicle Craft, WeaponInventory Inventory)> _installations = [];
+    private readonly List<SurveyedPart> _surveyed = [];
+    private int _surveyAge = SurveyEvery;
+
+    // In steps: a survey walks every part of every loaded vehicle.
+    private const int SurveyEvery = 20;
+
+    private void Survey()
     {
+        if (++_surveyAge < SurveyEvery) return;
+        _surveyAge = 0;
+
+        _installations.Clear();
+        IReadOnlyList<Vehicle> world = KsaWorld.Vehicles;
+        for (int i = 0; i < world.Count; i++)
+        {
+            KsaWorld.SurveyParts(world[i], _surveyed);
+            WeaponInventory inv = WeaponSurvey.Survey(_surveyed, Catalogue.Components);
+            if (inv.IsInstallation) _installations.Add((world[i], inv));
+        }
+    }
+
+    /// <summary>Crews anything new, follows what a decoupler carried off, forgets what was destroyed.</summary>
+    public void Sync()
+    {
+        Survey();
+
         // Before crewing: it re-keys entries onto craft the loop walks, or a launcher gets a second
         // system with a full magazine.
         FollowDecoupledLaunchers();
 
-        for (int i = 0; i < systems.Count; i++)
+        for (int i = 0; i < _installations.Count; i++)
         {
-            Vehicle craft = systems[i].Craft;
+            Vehicle craft = _installations[i].Craft;
             if (!KsaWorld.IsAlive(craft)) continue;
 
             // A craft with only a director would get a launcher-less system on the first profile.
-            if (!systems[i].Inventory.IsWeaponSystem) continue;
+            if (!_installations[i].Inventory.IsWeaponSystem) continue;
 
             // Off the craft, not the inventory: the ordinal has to be the one LauncherPart resolves.
             LauncherPart.FindAll(craft, _launcherScratch);
@@ -471,8 +498,8 @@ internal sealed class WeaponSystems(Config config)
     }
 
     /// <summary>
-    /// Hands a destroyed craft's rounds to the body. Run from the step as well as the sync, which is
-    /// in the UI pass: a dead craft's system must not be stepped or sampled.
+    /// Hands a destroyed craft's rounds to the body. Run at the start of the step as well as from the
+    /// sync at its end: a dead craft's system must not be stepped or sampled.
     /// </summary>
     public void RetireDestroyed()
     {
@@ -540,8 +567,7 @@ internal sealed class WeaponSystems(Config config)
     }
 
     // A tree read mid-rebuild returns nothing, for a frame or two of staging; past this many a part a
-    // warhead destroyed is retired rather than searched for every frame. Counted in searches,
-    // because the sync runs from the UI pass, which can be off.
+    // warhead destroyed is retired rather than searched for every frame.
     private const int FruitlessSearchesBeforeRetiring = 120;
 
     // Keyed on the system, so it is dropped with it.
@@ -821,5 +847,8 @@ internal sealed class WeaponSystems(Config config)
 
         foreach (WeaponSystem loose in _loose) loose.Reset();
         _loose.Clear();
+
+        // It holds the outgoing world's craft.
+        _installations.Clear();
     }
 }

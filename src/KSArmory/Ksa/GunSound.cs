@@ -30,7 +30,7 @@ internal sealed class GunSound(Config config)
         PlayGunshot(system);
 
         if (!_config.CannonSound || !system.GunsFiring || system.Platform is not { } platform
-            || (system.Profile.GunSoundId is null && system.Profile.GunshotSoundId is not null))
+            || (system.ActiveGunSpec?.SoundId is null && system.ActiveGunSpec?.GunshotSoundId is not null))
         {
             Silence(system);
             return;
@@ -99,7 +99,7 @@ internal sealed class GunSound(Config config)
         if (fired == heard) return;
         _shotsHeard[system] = fired;
 
-        if (!_config.CannonSound || system.Profile.GunshotSoundId is not { } id
+        if (!_config.CannonSound || system.ActiveGunSpec?.GunshotSoundId is not { } id
             || system.Platform is not { } platform
             || !TrySpatial(platform, out SpatialAudio spatial))
         {
@@ -126,7 +126,7 @@ internal sealed class GunSound(Config config)
 
     private IChannel? Start(SpatialAudio spatial, IEffectSource system)
     {
-        string id = system.Profile.GunSoundId ?? CannonId;
+        string id = system.ActiveGunSpec?.SoundId ?? CannonId;
         try
         {
             if (ModLibrary.Get<SoundBehavior>(id) is not { } sound)
@@ -137,13 +137,13 @@ internal sealed class GunSound(Config config)
 
             sound.Play(spatial, _config.CannonVolume, out IChannel? channel);
 
-            if (channel is not null && system.Profile.GunSoundId is null
-                && _config.CannonReferenceRpm > 0f && system.Profile.GunRoundsPerMinute > 0f)
+            if (channel is not null && system.ActiveGunSpec?.SoundId is null
+                && _config.CannonReferenceRpm > 0f && (system.ActiveGunSpec?.RoundsPerMinute ?? 0f) > 0f)
             {
                 // Pitch moves the cycle and the timbre together; past a quarter either way the
                 // recording reads as the same gun played wrong rather than a different rate.
                 channel.PitchMultiplier = Math.Clamp(
-                    system.Profile.GunRoundsPerMinute / _config.CannonReferenceRpm, 0.8f, 1.25f);
+                    (system.ActiveGunSpec?.RoundsPerMinute ?? 0f) / _config.CannonReferenceRpm, 0.8f, 1.25f);
                 channel.ApplyParameters();
             }
 

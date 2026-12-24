@@ -191,14 +191,15 @@ How a round flies and what it does when it arrives. **Required:** `Name`, `Displ
 | `BodyMarker` | text | none | Subpart on the launcher that holds the round's mesh. A gun round with no body is drawn as a streak. |
 | `BodyLength` | number | `3.10` | Length of the round in metres. Used for drawing and for how far the chase camera sits back. |
 | `BodyModel` | text | none | For a gun round: the Id of a `<SubPart>` template to draw for each shell in the air. It does not need a subpart on the launcher, so any number of shells can be shown. |
-| `FinMarker` | text | none | Subpart holding one fin blade. |
-| `FinsPerRound` | whole number | `0` | Number of fin blades. `0` treats the fin subparts as one set per round, scaled open as it deploys. |
-| `FinDeploySeconds` | number | `0.18` | Time for the fins to unfold after release; until then they are folded in the tube. |
+| `FinMarker` | text | none | Subpart holding one fin blade, or a round's whole fin set. |
+| `FinsPerRound` | whole number | `0` | Number of fin blades. `0` treats the fin subparts as one set per round, hidden until the round is clear of its tube. Fins that should always show belong in the body's mesh. |
 | `FinDeflectionDeg` | number | `0` | How far the fins visibly swing when steering. |
 | `FinHingeStation` | number | `0` | Where the fins hinge, in metres along the body from its centre. |
-| `FinStowedScale` | number | `0.06` | Scale of a folded fin. |
 | `TracerEvery` | whole number | `0` | For a gun round: one round in this many is a tracer. The others are drawn as faint grey streaks that fade out at night. `0` means no tracers. |
 | `TracerBurnSeconds` | number | `3` | How long a tracer glows. The round keeps flying after it goes out. |
+| `TracerColour` | three numbers, `r, g, b` | orange | The tracer's colour, linear and unclamped: above `1` glows brighter through bloom. |
+| `TracerWidthMetres` | number | `0.12` | How wide the tracer burns. A blaster bolt is wider than a 20 mm tracer. |
+| `TracerLengthMetres` | number | `0` | A fixed streak length, whatever the speed. `0` draws the streak the eye would see at that speed. |
 | `BurstEffect` | text | picked from the charge | An `<Explosion>` declared in your asset files. Changes only the look of the burst, not its damage. |
 | `PlumeEffect` | text | KSArmory's | A `<ParticleEmitter>` declared in your asset files, shown at the nozzle while the motor burns. |
 
@@ -404,7 +405,7 @@ A launcher must be able to fire something: at least one `<Tube>`, a `GunMunition
 | `SearchRadarRpm`, `SearchRadarFaces` | number; whole number | `20`, `1` | Spin rate of the search array on `RadarMarker`, and how many faces it has. `0` faces: no spinning array. |
 
 **Cannon.** Add `GunMunition` and at least one `<Muzzle At="x, y, z" />` (`At` is required). A
-launcher can have tubes, a cannon, or both.
+launcher can have tubes, cannon, or both.
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
@@ -427,7 +428,7 @@ the launcher is refused.
 | --- | --- | --- | --- |
 | `GunBarrelMarker`, `GunRecoilMetres`, `GunRecoilSeconds`, `GunReturnSeconds` | text; number; number; number | none, `0`, `0.08`, `0.6` | A barrel that recoils when the gun fires and then returns. |
 | `GunCylinderMarker` + `GunCylinderPinFromTurret`, `GunRodMarker` + `GunRodPinFromTurret` | text; three numbers, `x, y, z`; text; three numbers, `x, y, z` | none | An elevation ram: a cylinder on the turret and a rod on the gun. |
-| `GunFeedMarker` + `GunFeedPivotFromTurret`, `GunFeedRatio` | text; three numbers, `x, y, z`; number | none, `0` | An ammunition feed that turns by this fraction of the gun's elevation. |
+| `GunFeedMarker` + `GunFeedPivotFromTurret`, `GunFeedRatio` | text; three numbers, `x, y, z`; number | none, `0` | A body on the turret that turns by this fraction of the gun's elevation about its own pin: an ammunition feed, or a tracking radar. |
 | `GunRotorMarker` + `GunRotorPivotFromTurret`, `GunRotorSpinUpSeconds`, `GunRotorSpinDownSeconds` | text; three numbers, `x, y, z`; number; number | none, `0.2`, `1.0` | A rotary barrel cluster that spins while firing. |
 
 **Post-boost bus.** For a missile bus that carries warheads to several targets, as the built-in
@@ -454,6 +455,39 @@ launcher may have only one `<ReleaseSpin>`.
   <Nozzle Mouth="-0.876, -0.10607, -0.10607" Exhaust="-0.70711,  0.5, -0.5" />
 </ReleaseSpin>
 ```
+
+### `<Gun>`: more cannon on one mount
+
+Each `<Gun>` inside the `<Launcher>` is another cannon on the same
+mount, after the launcher's own. It needs `Munition` and at least one `<Muzzle>`, and it has its
+own belt, rate, burst, reload, sound, flash and switcher row. Every cannon rides one mount, so one
+fires at a time. Auto-engage picks the first cannon, in the order written, that has rounds and whose
+round's `MinRange` to `MaxRange` holds the target, and keeps it for the burst. Otherwise the cannon
+picked in the switcher fires. List the short-range cannon first, so a close target gets it.
+
+```xml
+<Launcher PartId="MyWalker_Head" Munition="Bolt" GunMunition="Bolt" GunArmamentLabel="Blasters">
+  <Muzzle At="-2.0, 6.3, -2.7" />
+  <Muzzle At="-2.0, 6.3, 2.7" />
+  <Gun Label="Heavy lasers" Munition="Lance" Ammo="60" RoundsPerMinute="40" BurstRounds="2">
+    <Muzzle At="-3.5, 6.3, -1.1" />
+    <Muzzle At="-3.5, 6.3, 1.1" />
+  </Gun>
+</Launcher>
+```
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `Label` | text | `Cannon` | What the panel calls this cannon. |
+| `Munition` | name | required | The round it fires. |
+| `Ammo` | whole number | `480` | Rounds in its belt. |
+| `RoundsPerMinute` | number | `2500` | Rate of fire. |
+| `BurstRounds`, `BurstGapSeconds` | whole number; number | `12`, `0.55` | Rounds per automatic burst, and the pause between bursts. |
+| `ReloadSeconds` | number | `0` | Seconds after its belt runs out before it refills. `0` means never. |
+| `RoundMassKg` | number | `0` | Mass of one round in its belt, kg. |
+| `SoundId` | text | KSArmory's cannon loop | As `GunSoundId`. |
+| `GunshotSoundId` | text | none | As the launcher's `GunshotSoundId`. |
+| `MuzzleFlashEffect` | text | KSArmory's | A `<ParticleEmitter>` shown at this cannon's muzzles. |
 
 ### Gear inside the launcher part
 
@@ -683,7 +717,8 @@ subpart `Mk8200` so that `BodyMarker="Mk82"` matches it and nothing else.
 - **A craft flown by its own computer needs a signal.** Since KSA 2026.12.7.6067 a probe is fully
   controllable only with a signal where the save's rules require one, which they do by default, and a
   signal needs an `<Antenna>`. A part carrying `<Control/>` and no antenna, flying a rocket with nobody
-  aboard, is left attitude-only and has its main engine shut down every frame.
+  aboard, takes no commands and has its main engine shut down every frame. Since 2026.12.16.6121 a craft
+  also has to stand 5° above a station's horizon to link with it, unless the save's rules say otherwise.
 - **A convex-hull collider's mesh comes from an atlas marked `HostOnly="true"`.** Since KSA 2026.12.7.6067
   an ordinary `<MeshAtlas>` skips every mesh whose name starts with `_Col`, so a `<ConvexHull>` naming
   `_ColMesh_...` out of the part's own `.glb` resolves to nothing and the part is hidden from the editor.

@@ -122,8 +122,8 @@ can see it — `Sim/WeaponSelection.cs`. The dictionary bookkeeping, the per-lau
 and the re-focus on selection are all unproven until flown, which is why this stayed the riskiest
 of the four.
 
-Change 1 crosses the `tools/model/pantsir.py` → `muzzles.json` → definition boundary that
-`validate-parts.py` guards, so the generator and the validator move with it. Geometry duplicated
+Change 1 crosses the mesh → definition boundary that
+`validate-parts.py` guards, so the validator moves with it. Geometry duplicated
 across a boundary drifts, and that validator is the only thing holding these two copies together —
 see CLAUDE.md.
 
@@ -370,16 +370,6 @@ joints; a passenger that can ask where it ended up does not. What *is* earned is
 elevation (a `TraverseDrive` plus N `ElevationDrive`s, with per-channel `IsLaid`): two real
 trunnions exist and share one angle. It is still a restructuring of the region where a mistake
 shows up only in flight, so it wants a flight after it.
-
-### Geometry that is known wrong
-
-`tools/model/checkswept.py` sweeps the drives and reports it, so these are measured rather than
-suspected. What it still allows, and should not forever: the pods' inner tube column occupies the
-same Z band as the turret cheeks and runs through them near the trunnion at every elevation — a
-full tube diameter. It is hidden rather than visibly clipping, because the column is narrower than
-the cheek it is inside, but the allowance that lets the sweep pass is wide enough to mask a real
-defect between those two bodies. Designing it out means moving the columns or the cheeks in Z,
-which is the axis both drives preserve.
 
 ---
 

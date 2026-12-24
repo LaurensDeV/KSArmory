@@ -60,6 +60,19 @@ internal static partial class KsaWorld
 
     private static FieldInfo? _controlField;
 
+    /// <summary>Whether KSA would let the craft be flown but for a signal: it then takes no commands and drops held ones.</summary>
+    public static bool LacksOnlyASignal(Vehicle craft)
+    {
+        try
+        {
+            return craft.Authority == ControlAuthority.NoSignal;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// Whether the sequence KSA would fire next holds anything that burns -- false for a row of decouplers, fairings or
     /// clamps, which a stage request fires and nothing then pushes. True wherever the list cannot be read, which keeps

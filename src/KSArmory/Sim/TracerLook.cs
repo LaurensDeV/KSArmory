@@ -78,9 +78,12 @@ public static class TracerLook
     /// simulation speed, zero while paused; never longer than the round has flown, or a streak on a
     /// round just out of the barrel starts behind the mount.
     /// </summary>
-    public static double LengthMetres(double speed, double worldPerPlayerSecond, double flownMetres)
+    public static double LengthMetres(double speed, double worldPerPlayerSecond, double flownMetres,
+                                      double fixedMetres = 0.0)
     {
-        double exposed = Math.Max(speed, 0.0) * PersistenceSeconds * Math.Max(worldPerPlayerSecond, 0.0);
+        double exposed = fixedMetres > 0.0
+                             ? fixedMetres
+                             : Math.Max(speed, 0.0) * PersistenceSeconds * Math.Max(worldPerPlayerSecond, 0.0);
         double length = Math.Clamp(exposed, ShortestMetres, LongestMetres);
         return Math.Min(length, Math.Max(flownMetres, 0.0));
     }
@@ -102,9 +105,9 @@ public static class TracerLook
     /// narrower than <see cref="MinCorePixels"/> is drawn that wide, dimmed by what it lacks, so a
     /// distant tracer thins and fades rather than bloating.
     /// </summary>
-    public static (double WidthPixels, double Share) Core(double pixelsPerMetre)
+    public static (double WidthPixels, double Share) Core(double pixelsPerMetre, double widthMetres = GlowWidthMetres)
     {
-        double physical = GlowWidthMetres * Math.Max(pixelsPerMetre, 0.0);
+        double physical = Math.Max(widthMetres, 0.0) * Math.Max(pixelsPerMetre, 0.0);
         if (physical >= MinCorePixels) return (physical, 1.0);
 
         return (MinCorePixels, physical / MinCorePixels);

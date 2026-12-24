@@ -8,5 +8,9 @@
     "head_pivot": [0.41, 0.88, 0.0],
     "eye_forward": 0.2,
     "max_off_boresight_deg": 147.0
+  },
+  "pantsir": {
+    "head_pivot": [0.284, 0.0, 0.0],
+    "eye_forward": 0.3
   }
 }

@@ -83,7 +83,7 @@ internal partial class Ui
         foreach (WeaponSystems.Entry s in _stations)
         {
             // Whatever the trigger fires: a gun's belt is not its magazine.
-            _stationAmmo.Add(s.Weapon.Remaining(s.Weapon.TriggerArmament));
+            _stationAmmo.Add(s.Weapon.TriggerRemaining);
         }
 
         return WeaponSelection.NextStation(CollectionsMarshal.AsSpan(_stationAmmo),
@@ -239,7 +239,7 @@ internal partial class Ui
                 bool guarding = false;
                 foreach (WeaponSystems.Entry s in _stations)
                 {
-                    left += s.Weapon.Remaining(arm.Kind);
+                    left += s.Weapon.Remaining(arm);
                     guarding |= s.Policy.AutoEngage;
                 }
 
@@ -265,7 +265,8 @@ internal partial class Ui
     private static bool IsChosen(WeaponSystems.Entry? selected, WeaponChoice c)
         => selected is not null
            && selected.Weapon.Profile.PartId == c.First.Weapon.Profile.PartId
-           && selected.Weapon.TriggerArmament == c.Arm.Kind;
+           && selected.Weapon.TriggerArmament == c.Arm.Kind
+           && (c.Arm.Kind != ArmamentKind.Belt || selected.Weapon.TriggerGun == c.Arm.Gun);
 
     private void Choose(KSA.Vehicle? craft, WeaponChoice c)
     {
@@ -273,7 +274,11 @@ internal partial class Ui
 
         // Every station: the trigger steps between them.
         _roster.StationsOf(c.First, _stations);
-        foreach (WeaponSystems.Entry s in _stations) s.Weapon.TriggerArmament = c.Arm.Kind;
+        foreach (WeaponSystems.Entry s in _stations)
+        {
+            s.Weapon.TriggerArmament = c.Arm.Kind;
+            if (c.Arm.Kind == ArmamentKind.Belt) s.Weapon.TriggerGun = c.Arm.Gun;
+        }
         Focus(Focused);
     }
 

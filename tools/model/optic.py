@@ -1,9 +1,7 @@
 """
-Builds a standalone electro-optical director, into the Pantsir's atlas.
+Builds a standalone electro-optical director, into the generated atlas.
 
-Imported by pantsir.py rather than run on its own, and built after everything already there: the
-box jitter runs off one seed, so a primitive inserted earlier reshuffles every box drawn after it
-and can push two faces in an unrelated assembly onto the same plane.
+Imported by atlas.py rather than run on its own.
 
 ## What it is
 
@@ -81,7 +79,7 @@ GROUPS = ("opticbase", "optichead")
 
 
 def build(m):
-    """Adds both assemblies to `m`'s scene. `m` is the pantsir module."""
+    """Adds both assemblies to `m`'s scene. `m` is the atlas module."""
     for name in GROUPS:
         m._objects[name] = []
 
@@ -130,7 +128,7 @@ def _build_head(m):
 def report(muzzles):
     """Emits the geometry as the <Optic> attributes it is declared with, and records it for validate-parts.py."""
     print()
-    print("  Optic director, for src/KSArmory/KSArmory/Sensors.xml (and Pantsir.xml's roof director):")
+    print("  Optic director, for src/KSArmory/KSArmory/Sensors.xml:")
     print()
     print(f'        HeadPivot="{HEAD_PIVOT[0]:.5f}, {HEAD_PIVOT[1]:.5f}, {HEAD_PIVOT[2]:.5f}" EyeForward="{EYE_FORWARD:.3f}"')
     print(f'        MinElevationDeg="{MIN_ELEVATION_DEG:.0f}" MaxElevationDeg="{MAX_ELEVATION_DEG:.0f}"')

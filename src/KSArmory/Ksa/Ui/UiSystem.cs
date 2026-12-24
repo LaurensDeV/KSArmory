@@ -385,6 +385,7 @@ internal sealed partial class Ui
 
         DrawTurretLine();
         DrawTurretControls();
+        DrawTruck();
 
         if (ImGui.Button("Reload")) ForEachStation(b => b.Reload());
         ImGui.SameLine();
@@ -405,6 +406,19 @@ internal sealed partial class Ui
             ImGui.Checkbox("Bomb sight", ref _policy.DrawBombSight);
             Tip("Marks where a store released now would land, flown rather than solved.");
         }
+    }
+
+    private void DrawTruck()
+    {
+        if (_system.Platform is not { } craft || Trucks.StateOf(craft) is not { } truck) return;
+
+        ImGui.Text(truck.Planted ? "Truck: standing on its legs"
+                   : truck.Stowed ? $"Truck: on its wheels, {truck.ForwardSpeed * 3.6:F0} km/h"
+                   : truck.LegsUpCommanded ? "Truck: legs coming up" : "Truck: legs going down");
+        if (ImGui.Button(truck.LegsUpCommanded ? "Lower legs" : "Raise legs")) Trucks.SetLegs(craft, !truck.LegsUpCommanded);
+        Tip("G does the same on the craft you fly. It drives with the legs up: the pitch keys go forward and "
+            + "back, the yaw keys steer and B brakes. On its wheels the turret is locked forward, the search "
+            + "radar stops and nothing fires. Lowering them on the move stops it first.");
     }
 
     private void DrawGunComponent(ComponentProfile kind)
@@ -484,15 +498,18 @@ internal sealed partial class Ui
 
     private void DrawArmamentTally(ArmamentKind kind)
     {
-        if (_fit.FirstOf(kind) is not { } arm) return;
+        foreach (Armament arm in _fit.Armaments)
+        {
+            if (arm.Kind != kind) continue;
 
-        (int remaining, bool firing) = LiveState(_system, arm);
+            (int remaining, bool firing) = LiveState(_system, arm);
 
-        if (firing) ImGui.TextColored(Red, arm.Describe(remaining, firing));
-        else ImGui.Text(arm.Describe(remaining, firing));
+            if (firing) ImGui.TextColored(Red, arm.Describe(remaining, firing));
+            else ImGui.Text(arm.Describe(remaining, firing));
 
-        ImGui.SameLine();
-        ImGui.Checkbox($"live##{kind}", ref Armament.EnabledIn(_policy, kind));
+            ImGui.SameLine();
+            ImGui.Checkbox($"live##{kind}{arm.Gun}", ref Armament.EnabledIn(_policy, kind));
+        }
     }
 
     // By position: KsaWorld.SurveyParts and OpticParts.FindAll both walk the part span in index

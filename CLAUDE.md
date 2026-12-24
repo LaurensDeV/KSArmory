@@ -265,7 +265,7 @@ parses as it is.
   tool takes `KSA_DIR` to override it. On this box the Ahwoo/Neutrino launcher's library,
   `/mnt/c/Program Files/Ahwoo/Games/Kitten Space Agency`; a hand-unpacked copy used to sit at
   `/mnt/c/Program Files/Kitten Space Agency`, which is still tried (Windows game, WSL dev)
-- **KSA build these notes were taken against**: `2026.12.7.6067`
+- **KSA build these notes were taken against**: `2026.12.16.6121`
 - The system `dotnet` is 8.0 and **cannot build this** — the mod targets **net10.0**
   (`error NETSDK1045`). A .NET 10 SDK is installed at `~/.dotnet`.
   **Use `tools/build.sh` / `tools/test.sh`**, which source `tools/env.sh` to fix PATH. Bare
@@ -310,7 +310,7 @@ parses as it is.
 ./tools/pack-api.py --check                # has the API weapon packs bind to moved?
 ./tools/check-studies.py --check           # has a test been taken out of the push loop?
 ./tools/model/build.sh                     # rebuild the generated atlas and its palette (needs Blender)
-./tools/model/checkswept.py                # does any assembly pass through another in its travel?
+./tools/model/checkswept.py                # does a cover stand proud, and is every trainer's travel swept?
 ./tools/model/checkring.py --check         # is a thruster ring steering on more than its axial pair?
 ./tools/check-boundary.sh                  # Sim/ must not reference KSA types
 ./tools/check-network.sh                   # the mod only reaches the network when Send is clicked
@@ -368,8 +368,8 @@ look, adjust rather than emit and hope, with renders from fixed views sent at ev
 the geometry before anything is unwrapped, baked or exported**, because everything past that point
 is welded to the shape.
 
-**The headless generator still builds three parts and still has to keep working.** The Pantsir,
-the LAU-7 rail and the EO director come out of `tools/model/pantsir.py` into one atlas sharing one
+**The headless generator still builds two parts and still has to keep working.** The LAU-7 rail and
+the EO director come out of `tools/model/atlas.py` into one atlas sharing one
 palette material. Keep it working; do not extend it. **Its rules are in `tools/model/CLAUDE.md`** —
 the Blender install, the build-look-adjust loop, the two defects no preview shows, and what
 `checkmesh.py`, `checkswept.py` and `validate-parts.py` each catch — which loads when those files
@@ -403,8 +403,7 @@ What it depends on:
 - **`ResetCachedPosMatrixValues()` must be called after the write.** `Part` caches
   `_matrixAsmb2Parent` and friends; without the reset the new value is stored and ignored.
 - **A subpart rotates about its own mesh origin.** The turret and pod meshes are exported
-  recentred on their pivots (`TURRET_PIVOT`, `POD_PIVOT` in `pantsir.py`) and put back with
-  `<Position>` in the XML. Without that, a subpart swings round the chassis like a wrecking ball.
+  recentred on their pivots and put back with `<Position>` in the XML. Without that, a subpart swings round the chassis like a wrecking ball.
 - **SubParts do not nest.** The asset XML places every `<SubPart>` against the `<Part>`, so the
   pods and the search array are *siblings* of the turret, not children. The mod composes the
   rotations itself and rewrites their `PositionParentAsmb` every frame — otherwise they would
@@ -422,8 +421,9 @@ the turret compiles, looks right, and is very nearly right: the markers still fo
 traverse and simply refuse to go up and down with the pods.
 
 **The pods will not depress into the vehicle's own bodywork.** `Turret.DepressionFloorAt`
-raises the elevation floor across a forward arc, where the pods would otherwise swing down
-through the APU box behind the cab. It eases in across the arc edge, and is enforced against
+raises the elevation floor to 15° across a forward arc, over the cab. The model's racks clear the hull
+at level on every bearing and touch it at some from 3° below (swept in Blender), so there it is margin.
+It eases in across the arc edge, and is enforced against
 the *current* bearing in `Update` so traversing into the forward sector lifts the pods on the
 way round rather than on arrival. A flat depression limit everywhere would be simpler and
 worse — off the beam the pods can legitimately come down to level, which is the shot against
@@ -438,9 +438,20 @@ The overlay is drawn for **one** system by default. There are as many overlays a
 systems, and four search cones around four craft is not four times as useful;
 `Config.DrawOverlayForFocusedOnly` off draws them all, which is the case for comparing two sites.
 
-Four moving pieces: chassis (fixed), turret (traverses), pods (traverse + elevate), and the
-**search array**, a double-sided hexagonal wedge that turns continuously off the clock rather
-than off the track — it is a search set, so it never stops and never aims.
+**And the Pantsir drives, on its own wheels** (`Ksa/Trucks.cs`, `Sim/PantsirRig.cs`): **G** raises and lowers
+its four levelling legs, and with them up the pitch keys drive it, the yaw keys steer and **B** brakes. With
+the legs down it stands at the part's origin on one collider plate under them, and its springs are not stepped.
+**The plate is one wide box because KSA judges a landing by the area that takes it**: a pad the size of a real
+foot broke the truck at half a metre a second. **Off its legs it is stowed for the road and fires nothing**:
+the turret locks forward with the tubes level, the search array stops on a face, and fire control holds with
+`on its wheels, lower the legs to fire`. Left standing on its wheels it is parked after a second, and from
+about 10x KSA holds it still. **Its centre of mass stays at the part's origin**, on the ground under it,
+because a save places a craft by its centre of mass and moving it buries every saved one; so it does not roll over.
+
+The turret traverses on the chassis. The pods, the cannon and the tracking radar's drum ride it
+and elevate, the drum by 0.88 of what the cannon does, and the director points for itself. The **search
+array** has two faces and turns continuously off the clock rather than off the track — it is a search set,
+so it never stops and never aims.
 
 The Pantsir's boresight is local "up" — its set sweeps a hemisphere regardless of where the tubes
 are aimed, and the spinning array is cosmetic. That is its `SensorProfile`'s choice rather than a
@@ -461,9 +472,9 @@ part is now hidden from the editor and kept for saves, and its mesh comes from t
 
 1. **Model it** — authored in Blender over MCP, per `.claude/skills/ksa-blender/SKILL.md` and
    [3D model pipeline](#3d-model-pipeline); the headless generator is not extended. Run
-   `tools/model/checkmesh.py` on the export; `tools/model/checkswept.py` covers only the generated
-   atlas, so an authored mount's travel is swept in Blender. Between them they catch the defects
-   that are invisible in a preview render and obvious in game.
+   `tools/model/checkmesh.py` on the export, and sweep a mount's travel in Blender:
+   `tools/model/checkswept.py` fails a launcher that trains until its `SWEPT` names that sweep. Between
+   them they catch the defects that are invisible in a preview render and obvious in game.
 2. **Declare the part.** A `<SubPart>` per moving assembly plus a `<Part>` in
    `KSArmoryAssets.xml`, and a `<Part Modify="Patch">` in `KSArmoryGameData.xml` with its colliders
    and mass (`docs/KSA-MODDING-NOTES.md` has the format).
@@ -529,8 +540,7 @@ dome held upright by the traverse, barrels elevating alone — reads as a mount 
 a way no real one does. The clearance that makes it work is **a gap in Z**: elevation turns about
 +Z, so the dome being narrower than the gap between the cheeks holds at every pose. The FLIR is the
 one thing outside that gap, and it clears by height instead — it rides at least 0.7 m from the
-trunnion, above anywhere the cheeks reach. `checkswept.py` cannot sweep an authored mesh, so that
-was swept in Blender.
+trunnion, above anywhere the cheeks reach. That was swept in Blender.
 
 **And it stacks rather than surface-attaching.** A `<Connector>` with no `<Flags>` is a node
 connector; `ToSurface` is the opt-in for radial. So the CIWS sits on top of any 3 m tank, decoupler
@@ -632,6 +642,12 @@ pipper's solid orange one, and the store released last gets its blue reach ring 
 **The Components tab is sectioned by kind of part, not by role.** A rack is a launcher, a release
 and a sight, so sectioning by role listed it under three headings; one section per kind holds all
 of a part's rows once, however many stations of it are fitted.
+
+**And a mount carrying several cannon is one weapon per cannon.** A `<Gun>` is a further cannon on the
+launcher's mount, with its own belt and switcher row, and the trigger fires the one picked there
+(`WeaponSystem.TriggerGun`). Every cannon rides one mount, so only one is laid for at a time: auto-engage
+takes the first whose round reaches the lock (`FireGate.ChooseGun`) and keeps it through the burst.
+Barrels are numbered across every cannon, so a round's barrel still says which one fired it.
 
 **And a launcher carrying tubes and a belt is two weapons.** The switcher lists the Pantsir's
 missiles and its cannon as two rows, and `WeaponSystem.TriggerArmament` is which one the trigger
@@ -904,8 +920,7 @@ CI is split the same way the source is:
 
 - **`commits` (hosted)** — `check-commit-msg.sh` over every commit in the push or PR.
 - **`tooling` (hosted, always runs)** — `tools/check-all.sh`, which is everything that does not
-  need the game (the list is the script; `--list` prints it), and the drive sweep
-  `checkswept.py`, which the pre-push hook leaves out.
+  need the game (the list is the script; `--list` prints it).
 - **`build` (hosted)** — the lock check, the real build, the tests and the studies,
   `validate-parts.py --offline`, the API surface and the package, against the checked-out
   assemblies. If the secret is absent — a fork — the job skips with a notice instead of failing
@@ -1422,7 +1437,7 @@ the craft being flown and they would all pile onto it.
 
 **And it stays there after the craft dies.** A pinned system whose craft is destroyed is neither
 sampled nor stepped until the roster retires it and hands its rounds to the body, and the roster does
-that at the start of the step as well as in the UI pass. Un-pinning instead elected any craft carrying
+that at the start of the step as well as when it crews at the end of it. Un-pinning instead elected any craft carrying
 a launcher: the dead rocket's HARM system took over the Pantsir's with twelve fresh rounds, a
 Pantsir's shells were re-based onto the rocket that killed it, and in a world with no other launcher
 its rounds were cleared before they could go loose. The hand-over is anchored at the body's position
@@ -1845,12 +1860,10 @@ in-game failure. It also checks mesh Ids against the atlas and texture paths aga
 registering a custom module type into the engine's internal update lists, which is not
 reachable without patching.
 
-**Launch and slew geometry live in the Blender script, not in the C#.**
-`tools/model/pantsir.py` places the containers and writes `muzzles.json`;
-the Pantsir's definition in `KSArmory/Pantsir.xml` is pasted from what it prints.
-`validate-parts.py` **fails if any of them disagree**, because geometry duplicated across a
-boundary drifts. Change the pods, rerun `tools/model/build.sh`, paste the block. The tube count
-is `LauncherProfile.Tubes.Length`, so it follows the block you paste.
+**Launch and slew geometry live in the model, and the definition repeats them.** `validate-parts.py`
+**measures the committed mesh and fails if the two disagree**, because geometry duplicated across a
+boundary drifts: for the Pantsir, each tube mouth, each muzzle and the round's length. The tube count is
+`LauncherProfile.Tubes.Length`.
 
 **A system will not fire while its launcher is slewing.** `WeaponSystem.IsLaid` requires
 both axes on target for `LauncherProfile.SettleSeconds` first. Without that gate it launches the
@@ -2631,6 +2644,8 @@ mis-tagged guard is found before a merge rather than never — what is lost is *
   clicks on the world** — fire at the mouse, shift-click, the site designator and the debug tools —
   through `KSArmoryMod.UpdateWorldClicks`: KSA runs `ImGui.NewFrame` before the `DrawUI` gate, so the
   mouse is read every frame and only the pass that asked about it stops. Their markers stay with the UI.
+  **And so does crewing**: `KSArmoryMod.Crew` surveys the craft, crews and follows their systems and carries
+  the panel's selection across a split, because a save loaded with the UI hidden otherwise has no weapons.
 
 - **A frame in which this mod's hook never runs is integrated on the next one.** Still true for any
   frame the mod genuinely misses, and the mitigation stands underneath the hook arrangement
@@ -2652,7 +2667,7 @@ mis-tagged guard is found before a merge rather than never — what is lost is *
 - The Pantsir's search volume does not follow its turret, because its profile boresights on local
   "up". `BoresightMode.TurretAxis` exists and nothing registered uses it yet.
 - The generated atlas has no normal or occlusion detail — flat palette swatches only, behind a
-  normal map of one colour. Faceted lighting is the whole look of the three parts `pantsir.py`
+  normal map of one colour. Faceted lighting is the whole look of the two parts `atlas.py`
   builds, which suits KSA's art style, but it is a floor not a ceiling. The authored atlases are
   baked and carry both.
 - A round that is **not** the one being chased still shows a very slight stutter, millimetres of

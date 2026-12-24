@@ -238,8 +238,8 @@ Compression       off
 ## 4. Coordinate system
 
 Exporting with **+Y Up off** means Blender coordinates *are* what KSA reads, and what `<Transform>`
-and `<LocationAsmb>` mean. Leave it on and Blender swaps Y and Z: the Pantsir exports three metres
-long and eight wide, and nothing warns you.
+and `<LocationAsmb>` mean. Leave it on and Blender swaps Y and Z: a vehicle ten metres long exports
+ten metres tall, and nothing warns you.
 
 **Part space:**
 
@@ -304,8 +304,12 @@ owner. A face nobody sees, the inside of a bay, can take less.
 
 This is a self-bake: each body's own procedural material onto its own surface. Baking a detailed
 source onto a simpler game mesh (cages, ray reach, a coverage pass) is not done here yet;
-`docs/RHEN-MODELLING-WORKFLOW.md` §4, §5 and §12 is the method, and before using it, find out whether
-KSA's tangents match the frame Blender bakes a normal map in.
+`docs/RHEN-MODELLING-WORKFLOW.md` §4, §5 and §12 is the method.
+
+**KSA's normal-map frame is not Blender's.** Its shader builds the frame per pixel from the UV
+derivatives and reads no tangents, where Blender bakes in MikkTSpace. Bake the normal as an
+object-space direction and convert each texel into its own triangle's UV frame, green up; the Pantsir's
+read back within 5° on 99.99% of texels that way.
 
 Build the material out of **object-space coordinates** rather than painting in UV space. A
 `ColorRamp` on constant interpolation, driven by the object's own X, gives every band on a missile
@@ -497,16 +501,15 @@ seated round that far off where it fires from. Invisible in Blender, and checked
 ### Clearance
 
 ```bash
-./tools/model/checkswept.py     # adrift, standing proud, passing through, in travel
+./tools/model/checkswept.py     # every launcher that trains names where its travel was swept
 ```
 
-It sweeps **named axes**, so a freely-pointing head has none and its travel has to be solved
-separately — sweep the moving body's own vertices against whatever it could strike. And it only
-sweeps vehicles listed in `vehicles()`: a body set nobody named is not swept, and the tool still
-prints "clear".
+**The sweep itself is done in Blender, before the export**: a `BVHTree` per body, each moving body posed
+through its whole travel and `overlap`ped with every other. A freely-pointing head has no axis to step, so
+its travel is solved separately. Then name it in that tool's `SWEPT`, which fails a launcher that trains
+and is not there.
 
-**A part with nothing that moves gets nothing from `checkswept.py`.** Its bodies still share
-planes, though, and `checkmesh.py` reads one mesh at a time — so the check that matters there is
+**Bodies share planes whether or not they move**, and `checkmesh.py` reads one mesh at a time — so the check that matters there is
 the cross-body plane pass inside `validate-parts.py`, which places each body as the part XML does
 and looks for faces two *different* subparts share. It reads `<Rotation>` as well as `<Position>`,
 which it has to: a round seated on a rail is placed with a quarter turn onto the tube axis, and a
@@ -526,8 +529,8 @@ the F-16 does, or export them into a collision atlas of their own as Core does.
 
 ## 8. The generated parts that already exist
 
-Three parts — the Pantsir, the LAU-7 rail and the EO director — are built by
-`tools/model/pantsir.py` and its modules into one atlas sharing one palette material.
+Two parts — the LAU-7 rail and the EO director — are built by
+`tools/model/atlas.py` and its modules into one atlas sharing one palette material.
 **Keep it working; do not extend it.**
 
 Before reusing a generated body for a new store: the hook spacing is an interface — the generated

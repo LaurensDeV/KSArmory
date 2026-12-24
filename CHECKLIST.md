@@ -123,6 +123,34 @@ Four things changed shape and need watching, worst first:
 
 Also unflown on this build: everything the previous retarget listed as unwatched, and the turret.
 
+**Retargeted to KSA `2026.12.16.6121` — a craft has to stand 5° above a station's horizon to have a signal.**
+No member the mod binds to moved. Control without a signal is now `NoSignal`, and KSA drops the craft's held jets and
+throttle keys every frame as well as shutting its engine down and resetting its attitude hold.
+
+- [x] **`head-on`** on 6121, 2026-12-24: PASS, `built for KSA 2026.12.16.6121, running 2026.12.16.6121 - reporting on`,
+      round 1 burst **29 m** from the drone (34 parts dented, none broken), as on 6067; nothing in KSA's log, air
+      mirrored to a worst density error of 0.
+- [x] **The ballistic computer loses the bus on 6121 as retargeted.** `mirv:24S,62W` on `SOLVER SCALE 1`, 2026-12-24:
+      FAIL, `somebody else took the attitude (Auto/None)` at 766 km with 306 s to fall and all 7 warheads aboard. The
+      one station still in sight, Kourou, stood about 5.5° over the horizon by a spherical estimate, and sinking.
+- [x] **And at the split, once it flew on without a signal.** The same shot with the stations cut off below 45°,
+      2026-12-24: the climb, cutoff and coast flown with no signal from 32 km up, then FAIL at the separation. The stack
+      left behind has no control part, so KSA called it `None` rather than `NoSignal`, and the hold KSA had just dropped
+      was read as somebody else's.
+- [x] **Both shots with the computer flying on without a signal**, 2026-12-24. The one with the stations cut off below
+      45°: no signal from 32 km up, through staging, cutoff, coast, separation, trim and release; PASS, 7 of 7 within
+      **0.01 m** of the aim as the traces print it, worst walk from the release probe 7.3 mm. The one that failed on
+      `SOLVER SCALE 1`: the signal went at 766 km, 26 s before the release; PASS, 7 of 7 within 0.01 m, worst walk 4.7
+      mm. Nothing in KSA's log on either.
+- [x] **Seen through the bridge on 6121**, 2026-12-24, on `TARGET PRACTICE`: the Pantsir's turret traversed and its pods
+      went from low to high; a 57E6 left its own tube with the flame at its nozzle, and its body was whole in flight;
+      the LITENING in the main view at 3x and 16x and in a camera window, on its designated craft to under 0.0001°; a
+      1 kt burst's cloud 12 s old. The only warnings were a disabled pack's, two refused bridge commands and the roll
+      probe as the view was handed over.
+- [ ] **The world overlay sits on its craft, the sight's reticle paints, and the parts are under Weapons** in the
+      editor. The bridge's captures leave KSA's interface out, so none of the three has been looked at on 6121.
+- [ ] **`signal back` is not logged at the split.** The stack left behind used to say it; corrected after the flights.
+
 **Retargeted to KSA `2026.12.7.6067` — a G-buffer, terrain on its own object, and probes that need a signal.**
 The opaque pre-pass is now a G-buffer drawn into the scene's own depth, and the depth validator is gone, so
 `CloudPass` reads the normal and the PBR target through `PrePassData`'s accessors (roughness is still red, and
@@ -150,6 +178,14 @@ names `FileReference.DoLoad()`'s empty parameter list, since 6067 added an overl
 - [x] **The F-16 loads**, 2026-12-12: on the first launch KSA logged sixteen `unresolved ref: no MeshReference
       named "_ColMesh_F16..."` and `Part 'KSArmory_Prefab_F16' failed to load`; with the `HostOnly` collision
       atlas, nothing.
+- [x] **The F-16 brakes on B**, 2026-12-22: 25 m/s to a stand in 7 s in a straight line, held there, with the rocking
+      on its wheels under 1°/s where it was 9°/s.
+- [x] **The F-16 turns on its wheels at speed without going over**, 2026-12-22: full pedal one way and then the other,
+      four seconds each, on the Uyuni flats at -20.69, -67.9135: most bank 4.5° at 36 m/s and 6.5° at 60. With the stick
+      held forward at 60 and then B, 4.3°, and a full-throttle roll with it held forward runs straight past 88 m/s,
+      where it went over at 77. It takes off as before.
+- [ ] **The F-16 stays up on full pedal at 85 m/s over dunes**: right then left held at 4.5°; left then right broke it
+      up landing from a hop.
 - [ ] **The F-16 flies** with KSA's aero voxel gather running every frame (`TryAdd` answering false).
 - [ ] **A director's camera window centres its bracket and pipper.** A secondary viewport's `Camera.ScreenSize`
       is now its `DisplaySize`, latched from KSA's own window before the mod hides it, so a window resized to
@@ -528,8 +564,9 @@ made from reading.
 
 ## Status: the Pantsir model renders in game
 
-The launcher is a full Pantsir-S1: an 8×8 vehicle 8 m long and 5.6 m tall carrying twelve rounds,
-built from `tools/model/pantsir.py` and shipping **its own mesh atlas and textures**.
+The launcher is a full Pantsir-S1: an 8×8 vehicle carrying twelve rounds and shipping **its own mesh
+atlas and textures**. The ticks below were flown on the generated model; the authored one that replaced it
+has its own list in 0.1.
 
 The vehicle renders correctly and is recognisable, which settles the biggest open question in this
 file: **a user mod can ship its own `<MeshAtlas>` and `<PbrMaterial>`, with PNG textures, resolved
@@ -537,8 +574,7 @@ relative to the mod root.** The tube markers land on the container mouths, so th
 geometry agrees with the mesh in game and not just in `validate-parts.py`.
 
 Coplanar faces where two boxes abut on a shared plane z-fight, and the whole vehicle then flickers
-with white speckle. `box()` inflates every primitive by 8 mm to separate them, and **Blender's
-preview render does not reproduce the defect**, so the game is the only place it can be checked.
+with white speckle. **Blender's preview render does not reproduce the defect**; `checkmesh.py` finds it.
 
 Still untested:
 
@@ -546,6 +582,41 @@ Still untested:
 - **Round count** — `12/12` in the panel, twelve markers, a full twelve-round salvo.
 
 Guidance, radar, fuse and the draw anchor are unaffected by the model and stay ticked.
+
+### 0.1 The authored Pantsir
+
+The same part Id with new art: an authored mesh on its own 4096 sheet, new pivots, tubes, muzzles and
+colliders, and a tracking radar that is a subpart of its own.
+
+- [x] A save holding a Pantsir from before loads, and every body is in its place, the roof director
+      included.
+- [x] It draws with its paint, and raised detail is lit as raised rather than sunken.
+- [x] The turret traverses, and the racks, the cannon and the tracking drum elevate without parting from
+      it or passing through it.
+- [x] Twelve rounds leave the tube mouths, and the shells leave the barrels.
+- [x] The search radar turns and the roof director looks where it is pointed.
+- [x] It stands on its wheels on the ground, neither sunk nor floating.
+
+Flown on 2026.12.7.6067 off a save made with the old art: six bearings and elevations, all twelve tubes,
+60 shells by hand, then auto-engage on a crossing drone, which broke up. No shimmer on the bodies at 0.02x.
+
+### 0.2 The Pantsir drives
+
+- [x] On its legs W does nothing and an alert says to press G. G raises them, W and S drive, A and D steer,
+      B brakes, and G lowers them again.
+- [x] On its wheels the turret sits forward with the tubes level and the search array is still; a missile and
+      a cannon burst are both refused with `on its wheels, lower the legs to fire`.
+- [x] Back on its legs the turret rises and both fire: a missile burst 12 m from its aim point, 30 shells away
+      1.9 s after the order.
+- [x] Legs lowered at 8 m/s with full throttle held: it stops first, then stands on them.
+- [x] It climbs and stops on a 20° slope, parks itself there with no creep, and backs down.
+- [x] Set down on hillsides up to 13°, and jumped at 15 m/s down a 20° one, it is still one craft.
+- [x] A tree at 5 m/s falls and does it no harm.
+- [x] At 2x and 4x it drives as at 1x. From 10x KSA holds it still, and it sets off again from a standstill.
+- [ ] The **Raise legs** / **Lower legs** button on the launcher's panel row does what G does.
+- [x] A save made with the legs up loads with the truck standing on its legs where it was.
+
+Flown on 2026.12.7.6067.
 
 ---
 
@@ -727,7 +798,7 @@ this is the only thing that exercises the loader path resolving them relative to
 | Nothing at all, part missing | `<MeshAtlas Path>` did not resolve. Try `Assets/Meshes/…` — the path may be relative to the mod root rather than to the XML. |
 | Correct shape, **magenta** patches | UVs landed on an unpainted palette cell. Rerun `tools/model/build.sh`. |
 | Correct shape, flat white / black / untextured | `<PbrMaterial>` paths did not resolve, or `.png` is not accepted for these slots after all. Fall back to `.ktx2` (needs `toktx`, not installed). |
-| Correct shape, wrong proportions — short and wide | The glTF Y-up conversion got applied somewhere. `export_yup=False` in `pantsir.py` is the knob. |
+| Correct shape, wrong proportions — short and wide | The glTF Y-up conversion got applied somewhere. *+Y Up* has to be off in the export. |
 | Shape right, lying on its side or buried | The part origin or the connector transform is wrong, not the mesh. |
 
 Take a screenshot (`./tools/screenshot.sh`) either way — the preview renders in
@@ -798,7 +869,7 @@ node, rather than a subpart.
 
 **If the turret swings round the chassis instead of spinning in place:** the mesh recentring and
 the XML `<Position>` disagree, or KSA composes child transforms rotate-then-translate rather
-than translate-then-rotate. Compare `TURRET_PIVOT` in `pantsir.py` against the `<Position>` on
+than translate-then-rotate. Compare `TurretPivot` in `Pantsir.xml` against the `<Position>` on
 `KSArmory_Launcher_Turret`.
 
 ### 3.2 The search cone is drawn
@@ -1309,8 +1380,8 @@ the mesh and the XML, and the suite.
 - [ ] The barrel stays in the cannon through a full traverse and from -15 to +85. It rides the
       cannon's trunnion, so it should never part from the breech; if it does, the barrel's `<Position>`
       and the trunnion disagree. Seen seated at about +82° and traversed due south on 2026.9.22.5482; depression not flown.
-- [ ] Nothing checks the barrel against the gun house roof at high elevation: `checkswept.py` sweeps
-      only the vehicles named in `vehicles()`, and this is not one.
+- [ ] Nothing checks the barrel against the gun house roof at high elevation: its travel has not been
+      swept.
 
 **Recoil**
 
@@ -1629,7 +1700,8 @@ rocket standing on the pad, firing level; the owner confirmed what is ticked bel
 
 - [x] Both pods appear under Weapons, click into the weapons pylon, and render painted with the rockets
   seated.
-- [x] The fins are folded while seated and open after a rocket leaves.
+- [x] The fins are hidden while seated and drawn at full size once a rocket is clear of its tube, 2026-12-22: a LAU-10
+  fired in slow motion, full span at 0.08 s. The Pantsir's missile the same, at 0.06 s.
 - [x] FIRE releases one rocket a press with nothing locked, from each tube in turn, and the plume, smoke
   and motor sound run for the burn.
 - [ ] The sight draws its ring where a rocket fired now lands, and a rocket lands in it — level (owner:
@@ -2175,15 +2247,12 @@ when a target dies mid-engagement. Run them still — expect fewer surprises.
 ### 7.4 Unproven
 
 Closed: the pod frame rings and spine, the search array's turntable, the gun sponsons tied back to
-their cheeks, the tube covers and the raised optical head all render correctly. `checkswept.py`
-guards that class of defect, so a regression is caught before a build rather than by eye.
+their cheeks, the tube covers and the raised optical head all render correctly on the generated model.
 
 Still open below.
 
 - [ ] **Pods clear the bodywork off the bow** - traverse into the forward sector at low elevation
-      and confirm the tubes lift rather than passing through the APU box. The depression floor
-      holds its full height across the sector it protects; only flight proves the arc is wide
-      enough.
+      and confirm the tubes lift over the cab.
 - [ ] **A refused drive holds fire** - cannot be forced on demand, since it needs KSA to reject a
       transform write. If it ever happens the panel says which assembly froze and whether the
       launcher is holding fire; report the line rather than trying to reproduce it.
@@ -3169,7 +3238,7 @@ same three subparts; the pivots, muzzles and colliders moved with the geometry.
 - [ ] A save holding the old CIWS loads with the new art and nothing in either log complains. The
       subpart Ids did not change, so it should.
 - [ ] Nothing on the head passes through the cheeks from −25° to +85°, the FLIR included. That was
-      swept in Blender, not by `checkswept.py`, which cannot sweep an authored mesh.
+      swept in Blender.
 - [ ] Tracers leave from the muzzle clamp, not from inside the barrels or ahead of them.
 - [ ] No speckle or flicker on the truss plates at range — they are the thinnest geometry in the
       atlas and the likeliest place for a mip to find the background.
@@ -3242,6 +3311,15 @@ played through by the owner on 2026-09-29.
 - [x] With the UI hidden (F2), a click on the world still fires with **Fire at the mouse** on, and
       shift-click still locks. Reported broken in play on 2026-09-29; the click now also runs from
       the step when the UI pass does not.
+- [x] With the UI hidden (F2), load a save holding a weapon: the log says `crewed <craft> launcher 1 of
+      1` with the UI still hidden, and auto-engage fires at a drone. Flown on 2026.12.7.6067: the
+      Pantsir in TARGET PRACTICE was crewed 0.2 s after the load and fired six missiles.
+- [x] With the UI hidden, drop the stage a launcher is not on: the weapon and its ballistic computer
+      follow the piece that carries it, and the panel lists that piece when the UI comes back. Flown on
+      2026.12.7.6067 with TEST HOT SINGLE staged in orbit; the load restored its settings with the UI
+      hidden too.
+- [ ] The same split with a round in the air and the chase or the sight on: the view stays with the
+      piece that carries the launcher.
 - [x] A burst fired by hand runs to its end while the mouse flicks the gun around with mouse aim on,
       spraying along the sweep. Reported stopping mid-burst in play on 2026-09-29: the lay moves with
       the cursor and the burst was cut the moment the drives fell behind it. An automatic burst

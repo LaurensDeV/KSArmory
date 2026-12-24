@@ -201,6 +201,23 @@ public sealed class Turret
         CommandElevationRad = ClampElevation(restElevationRad, 0.0);
     }
 
+    /// <summary>
+    /// Faces forward and level for the road, asked again every frame it is wanted. Under the forward floor,
+    /// which over the bow is margin for firing and not the bodywork.
+    /// </summary>
+    public void StowForTravel()
+    {
+        CommandClamped = false;
+        CommandRad = 0.0;
+        CommandElevationRad = BareFloorAt(0.0);
+        _travelling = true;
+    }
+
+    private bool _travelling, _underForwardFloor;
+
+    private double BareFloorAt(double bearingRad) =>
+        Map is { } map ? Math.Max(MinElevationRad, map.BandAt(bearingRad).Floor) : MinElevationRad;
+
     /// <summary>Drops the order and leaves the launcher where it is.</summary>
     public void Hold()
     {
@@ -258,6 +275,13 @@ public sealed class Turret
         // Against where the turret is, not where it was told to go, so traversing into the forward
         // arc lifts the pods on the way round rather than on arrival.
         (double floorNow, double ceilingNow) = ElevationBandAt(BearingRad);
+
+        // Off the road it rises through the floor at the drive's own rate, not in one frame.
+        if (_travelling) _underForwardFloor = true;
+        else if (ElevationRad >= floorNow) _underForwardFloor = false;
+        if (_underForwardFloor) floorNow = BareFloorAt(BearingRad);
+        _travelling = false;
+
         ElevationRad = Math.Clamp(ElevationRad, floorNow, ceilingNow);
 
         SecondsOnTarget = OnTarget ? SecondsOnTarget + dt : 0.0;
@@ -283,6 +307,14 @@ public sealed class Turret
         return WrapPi(from + Math.Sign(error) * maxStep);
     }
 
+    /// <summary>A search array turned on by at most <paramref name="step"/>, stopping with a face forward.</summary>
+    public static double TurnOnToAFace(double spinRad, int faces, double step)
+    {
+        double between = Math.Tau / Math.Max(faces, 1);
+        double left = between - TravelMap.Mod(spinRad, between);
+        return left > between - 1e-9 ? spinRad : WrapPi(spinRad + Math.Min(left, step));
+    }
+
     /// <summary>Folds an angle into (-pi, pi].</summary>
     public static double WrapPi(double angle)
     {
@@ -294,6 +326,12 @@ public sealed class Turret
         return angle;
     }
 
+    /// <summary>
+    /// Restarts the settle for a new order. A gun within <see cref="OnTargetToleranceRad"/> of the old
+    /// one is not laid on the new: 2.9 degrees is a bolt fired level, a kilometre short of 3 km.
+    /// </summary>
+    public void Reorder() => SecondsOnTarget = 0.0;
+
     /// <summary>Forgets everything.</summary>
     public void Reset()
     {
@@ -304,5 +342,6 @@ public sealed class Turret
         CommandElevationRad = null;
         CommandClamped = false;
         SecondsOnTarget = 0.0;
+        _travelling = _underForwardFloor = false;
     }
 }

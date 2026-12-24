@@ -21,12 +21,16 @@ namespace KSArmory;
 /// </summary>
 internal static class ShellTracers
 {
+    // A tracer's burning compound, warm orange: it is only as white as bloom makes it. W is the halo's share.
+    public static readonly float4 DefaultLook = new(1.0f, 0.42f, 0.12f, 0.12f);
+
     /// <summary>One tracer as the shader reads it: both ends in pixels with their depths.</summary>
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     public struct Segment
     {
         public float4 Head;    // x, y, device depth, brightness; negative is a round with no tracer
         public float4 Tail;    // x, y, device depth, the core's half-width in pixels
+        public float4 Look;    // a tracer's colour, and its halo's share of it
     }
 
     /// <summary>
@@ -126,7 +130,8 @@ internal static class ShellTracers
                 if (!Vec.IsFinite(along) || !system.TryRoundEffectEcl(round, out double3 headEcl)) continue;
 
                 double length = TracerLook.LengthMetres(Vec.Len(round.VelocityLocal), worldRate,
-                                                        Vec.Len(round.TravelSinceLaunch));
+                                                        Vec.Len(round.TravelSinceLaunch),
+                                                        glowing ? round.Munition.TracerLengthMetres : 0.0);
 
                 // Differenced against the camera in double and only then projected.
                 double3 head = headEcl - cameraEcl;
@@ -154,7 +159,7 @@ internal static class ShellTracers
                 double core, level;
                 if (glowing)
                 {
-                    (core, double share) = TracerLook.Core(perMetre);
+                    (core, double share) = TracerLook.Core(perMetre, round.Munition.TracerWidthMetres);
                     level = Radiance * burn * share;
                 }
                 else
@@ -171,6 +176,9 @@ internal static class ShellTracers
                 {
                     Head = new float4((float)hx, (float)hy, (float)(h.Z / h.W), (float)level),
                     Tail = new float4((float)tx, (float)ty, (float)(t.Z / t.W), (float)(core * 0.5)),
+                    Look = round.Munition.TracerColour is { } c
+                               ? new float4((float)c.X, (float)c.Y, (float)c.Z, DefaultLook.W)
+                               : DefaultLook,
                 };
 
                 int reach = (int)Math.Ceiling(core * 3.0) + 2;

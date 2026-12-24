@@ -32,7 +32,7 @@ What that machinery gives any system built on it:
 
 KSArmory adds eleven weapons, three sights (one of them, the YAL-1, also a laser weapon), an infrared search sensor, two decoy dispensers, an empty Weapon Mount and a test armour plate.
 
-**Pantsir-S1 Point Defence System.** A Russian short-range air-defence vehicle on an 8×8 truck chassis. It carries twelve 57E6 missiles in two pods of six, two twin-barrel 2A38M 30 mm cannon, a spinning 1RS1 search radar and a 1TPP1 electro-optical director on the turret roof that you can look through. The missiles reach from 1.2 km to 20 km. They are command-guided: the vehicle tracks the target and steers each missile, so a missile is lost if the vehicle loses the track. The cannon cover 200 m to 4 km. The pods refill 12 seconds after the last missile leaves, and the cannon 20 seconds after they run dry. The Pantsir stacks on a 3 m node and has its own command module, so a craft made of nothing but the Pantsir can be built and launched.
+**Pantsir-S1 Point Defence System.** A Russian short-range air-defence vehicle on an 8×8 truck chassis. It carries twelve 57E6 missiles in two pods of six, two twin-barrel 2A38M 30 mm cannon, a spinning 1RS1 search radar and a 1TPP1 electro-optical director on the turret roof that you can look through. The missiles reach from 1.2 km to 20 km. They are command-guided: the vehicle tracks the target and steers each missile, so a missile is lost if the vehicle loses the track. The cannon cover 200 m to 4 km. The pods refill 12 seconds after the last missile leaves, and the cannon 20 seconds after they run dry. The Pantsir stacks on a 3 m node and has its own command module, so a craft made of nothing but the Pantsir can be built and launched. It stands on four levelling legs and drives with them up: **G** raises and lowers them, the pitch keys drive forward and back, the yaw keys steer and **B** brakes. On the road the turret locks forward and the search radar stops, so lower the legs to fire.
 
 **Weapon Mount.** An empty mount that attaches to any surface. Click any missile, a bomb, a rocket pod or the LITENING pod onto it, and it becomes the launcher that store brings: an ejector rack or a launch rail. It fires nothing itself.
 
@@ -88,7 +88,7 @@ You can also add weapons without changing this mod. A *weapon pack* is an ordina
 
 KSArmory's own weapons are defined the same way, one file per family in its `KSArmory/` folder: `Pantsir.xml`, `Rails.xml`, `Rockets.xml`, `Guns.xml`, `Sensors.xml`, `Countermeasures.xml`, `DirectedEnergy.xml` and `Strategic.xml`. You can switch any family off under **KSArmory > Built-in weapons**. The change takes effect the next time the game starts. A switched-off family's parts disappear from the editor but still load on saved craft as plain structure. Its rounds, sensors and decoys stay available to packs, and a pack can then define its own weapon on that family's part.
 
-> Built against KSA build `2026.12.7.6067`. KSA is pre-release and has no official code-modding
+> Built against KSA build `2026.12.16.6121`. KSA is pre-release and has no official code-modding
 > API. This mod uses the community [StarMap](https://github.com/StarMapLoader/StarMap) loader and
 > may need updating when the game updates. The community
 > [wiki](https://kittenspaceagency.wiki.gg/) is a useful reference for the game itself.
@@ -109,7 +109,7 @@ KSArmory's own weapons are defined the same way, one file per family in its `KSA
 
 You need:
 
-- Kitten Space Agency, build `2026.12.7.6067`. Other builds may not work until the mod is updated.
+- Kitten Space Agency, build `2026.12.16.6121`. Other builds may not work until the mod is updated.
 - [StarMap](https://github.com/StarMapLoader/StarMap/releases) 0.5.3 or newer, the community mod loader. KSArmory does not run without it. Older StarMap versions do not start on KSA `2026.11.10.5801` or later.
 
 Windows and Linux use the same download.
@@ -277,8 +277,8 @@ what is confirmed and what is still open, in risk order.
 
 `./tools/test.sh` runs the headless suite — whole engagements at ecliptic speeds, the drives,
 launch and lead geometry, the fuses and the registry — with no game present.
-`./tools/model/checkswept.py` sweeps the mount through its travel and reports any assembly that
-comes adrift or passes through another, needing neither Blender nor the game.
+`./tools/validate-parts.py` measures the committed meshes and fails where a tube, a muzzle or a pivot
+is not where its definition says, needing neither Blender nor the game.
 
 ## Build
 
@@ -383,8 +383,8 @@ The loader's `StarMap.API` and `Lib.Harmony` are NuGet packages and restore with
 
 ## How it works
 
-**Three of the parts are generated rather than authored.** The Pantsir, the LAU-7 rail and the
-EO director have no `.blend` file: `tools/model/pantsir.py` builds them out of primitives
+**Two of the parts are generated rather than authored.** The LAU-7 rail and the EO director have
+no `.blend` file: `tools/model/atlas.py` builds them out of primitives
 in headless Blender and exports the mesh atlas, while `palette.py` writes the textures as a grid of
 flat swatches that every face is UV-mapped into. One command rebuilds all of it:
 
