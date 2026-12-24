@@ -33,7 +33,8 @@ internal sealed class MotorSound(Config config)
     private readonly Dictionary<IProjectile, (IRoundsInFlight Owner, IChannel Channel)> _burning = [];
     private readonly List<IProjectile> _finished = [];
 
-    private static bool _warnedMissing;
+    // By sound: one that does not resolve is said once, not once a round.
+    private readonly HashSet<string> _warned = [];
 
     /// <summary>Starts, moves and stops the motor of every round this system has in the air.</summary>
     public void Update(IRoundsInFlight system)
@@ -125,7 +126,7 @@ internal sealed class MotorSound(Config config)
             _burning.Remove(round);
         }
 
-        if (Start(spatial, _config) is { } started) _burning[round] = (system, started);
+        if (Start(spatial, round.Munition.MotorSoundId) is { } started) _burning[round] = (system, started);
     }
 
     private void Silence(IProjectile round)
@@ -135,22 +136,28 @@ internal sealed class MotorSound(Config config)
         SoundChannels.Cut(held.Channel);
     }
 
-    private static IChannel? Start(SpatialAudio spatial, Config config)
+    private IChannel? Start(SpatialAudio spatial, string? named)
     {
+        string fallback = _config.MotorSoundId ?? DefaultMotorId;
+        if (named is not null && TryStart(spatial, named, out IChannel? own)) return own;
+
+        TryStart(spatial, fallback, out IChannel? channel);
+        return channel;
+    }
+
+    // False where the sound does not resolve; a sound that resolves and will not play leaves no channel.
+    private bool TryStart(SpatialAudio spatial, string id, out IChannel? channel)
+    {
+        channel = null;
         try
         {
-            if (ModLibrary.Get<SoundBehavior>(config.MotorSoundId ?? DefaultMotorId) is not { } sound)
+            if (!ModLibrary.TryGet<SoundBehavior>(id, out SoundBehavior? sound) || sound is null)
             {
-                if (!_warnedMissing)
-                {
-                    _warnedMissing = true;
-                    Log.Warn($"motor sound '{config.MotorSoundId ?? DefaultMotorId}' does not resolve; "
-                             + "rounds will be silent");
-                }
-                return null;
+                if (_warned.Add(id)) Log.Warn($"motor sound '{id}' does not resolve");
+                return false;
             }
 
-            sound.Play(spatial, config.MotorVolume, out IChannel? channel);
+            sound.Play(spatial, _config.MotorVolume, out channel);
 
             if (channel is not null)
             {
@@ -158,16 +165,12 @@ internal sealed class MotorSound(Config config)
                 channel.ApplyParameters();
             }
 
-            return channel;
+            return true;
         }
         catch (Exception e)
         {
-            if (!_warnedMissing)
-            {
-                _warnedMissing = true;
-                Log.Warn($"motor sound failed to start: {e.Message}");
-            }
-            return null;
+            if (_warned.Add(id)) Log.Warn($"motor sound '{id}' failed to start: {e.Message}");
+            return false;
         }
     }
 }

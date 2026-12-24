@@ -11,7 +11,7 @@ ignored.
 
 `docs/WEAPON-PACKS.md` is the same surface written for the author, with the reasons attached.
 
-**Definition schema 1.** 21 elements, 282 attributes, 15 entry-point lines.
+**Definition schema 1.** 21 elements, 287 attributes, 15 entry-point lines.
 
 ## Entry point
 
@@ -50,6 +50,8 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | `BodyModel` | text | *none* |
 | `BurstEffect` | text | *none* |
 | `PlumeEffect` | text | *none* |
+| `MotorSoundId` | text | *none* |
+| `MotorSmokeWidth` | number | `1` |
 | `FinMarker` | text | *none* |
 | `BodyLength` | number | `3.10` |
 | `TracerEvery` | whole number | `0` |
@@ -275,6 +277,8 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | `RiseSeconds` | number | `0` |
 | `LifeSeconds` | number | `4` |
 | `DragPerMetre` | number | `0` |
+| `Effect` | text | *none* |
+| `SmokeWidth` | number | `1` |
 
 ### `<Dispenser>` - a part that throws decoys
 
@@ -385,6 +389,7 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | `ExtinctionPerMetre` | number | `2.0e-5` |
 | `ChemicalSeconds` | number | `100` |
 | `ShotSeconds` | number | `5` |
+| `Colour` | three numbers, r g b | *none* |
 
 ### `<ReleaseSpin>` - child of `<Launcher>`
 

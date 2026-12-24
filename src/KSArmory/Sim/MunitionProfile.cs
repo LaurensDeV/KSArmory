@@ -131,6 +131,12 @@ public sealed class MunitionProfile
     /// <summary>The particle emitter at the nozzle while the motor burns, by <c>ModLibrary</c> Id. Null is KSArmory's.</summary>
     public string? PlumeEffect { get; init; }
 
+    /// <summary>The motor's sound while it burns, by <c>ModLibrary</c> Id. Null is KSArmory's.</summary>
+    public string? MotorSoundId { get; init; }
+
+    /// <summary>How wide the motor's smoke trail is, against KSArmory's own; zero is a smokeless motor.</summary>
+    public float MotorSmokeWidth { get; init; } = 1f;
+
     /// <summary>
     /// Subpart marker for this round's fin set, matched the same way as <see cref="BodyMarker"/>.
     /// Null means the round has no separate fins, and nothing is animated.

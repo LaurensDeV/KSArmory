@@ -36,6 +36,15 @@ public sealed class DecoyProfile
     /// </summary>
     public float DragPerMetre;
 
+    /// <summary>
+    /// The particle emitter it burns or blooms as, by <c>ModLibrary</c> Id. Null is KSArmory's flare or chaff. An
+    /// endless one for a flare, which is held while it burns; a one-shot for chaff.
+    /// </summary>
+    public string? Effect { get; init; }
+
+    /// <summary>How wide a flare's smoke trail is, against KSArmory's own; zero is none.</summary>
+    public float SmokeWidth { get; init; } = 1f;
+
     public SeekerBand Fools => Kind == DecoyKind.Flare ? SeekerBand.Infrared : SeekerBand.Radar;
 
     /// <summary>Signature at this age: a linear rise to the peak, then a linear decay to nothing at the end of its life.</summary>

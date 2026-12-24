@@ -263,6 +263,8 @@ public static class PackReader
             BodyModel = r.Text("BodyModel"),
             BurstEffect = r.Text("BurstEffect"),
             PlumeEffect = r.Text("PlumeEffect"),
+            MotorSoundId = r.Text("MotorSoundId"),
+            MotorSmokeWidth = r.Number("MotorSmokeWidth", 1f),
             FinMarker = r.Text("FinMarker"),
 
             BodyLength = r.Number("BodyLength", 3.10f),
@@ -454,6 +456,8 @@ public static class PackReader
             RiseSeconds = r.Number("RiseSeconds", 0f),
             LifeSeconds = r.Number("LifeSeconds", 4f),
             DragPerMetre = r.Number("DragPerMetre", 0f),
+            Effect = r.Text("Effect"),
+            SmokeWidth = r.Number("SmokeWidth", 1f),
         };
         if (el.Attribute("Kind") is null) r.Fault("needs a Kind: Flare or Chaff");
 
@@ -1231,6 +1235,7 @@ public static class PackReader
                     ExtinctionPerMetre = b.Number("ExtinctionPerMetre", 2.0e-5f),
                     ChemicalSeconds = b.Number("ChemicalSeconds", 100f),
                     ShotSeconds = b.Number("ShotSeconds", 5f),
+                    Colour = b.Colour("Colour"),
                 };
 
                 if (b.Sound()) beam = read;

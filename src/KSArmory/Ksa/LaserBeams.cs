@@ -16,7 +16,8 @@ internal static class LaserBeams
     private const double StaleSeconds = 0.5;
 
     private readonly record struct Firing(Vehicle Craft, double3 From, double3 To, double AirAtStart, double AirAtEnd,
-                                          bool Burning, bool OpenEnded, bool InCloud, double3 Up);
+                                          bool Burning, bool OpenEnded, bool InCloud, double3 Up,
+                                          double3? Colour);
 
     private static readonly List<Firing> _beams = [];
     private static readonly System.Diagnostics.Stopwatch _sinceCollected = new();
@@ -43,12 +44,15 @@ internal static class LaserBeams
                               Air(KsaWorld.AirDensityRatioAt(craft, head.BeamFromEcl)),
                               Air(KsaWorld.AirDensityRatioAt(craft, head.BeamToEcl)),
                               head.Burning is not null, head.Spot is null && !head.InCloud, head.InCloud,
-                              Vec.IsFinite(up) ? up : Vec.Zero));
+                              Vec.IsFinite(up) ? up : Vec.Zero, head.Profile.Beam?.Colour));
     }
 
     private static double Air(double ratio) => double.IsFinite(ratio) ? Math.Max(ratio, 0.0) : 0.0;
 
     public static void MarkPainted() => _sincePainted.Restart();
+
+    /// <summary>The beam's own colour, or null for the shader's.</summary>
+    public static double3? ColourOf(int index) => _beams[index].Colour;
 
     /// <summary>Ends relative to the camera drawing this frame; <paramref name="up"/> is zero where there is no body to say.</summary>
     public static bool TryAt(int index, out double3 fromEgo, out double3 toEgo, out double airAtStart,

@@ -47,7 +47,8 @@ internal static class Visuals
 
         double3 from = craftEgo + (head.BeamFromEcl - head.PlatformEcl);
         double3 to = craftEgo + (head.BeamToEcl - head.PlatformEcl);
-        KsaWorld.DrawLineEgo(from, to, BeamColour);
+        KsaWorld.DrawLineEgo(from, to, head.Profile.Beam?.Colour is { } c
+                                           ? new float4((float)c.X, (float)c.Y, (float)c.Z, BeamColour.W) : BeamColour);
         KsaWorld.DrawSphereEgo(to, head.Burning is null ? 0.4f : 0.8f, BurnColour);
     }
 

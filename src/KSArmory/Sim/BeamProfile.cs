@@ -1,3 +1,5 @@
+using Brutal.Numerics;
+
 namespace KSArmory;
 
 /// <summary>
@@ -34,4 +36,19 @@ public sealed class BeamProfile
 
     /// <summary>How long one press of the trigger holds the beam on, the ABL's quoted dwell.</summary>
     public float ShotSeconds = 5f;
+
+    /// <summary>The colour it is drawn in, linear RGB from 0 to 1; null is KSArmory's green.</summary>
+    public double3? Colour { get; init; }
+
+    /// <summary>
+    /// A colour in the one float the beam shader has left: three bytes counted from one, so zero is no colour. The
+    /// most it reaches is 2^24, which a float holds exactly.
+    /// </summary>
+    public static float PackedColour(double3? colour)
+    {
+        if (colour is not { } c || !Vec.IsFinite(c)) return 0f;
+
+        static int Byte(double v) => (int)Math.Round(Math.Clamp(v, 0.0, 1.0) * 255.0);
+        return 1 + (Byte(c.X) << 16) + (Byte(c.Y) << 8) + Byte(c.Z);
+    }
 }

@@ -298,6 +298,11 @@ public sealed class KSArmoryMod
             if (round.PlumeEffect is { } plume && !EmitterPool.Declared(plume))
                 Log.Warn($"{round.Name}: PlumeEffect=\"{plume}\" is not a particle emitter any mod declares; it burns with KSArmory's");
         }
+        foreach (DecoyProfile decoy in Catalogue.Decoys)
+        {
+            if (decoy.Effect is { } effect && !EmitterPool.Declared(effect))
+                Log.Warn($"{decoy.Name}: Effect=\"{effect}\" is not a particle emitter any mod declares; it is drawn as KSArmory's");
+        }
         foreach (LauncherProfile launcher in Catalogue.Launchers)
         {
             foreach (IGunSpec gun in launcher.Guns)

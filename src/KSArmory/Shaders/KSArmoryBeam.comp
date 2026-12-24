@@ -27,7 +27,7 @@ layout (push_constant) uniform PushConstants
     mat4 InvViewProj;  // clip -> camera-relative world
     vec4 A;            // the beam's start, camera-relative; w 1 with the weather bound, 0 with stand-ins
     vec4 B;            // its end; w 1 while it burns what it lands on, -1 where it ends in cloud, else 0
-    vec4 Up;           // the local up at its end, camera-relative; w unused
+    vec4 Up;           // the local up at its end, camera-relative; w its colour, 0 for the constants below
     vec4 Tile;         // the tile's first pixel, and the air density ratio at the start and the end --
                        // the end's negative when the beam meets nothing and fades out instead
 } pc;
@@ -48,6 +48,10 @@ const float CloudGlowStrength = 6.0;
 
 const vec3 CoreColour = vec3(0.55, 1.0, 0.6);
 const vec3 GlowColour = vec3(0.12, 1.0, 0.25);
+
+// How far a beam stating its own colour is whitened in its core and where it lights up a cloud.
+const float CoreWhiteness = 0.5;
+const float CloudWhiteness = 0.375;
 
 // Hot metal, not the beam's colour: what a target glows with is its own temperature.
 const vec3 ImpactColour = vec3(1.0, 0.62, 0.28);
@@ -105,6 +109,14 @@ const float OpenEndShare = 0.15;
 // KSA's cloud opacity is drawn to look right over a sky, not to stop a megawatt beam: a cumulus is tens
 // of optical depths. Its transmittance raised to this keeps haze a haze and puts a deck's beam out.
 const float CloudOpticalDepths = 8.0;
+
+// Three bytes counted from one, so zero is a beam that states none (BeamProfile.PackedColour).
+bool OwnColour(out vec3 colour)
+{
+    float packed = pc.Up.w - 1.0;
+    colour = vec3(floor(packed / 65536.0), mod(floor(packed / 256.0), 256.0), mod(packed, 256.0)) / 255.0;
+    return packed > -0.5;
+}
 
 vec3 WorldAt(vec2 uv, float deviceZ)
 {
@@ -272,6 +284,14 @@ void main()
         if (u < 0.0 || u > len) tb = -1.0;
     }
 
+    vec3 core = CoreColour, glow = GlowColour, cloudGlow = CloudGlowColour, cloudHalo = CloudHaloColour, own;
+    if (OwnColour(own))
+    {
+        core = mix(own, vec3(1.0), CoreWhiteness);
+        cloudGlow = mix(own, vec3(1.0), CloudWhiteness);
+        glow = cloudHalo = own;
+    }
+
     vec3 light = vec3(0.0);
     if (tb > ta)
     {
@@ -289,13 +309,13 @@ void main()
 
         // In front of the cloud whole; behind it, by what it lets through.
         float tSplit = clamp(tCloud, ta, tb);
-        light += CoreColour * strength * (Tube(wCore, h, s, t0, ta, tSplit)
+        light += core * strength * (Tube(wCore, h, s, t0, ta, tSplit)
                                           + clear * Tube(wCore, h, s, t0, tSplit, tb));
-        light += GlowColour * strength * GlowShare * (Tube(wGlow, h, s, t0, ta, tSplit)
+        light += glow * strength * GlowShare * (Tube(wGlow, h, s, t0, ta, tSplit)
                                                       + clear * Tube(wGlow, h, s, t0, tSplit, tb));
     }
 
-    light += GlowColour * MuzzleStrength * clamp(pc.Tile.z, 0.0, 1.0) * (length(pc.A.xyz) > tCloud ? clear : 1.0)
+    light += glow * MuzzleStrength * clamp(pc.Tile.z, 0.0, 1.0) * (length(pc.A.xyz) > tCloud ? clear : 1.0)
              * Ball(dir, pc.A.xyz, MuzzleWidths * ExitRadius, LeastPixels * length(pc.A.xyz) * pixelAngle, tMax);
     if (pc.B.w > 0.5)
     {
@@ -306,12 +326,12 @@ void main()
     {
         float least = LeastPixels * length(pc.B.xyz) * pixelAngle;
         float strength = CloudGlowStrength * (length(pc.B.xyz) > tCloud + CloudGlowSlack ? clear : 1.0);
-        light += CloudGlowColour * strength * Ball(dir, pc.B.xyz, CloudGlowMetres, least, tMax);
+        light += cloudGlow * strength * Ball(dir, pc.B.xyz, CloudGlowMetres, least, tMax);
 
         float halo = length(pc.Up.xyz) > 0.5
                          ? Slab(dir, pc.B.xyz, normalize(pc.Up.xyz), CloudHaloMetres, CloudHaloDepth, tMax)
                          : Ball(dir, pc.B.xyz, CloudHaloMetres, least, tMax);
-        light += CloudHaloColour * strength * CloudHaloShare * cloudy * halo;
+        light += cloudHalo * strength * CloudHaloShare * cloudy * halo;
     }
 
     if (!all(greaterThanEqual(light, vec3(0.0))) || any(isinf(light)) || any(isnan(light))) return;

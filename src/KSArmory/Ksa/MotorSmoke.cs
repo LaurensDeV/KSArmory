@@ -84,6 +84,7 @@ internal sealed class MotorSmoke
     private static bool Burning(IProjectile round)
         => round.State == RoundState.Flying
            && round.Munition.TotalBoostSeconds > 0f
+           && round.Munition.MotorSmokeWidth > 0f
            && round.MotorBurning;
 
     private void Lay(IProjectile round, IEffectSource system, Celestial body, double3 centre)
@@ -115,7 +116,7 @@ internal sealed class MotorSmoke
 
         // Fractions of BodyLength, a length, because the trail wants the calibre. The expanded
         // radius is reached within PlumeSmoke's 5 s swell, so it is the trail's look for most of its life.
-        double width = round.Munition.BodyLength * _config.MotorSmokeWidth;
+        double width = round.Munition.BodyLength * _config.MotorSmokeWidth * round.Munition.MotorSmokeWidth;
 
         float laid = (float)(width * 0.08);
         float expanded = (float)(width * 0.7);

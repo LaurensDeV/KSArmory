@@ -231,6 +231,8 @@ How a round flies and what it does when it arrives. **Required:** `Name`, `Displ
 | `TracerLengthMetres` | number | `0` | A fixed streak length, whatever the speed. `0` draws the streak the eye would see at that speed. |
 | `BurstEffect` | text | picked from the charge | An `<Explosion>` declared in your asset files. Changes only the look of the burst, not its damage. |
 | `PlumeEffect` | text | KSArmory's | A `<ParticleEmitter>` declared in your asset files, shown at the nozzle while the motor burns. |
+| `MotorSoundId` | text | KSArmory's | A `<Sound>` or `<CompoundSound>` from your asset files, looped while the motor burns. A `Throttle` parameter on it is held at full. |
+| `MotorSmokeWidth` | number | `1` | How wide the smoke trail is, against KSArmory's own. `0` is a smokeless motor. |
 
 **Motor and flight**
 
@@ -602,6 +604,7 @@ An empty `<Beam />` gives the YAL-1's values.
 | `BurnThroughJoulesPerM2` | number | `6e7` | Energy per square metre that destroys a part from full health. |
 | `ExtinctionPerMetre` | number | `2e-5` | Fraction lost to the air per metre at sea-level density. |
 | `ChemicalSeconds`, `ShotSeconds` | number | `100`, `5` | Total lasing time in a full load, and how long one press fires. |
+| `Colour` | three numbers, `r, g, b` | KSArmory's green | What it is drawn in, each from 0 to 1. The core and the cloud it lights up are whiter. The glow on what it burns is hot metal whatever this says. |
 
 ## `<SearchSet>`: a search-only sensor part
 
@@ -632,6 +635,8 @@ decoy infrared seekers; chaff decoys radar seekers.
 | `LifeSeconds` | number | `4` | Time until it has faded out. |
 | `MassKg` | number | `0` | Mass of one decoy, subtracted from the dispenser part as it is thrown. |
 | `DragPerMetre` | number | `0` | Quadratic drag at sea-level air, per metre: deceleration is this times speed squared, scaled by air density. |
+| `Effect` | text | KSArmory's | A `<ParticleEmitter>` from your asset files. For a flare, an `Endless` one, held while it burns and shrunk as it burns down; for chaff, a one-shot that goes off as it blooms. |
+| `SmokeWidth` | number | `1` | Flares: how wide the smoke trail is, against KSArmory's own. `0` is none. |
 
 ## `<Dispenser>`: a decoy launcher part
 
@@ -686,13 +691,13 @@ is one.
 
 ## Your own effects
 
-A burst, a motor plume and a muzzle flash are ordinary KSA assets. Declare an `<Explosion>` or a
-`<ParticleEmitter>` with your own Id in an asset file listed in `mod.toml`, then name it with
-`BurstEffect`, `PlumeEffect` or `MuzzleFlashEffect`. KSArmory's own effects in
+A burst, a motor plume, a muzzle flash, a flare and a chaff bloom are ordinary KSA assets. Declare an
+`<Explosion>` or a `<ParticleEmitter>` with your own Id in an asset file listed in `mod.toml`, then name
+it with `BurstEffect`, `PlumeEffect`, `MuzzleFlashEffect` or a decoy's `Effect`. KSArmory's own effects in
 [`KSArmoryParticles.xml`](../src/KSArmory/KSArmoryParticles.xml) are good starting points.
 
 If no mod declares the Id you name, `KSArmory.log` says so when the world loads. The weapon then uses
-KSArmory's plume or muzzle flash, and a burst goes off as KSA's own explosion for its charge.
+KSArmory's own, and a burst goes off as KSA's own explosion for its charge.
 
 ## Bodies.xml: describing a planet
 

@@ -17,6 +17,9 @@ internal sealed class DecoyEffects
     /// <summary>Flare cores lit at once. A 30-cartridge dump is the case that would otherwise drain the pool.</summary>
     public const int MaxLit = 12;
 
+    // The flare emitter's declared size is what it has at its peak; it burns down to this share of it.
+    private const double SpentShare = 0.3125;
+
     // Seconds after ejection a chaff puff appears: it has stopped in the air by then.
     private const double ChaffShowsAfter = 0.08;
 
@@ -24,6 +27,7 @@ internal sealed class DecoyEffects
     {
         public required Celestial Body;
         public required List<ParticleEmitter<ParticleUpdateData, ParticleRenderData>.Handle> Handles;
+        public required float2[] Sizes;
     }
 
     private readonly Dictionary<Decoy, Lit> _lit = [];
@@ -51,7 +55,7 @@ internal sealed class DecoyEffects
             if (!Vec.IsFinite(positionCcf)) continue;
 
             if (d.Profile.Kind == DecoyKind.Flare) Burn(d, body, positionCcf);
-            else if (d.Age >= ChaffShowsAfter && _puffed.Add(d)) Puff(body, positionCcf);
+            else if (d.Age >= ChaffShowsAfter && _puffed.Add(d)) Puff(body, positionCcf, d.Profile.Effect);
         }
 
         _gone.Clear();
@@ -82,41 +86,44 @@ internal sealed class DecoyEffects
 
         if (Detonation.ParticlesEnabled && (_lit.ContainsKey(d) || _lit.Count < MaxLit))
         {
-            if (!_lit.TryGetValue(d, out Lit? lit) && Acquire(body) is { } fresh) _lit[d] = lit = fresh;
+            if (!_lit.TryGetValue(d, out Lit? lit) && Acquire(body, d.Profile.Effect) is { } fresh) _lit[d] = lit = fresh;
 
             if (lit is not null)
             {
                 var origin = EmitterPool.At(body, positionCcf, double3.Zero);
 
                 // Shrinks as it burns down rather than winking out at the end.
-                float size = (float)(0.25 + (0.55 * share));
-                foreach (var handle in lit.Handles)
+                float left = (float)(SpentShare + ((1.0 - SpentShare) * share));
+                for (int i = 0; i < lit.Handles.Count; i++)
                 {
-                    if (handle.TryGet() is not { } emitter) continue;
+                    if (lit.Handles[i].TryGet() is not { } emitter) continue;
                     emitter.Origin = origin;
-                    emitter.ParticleInfo.Size = new float2(size * 0.6f, size);
+                    emitter.ParticleInfo.Size = lit.Sizes[i] * left;
                 }
             }
         }
 
         // The magnesium oxide it throws off, which lingers long after the flare is out.
-        if (!_config.MotorSmoke || !PlumeSmoke.Available) return;
+        if (!_config.MotorSmoke || !PlumeSmoke.Available || !(d.Profile.SmokeWidth > 0f)) return;
 
         if (!_smoking.TryGetValue(d, out PlumeSmoke.Strand? strand)) _smoking[d] = strand = new PlumeSmoke.Strand();
         double3 behind = (KsaWorld.GroundVelocityAt(body, d.PositionEcl) - d.VelocityEcl).Transform(body.GetCce2Ccf());
-        PlumeSmoke.Lay(strand, body, positionCcf, behind, 0.3f, (float)(1.5 + (2.5 * _config.MotorSmokeWidth)));
+        PlumeSmoke.Lay(strand, body, positionCcf, behind, 0.3f * d.Profile.SmokeWidth,
+                       (float)(1.5 + (2.5 * _config.MotorSmokeWidth)) * d.Profile.SmokeWidth);
     }
 
-    private static void Puff(Celestial body, double3 positionCcf)
+    private static void Puff(Celestial body, double3 positionCcf, string? effect)
     {
         if (!Detonation.ParticlesEnabled) return;
 
+        string id = EmitterPool.Chosen(effect, ChaffId);
+
         try
         {
-            int fired = EmitterPool.Fire(ChaffId, body, EmitterPool.At(body, positionCcf, double3.Zero));
+            int fired = EmitterPool.Fire(id, body, EmitterPool.At(body, positionCcf, double3.Zero));
             if (fired == 0)
             {
-                Warn($"no free emitters for '{ChaffId}'; chaff will bloom unseen");
+                Warn($"no free emitters for '{id}'; chaff will bloom unseen");
                 return;
             }
 
@@ -128,17 +135,23 @@ internal sealed class DecoyEffects
         }
     }
 
-    private static Lit? Acquire(Celestial body)
+    private static Lit? Acquire(Celestial body, string? effect)
     {
+        string id = EmitterPool.Chosen(effect, FlareId);
         try
         {
-            if (EmitterPool.Take(FlareId, body) is not { } handles)
+            if (EmitterPool.Take(id, body) is not { } handles)
             {
-                Warn($"no free emitters for '{FlareId}'; flares will burn unseen");
+                Warn($"no free emitters for '{id}'; flares will burn unseen");
                 return null;
             }
 
-            return new Lit { Body = body, Handles = handles };
+            return new Lit
+            {
+                Body = body,
+                Handles = handles,
+                Sizes = [.. handles.Select(h => h.TryGet() is { } e ? e.ParticleInfo.Size : new float2(0f, 0f))],
+            };
         }
         catch (Exception e)
         {

@@ -1888,7 +1888,7 @@ internal static class CloudPass
         public float4x4 InvViewProj;
         public float4 A;           // the start, camera-relative; w 1 with the weather bound
         public float4 B;           // the end; w 1 while it burns, -1 where it ends in cloud
-        public float4 Up;          // the local up at the end
+        public float4 Up;          // the local up at the end; w its colour, PackedColour
         public float4 Tile;        // the tile's first pixel, the air at the start and at the end, negative for an open end
     }
 
@@ -1955,7 +1955,7 @@ internal static class CloudPass
                 InvViewProj = camera.VPInv.viewProjection,
                 A = new float4((float)from.X, (float)from.Y, (float)from.Z, weather ? 1f : 0f),
                 B = new float4((float)to.X, (float)to.Y, (float)to.Z, burning ? 1f : cloud ? -1f : 0f),
-                Up = new float4((float)up.X, (float)up.Y, (float)up.Z, 0f),
+                Up = new float4((float)up.X, (float)up.Y, (float)up.Z, BeamProfile.PackedColour(LaserBeams.ColourOf(i))),
                 Tile = new float4(tile.OriginX, tile.OriginY, (float)airA, (float)(open ? -Math.Max(airB, 1e-7) : airB)),
             };
 
