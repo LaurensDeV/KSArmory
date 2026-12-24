@@ -290,8 +290,9 @@ fired down a director's line of sight, would need a sibling abstraction with a p
 - **No damage model of its own.** KSA destroys a craft or fails a part, and nothing between. The
   mod builds part damage on that — each part judged on its own distance (`Sim/BlastDamage.cs`), with
   health that a load short of breaking still spends (`Sim/PartHealth.cs`), failed through the
-  engine's own queue. What has no model is armour and penetration: every part takes a hit alike,
-  so an RPG against a tank is a charge against a part's strength and nothing more.
+  engine's own queue. A plate declared with `<Armour>` and a tank's own wall resist by what they are
+  made of (`Sim/ArmourLayer.cs`, `Sim/TankWall.cs`); every other part takes a hit by its mass and
+  crash tolerance alone.
 - **No real part modules.** Registering a module type into the engine's update lists needs Harmony
   patching. Modules are faked by scanning part Ids, which works but means every new module type
   needs mod-side wiring rather than being declarative.

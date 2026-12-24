@@ -32,7 +32,8 @@ file is why it looks the way it does.
 The design note is that a weapon system is *data plus art*. Read against the code that is true of
 the **content** and false only of the **delivery**:
 
-- No part Id appears anywhere outside the definition files the mod reads at load.
+- No fire-control, guidance or drive code names a part Id. What does is code for one craft of this mod's
+  own: the Pantsir's truck (`Sim/PantsirRig.cs`) and the F-16 (`Sim/F16Rig.cs`).
   Every occurrence of "Pantsir", "Phalanx", "Sidewinder", "HARM", "B61" or "Litening" in `Sim/` and
   `Ksa/` is inside a comment. Nothing in fire control, guidance, the drives, the sight or the panel
   names a weapon.
@@ -125,6 +126,9 @@ public static class Armoury
     public static PackResult Register(string definitions, string source);
 }
 ```
+
+Since then it has grown the calls and events a mod uses weapons through (`WEAPON-PACKS.md`, *Using
+weapons from code*), under the same rule: text and numbers, never a profile or a craft.
 
 `source` is the pack's own name — it supplies it, we never look it up. It qualifies the pack's keys
 and attributes every diagnostic, which is the whole of what this mod knows about who is calling.

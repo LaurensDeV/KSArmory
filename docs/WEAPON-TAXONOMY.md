@@ -230,9 +230,8 @@ Extending the same list in `AUDIT-2026-08`. All are a profile entry plus art:
 
 - **Autocannon, heavy MG, quad AA, remote weapon station, standalone CIWS**: a gun-only
   `LauncherProfile`. The CIWS is the worked example.
-- **Anti-tank gun, recoilless rifle, RPG, railgun**: `Slug` with a different `LaunchSpeed`. What
-  would make them interesting, penetration and armour, has no model: a part has health
-  (`Sim/PartHealth.cs`), but every part takes a hit alike.
+- **Anti-tank gun, recoilless rifle, RPG, railgun**: `Slug` with a different `LaunchSpeed`. A solid
+  round is walked through plates and tanks (`Sim/Penetrator.cs`); a shaped charge has no model.
 - **Naval mount, howitzer carriage, mortar bipod**: `MinElevationDeg` / `MaxElevationDeg` /
   `ForwardArcDeg`. Roll stabilisation is free, because the command is recomputed in the part frame
   every frame.

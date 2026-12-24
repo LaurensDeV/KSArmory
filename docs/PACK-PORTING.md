@@ -1,6 +1,6 @@
 # Porting weapons from KSP mods into a pack
 
-**A plan, not a record.** Tick each step as it lands. Phase 0 is built; after it, only the reading half of step 5.
+**A plan, not a record.** Tick each step as it lands. Phase 0 is built, and steps 4, 5, 6, 8 and 11.
 
 ## Why
 
@@ -29,17 +29,17 @@ What does not carry is listed below in order of what it unblocks for what it cos
 | a part's modules say what it is | inert part, recognised by `PartId` across two files | KSA; stays |
 | one part both stacks and surface-attaches | `IsAllowedAsRootPart` forces one or the other | KSA; stays |
 | a Unity transform tree with implied pivots | flat sibling subparts, recentred, pivots typed in | step 12 |
-| gun spread | none | step 4 |
-| spool-up delaying the first round | `GunRotorSpinUpSeconds`, a pack attribute, drawn only | step 5 |
-| heat and overheat | none | step 6 |
+| gun spread | `GunDispersionDeg` | step 4, built |
+| spool-up delaying the first round | `GunSpinUpSeconds` | step 5, built |
+| heat and overheat | `GunHeatPerShot`, `GunHeatLossPerSecond`, `GunMaxHeat` | step 6, built |
 | detection range against cross-section as a curve, a second curve for lock | the fourth-root law, one reference | step 7 |
-| several ammo types switched on one gun | one `GunMunition` | step 8 |
+| several ammo types switched on one gun | `<Belt>` children | step 8, built |
 | a radar on its own turret, tracking independently | `RadarMarker` rides the traverse and spins on a clock | step 9 |
 | ammo as a resource in separate boxes, shared by guns | a belt per launcher | step 10 |
-| armour, penetration, hit points | part health, every part alike | step 11 |
+| armour, penetration, hit points | `<Armour>` plates and tank walls; part health for the rest | step 11, built |
 | a ground-clutter *efficiency* factor | `ClutterFloorMetres`, a height cutoff | not planned |
 | locks held at once, a data link, a radar-warning threat type | `Emits` and the `Emitters` scope only | `docs/SHARED-PICTURE.md` |
-| per-weapon sound and explosion paths | KSA's explosion by charge, sounds per built-in | not planned |
+| per-weapon sound and explosion paths | `BurstEffect`, `PlumeEffect`, `GunSoundId`, `MotorSoundId` and the rest, by asset Id | built |
 
 **The radar curve is evidence that the source is tuned, not modelled.** The ported set's curve had
 5 km at 5 m² and 10 km at 20 m²: four times the cross-section for twice the range, which is a square
@@ -63,22 +63,18 @@ Each is new attributes on schema 1, off by default, so a pack that does not ment
 unchanged. Each needs a control (`check-tunables.py`), the pack surface regenerated
 (`pack-api.py`), a row in `WEAPON-PACKS.md`, and a flight before it is called a feature.
 
-- [ ] **4** **Gun spread**, `GunDispersionDeg`: a cone per round from a seeded generator, so tests
-  repeat. Applied in the fire path and **not** in `BallisticLead`, which keeps aiming at the cone's
-  centre. Flown with `scenario.sh gunnery`: the hit rate should fall as the cone's area over the
-  target's predicts. The one most ports will hit first, because a refused attribute takes the
-  launcher with it.
-- [ ] **5** **Spool-up**: `GunRotorSpinUpSeconds` is read from a pack now (it came with the M197's
-  move into `Guns.xml`) but only spins the drawn rotor; what is left is `GunChannel` holding the
-  first round until the rotor is up. A rung in `FireLadder` if the hold is long enough to be read.
-- [ ] **6** **Heat**: `GunHeatPerShot`, `GunHeatLossPerSecond`, `GunMaxHeat` in `GunChannel` on
-  simulated time, and a `FireLadder` rung "overheated" so the strip says why the gun stopped.
+- [x] **4** **Gun spread**, `GunDispersionDeg`: the half-angle holding 8 rounds in 10, the same scatter
+  for the same round of the same gun (`Sim/GunDispersion.cs`). Applied in the fire path and **not** in
+  `BallisticLead`, which keeps aiming at the cone's centre. No built-in gun declares one.
+- [x] **5** **Spool-up**, `GunSpinUpSeconds`: the first round waits for the barrels, and the drawn rotor
+  follows the same spin.
+- [x] **6** **Heat**: `GunHeatPerShot`, `GunHeatLossPerSecond`, `GunMaxHeat` in `Sim/GunChannel.cs` on
+  simulated time. An overheated gun fires again at a third of its limit, and the `FireLadder` says so.
 - [ ] **7** **Sensitivity curves**: an optional `<DetectionCurve><Key Range="" CrossSection=""/>` and
   `<LockCurve>` on `<Sensor>`, read by `RadarSignature` in place of the fourth root. No curve is
   today's law exactly. Test it for monotonicity and refuse a curve that is not.
-- [ ] **8** **Several belts**: `<Belt Munition="…"/>` children on a launcher, the operator switching
-  between them on the gun's component row. Touches the magazine, the panel, `SystemSettings`
-  persistence and the switch; one belt stays the default shape.
+- [x] **8** **Several belts**: `<Belt Munition="…"/>` children on a `<Launcher>` or `<Gun>`, each with its
+  own rounds and mass, switched on the gun's component row and saved with the weapon's settings.
 
 ### Phase 2: new kinds of behaviour
 
@@ -89,9 +85,9 @@ unchanged. Each needs a control (`check-tunables.py`), the pack surface regenera
 - [ ] **10** **Ammo boxes**: a magazine part shared by the guns on one craft, held by part reference
   as `HeldPart` is so it survives a split, weighed by `StoreMass`. The biggest data-model change
   here; only when a pack asks.
-- [ ] **11** **Armour and penetration** on top of `PartHealth`: a per-part `<Armour>` a pack declares
-  and a penetration term on a round scaling the share a hit costs. The ledger is not saved, so a
-  reload restores every armoured part whole. Last.
+- [x] **11** **Armour and penetration**: a part declared with `<Armour>` is a plate of a stated material
+  and thickness, and a solid round is walked through what it meets (`Sim/Penetrator.cs`). The health
+  ledger is not saved, so a reload restores every part whole. `docs/ARMOUR-PLAN.md`.
 
 ### Phase 3: art
 
@@ -101,8 +97,7 @@ unchanged. Each needs a control (`check-tunables.py`), the pack surface regenera
   the pivots and muzzles as a block for the pack's definition file. `checkmesh.py` and `--mod-root` then gate it.
   The largest cost per part, so the one where tooling pays most.
 
-**Order:** 4–6, then 12, then 7–9 as packs show they need them; 10 and 11 wait for a pack that
-needs them.
+**Order:** 12, then 7 and 9 as packs show they need them; 10 waits for a pack that needs it.
 
 ## Kept out of this repository
 
