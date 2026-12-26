@@ -652,6 +652,7 @@ public static class PackReader
             CarriageMarker = r.Text("CarriageMarker"),
 
             Tubes = r.Tubes(),
+            MuzzleCover = r.MuzzleCover(),
             TurretPivot = r.Vector("TurretPivot", default),
             PodPivotFromTurret = r.Vector("PodPivotFromTurret", default),
             RadarPivotFromTurret = r.Vector("RadarPivotFromTurret", default),
@@ -1337,6 +1338,37 @@ public static class PackReader
             }
 
             return [.. tubes];
+        }
+
+        public MuzzleCover? MuzzleCover()
+        {
+            _taken.Add("MuzzleCover");
+
+            MuzzleCover? cover = null;
+            foreach (XElement el in element.Elements("MuzzleCover"))
+            {
+                Reader c = new(el, source, "MuzzleCover", faults);
+                c.Describe(_name);
+
+                if (cover is not null) c.Fault("a launcher's tubes are shut by one kind of <MuzzleCover>");
+                if (!element.Elements("Tube").Any()) c.Fault("needs a <Tube> to shut");
+
+                cover = new MuzzleCover
+                {
+                    Marker = c.Required("Marker"),
+                    Radius = c.Number("Radius", 0.0),
+                    MassKg = c.Number("MassKg", 0.0),
+                    Inset = c.Number("Inset", 0.0),
+                    Speed = c.Number("Speed", 60.0),
+                };
+
+                if (!(cover.Radius > 0.0)) c.Fault("needs a Radius above zero");
+                if (!(cover.MassKg > 0.0)) c.Fault("needs a MassKg above zero");
+                if (!(cover.Speed > 0.0)) c.Fault("Speed runs above zero");
+                if (!c.Sound()) _sound = false;
+            }
+
+            return cover;
         }
 
         public GunProfile[] Guns(List<MunitionProfile> ownRounds, IReadOnlyList<MunitionProfile> knownRounds)

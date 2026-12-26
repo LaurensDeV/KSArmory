@@ -1734,6 +1734,13 @@ rocket standing on the pad, firing level; the owner confirmed what is ticked bel
   the six-round pod the same, and its rocket went on opening after its launcher was removed mid-swing. The Pantsir's
   missile: the sustainer's four panels lay folded as they cleared the canister and opened first, then the booster's
   creased tail plates; both whole 15 s into a 16.6 km shot.
+- [x] Each 57E6 canister's cover is blown off whole as its missile leaves, tumbles clear, lands and stays, and
+  a reload shuts the canister again. **Seen in game on 2026-12-26** at 0.005x and 0.03x: the cover left whole ahead
+  of the missile, drifted aside turning over, the missile passed it, and its canister was left open and dark; all
+  twelve open when empty, all twelve shut after the reload. Six fired and the truck then removed: all six came to
+  rest, 5.9-6.2 s after launch. Loading a save took away the ones lying about and those in the air. One lay flush on
+  the concrete; one on gravel stood a little off the drawn ground, and three on grass were not to be seen, because
+  KSA draws those surfaces up to 12.5 cm off the ground it collides with (`docs/KSA-TERRAIN.md`).
 - [x] FIRE releases one rocket a press with nothing locked, from each tube in turn, and the plume, smoke
   and motor sound run for the burn.
 - [ ] The sight draws its ring where a rocket fired now lands, and a rocket lands in it — level (owner:

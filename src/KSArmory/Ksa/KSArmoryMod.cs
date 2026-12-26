@@ -227,6 +227,7 @@ public sealed class KSArmoryMod
         LooseBodyDrawHook.Install((viewport, frameIndex) =>
         {
             _mover.DrawPlacementCopy(viewport, frameIndex);
+            MuzzleCovers.Draw(viewport, frameIndex);
 
             if (_roster is not { } roster) return;
 
@@ -454,6 +455,7 @@ public sealed class KSArmoryMod
 
         NuclearClouds.Clear();
         BulletHoles.Clear();
+        MuzzleCovers.Clear();
         GroundSplats.Clear();
         Leaks.Clear();
         StoreMass.Clear();
@@ -943,6 +945,7 @@ public sealed class KSArmoryMod
         BurstSound.Update(_lastSimStep);
         using (_budget.Measure("fronts")) BlastArrivals.Update(_lastSimStep);
         using (_budget.Measure("leaks")) Leaks.Update(_lastSimStep);
+        using (_budget.Measure("muzzle covers")) MuzzleCovers.Update(_lastSimStep);
         using (_budget.Measure("fires")) PartFires.Update(_lastSimStep, _config, draw: true);
         DamagedEngines.Update();
         BlastShake.Update(_lastSimStep);
@@ -1406,6 +1409,7 @@ public sealed class KSArmoryMod
         _icbms?.Clear();
         _icbms = null;
         KsaWorld.Wreckage.Clear();
+        MuzzleCovers.Clear();
         AttitudeHook.Remove();
         PreRenderHook.Remove();
         AlwaysDrawnHook.Remove();

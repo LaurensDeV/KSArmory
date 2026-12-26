@@ -978,6 +978,19 @@
       </MeshView>
     </Components>
   </SubPart>
+  <!-- A canister's muzzle cover, modelled about its middle and facing +X. The mod seats it, and draws it as a
+       model once a launch has blown it off. tools/model/muzzlecovers.py cuts it out of the pods. -->
+  <SubPart Id="KSArmory_PantsirMuzzleCover_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_PantsirMuzzleCover_Model">
+        <Mesh Ref="KSArmory_Subpart_PantsirMuzzleCover" />
+        <Material Ref="KSArmory_Pantsir_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_PantsirMuzzleCover_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
   <!-- The roof director's base. Rides the traverse. -->
   <SubPart Id="KSArmory_PantsirOpticBase_SubPart">
     <Components>
@@ -1461,6 +1474,82 @@
       <SubPart Key="KSArmory_Launcher_Leg4" Ref="KSArmory_PantsirJackFoot_SubPart">
         <Transform>
           <Position X="0.00000" Y="-4.72000" Z="-1.13000" />
+        </Transform>
+      </SubPart>
+      <!--
+      The canisters' muzzle covers, in tube order and seated at the pods' rest pose, so the part list shows
+      the canisters closed. Keep in step with the Tubes and MuzzleCover in KSArmory/Pantsir.xml.
+    -->
+      <SubPart Key="KSArmory_Launcher_MuzzleCover00" Ref="KSArmory_PantsirMuzzleCover_SubPart">
+        <Transform>
+          <Position X="6.74186" Y="-1.63305" Z="1.51500" />
+          <Rotation Z="0.61087" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_MuzzleCover01" Ref="KSArmory_PantsirMuzzleCover_SubPart">
+        <Transform>
+          <Position X="6.74186" Y="-1.63305" Z="-1.51500" />
+          <Rotation Z="0.61087" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_MuzzleCover02" Ref="KSArmory_PantsirMuzzleCover_SubPart">
+        <Transform>
+          <Position X="6.74186" Y="-1.63305" Z="1.21500" />
+          <Rotation Z="0.61087" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_MuzzleCover03" Ref="KSArmory_PantsirMuzzleCover_SubPart">
+        <Transform>
+          <Position X="6.74186" Y="-1.63305" Z="-1.21500" />
+          <Rotation Z="0.61087" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_MuzzleCover04" Ref="KSArmory_PantsirMuzzleCover_SubPart">
+        <Transform>
+          <Position X="6.56405" Y="-1.37912" Z="1.51500" />
+          <Rotation Z="0.61087" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_MuzzleCover05" Ref="KSArmory_PantsirMuzzleCover_SubPart">
+        <Transform>
+          <Position X="6.56405" Y="-1.37912" Z="-1.51500" />
+          <Rotation Z="0.61087" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_MuzzleCover06" Ref="KSArmory_PantsirMuzzleCover_SubPart">
+        <Transform>
+          <Position X="6.56405" Y="-1.37912" Z="1.21500" />
+          <Rotation Z="0.61087" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_MuzzleCover07" Ref="KSArmory_PantsirMuzzleCover_SubPart">
+        <Transform>
+          <Position X="6.56405" Y="-1.37912" Z="-1.21500" />
+          <Rotation Z="0.61087" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_MuzzleCover08" Ref="KSArmory_PantsirMuzzleCover_SubPart">
+        <Transform>
+          <Position X="6.38624" Y="-1.12518" Z="1.51500" />
+          <Rotation Z="0.61087" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_MuzzleCover09" Ref="KSArmory_PantsirMuzzleCover_SubPart">
+        <Transform>
+          <Position X="6.38624" Y="-1.12518" Z="-1.51500" />
+          <Rotation Z="0.61087" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_MuzzleCover10" Ref="KSArmory_PantsirMuzzleCover_SubPart">
+        <Transform>
+          <Position X="6.38624" Y="-1.12518" Z="1.21500" />
+          <Rotation Z="0.61087" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Launcher_MuzzleCover11" Ref="KSArmory_PantsirMuzzleCover_SubPart">
+        <Transform>
+          <Position X="6.38624" Y="-1.12518" Z="-1.21500" />
+          <Rotation Z="0.61087" />
         </Transform>
       </SubPart>
     </SubParts>

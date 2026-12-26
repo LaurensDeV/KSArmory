@@ -226,10 +226,17 @@ There is no separate collision height field.
 - The modifiers are implemented twice, in C# and in GLSL. They are the same functions with the same
   parameters, but they are not the same code and nothing enforces that they stay in step.
 
+- **Near the camera each ground material is raised or lowered by its own texture, and the CPU never hears of
+  it.** With `terrainTessellation` on, `Shaders/Planet/PlanetTessEvaluation.tese` moves each vertex along the
+  normal by `(texture - 0.5) * DisplacementScale`, in full to 37.5 m from the camera and not at all past 49 m
+  (`PlanetRenderer._tessellationRange`, 50 m). Earth's level materials go up to 0.25, so the drawn ground stands up to 12.5 cm
+  either side of the one things rest on; its slopes go to 0.6, 30 cm. A thin thing lying on the ground shows it:
+  a thrown muzzle cover 19 cm across stands off gravel and is lost under grass, and lies flush on a pad.
+
 The practical rule: **the CPU `accurate: true` answer is authoritative for where things happen, and
 the GPU is a separate rendering of it.** A warhead that bursts where `GroundTest` says will not be
-visibly floating, because the physics agrees; whether it is a pixel above or below the drawn mesh at
-a given camera distance is a rendering question.
+visibly floating, because the physics agrees; how far above or below the drawn mesh it is at a given
+camera distance is a rendering question, and only something thin and lying still shows the answer.
 
 ## Cce against Ccf
 

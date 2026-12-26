@@ -11,7 +11,7 @@ ignored.
 
 `docs/WEAPON-PACKS.md` is the same surface written for the author, with the reasons attached.
 
-**Definition schema 1.** 23 elements, 302 attributes, 53 entry-point lines.
+**Definition schema 1.** 24 elements, 307 attributes, 53 entry-point lines.
 
 ## Entry point
 
@@ -364,6 +364,16 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | --- | --- | --- |
 | `Position` | three numbers | **required** |
 | `Direction` | three numbers | `0, 0, 0` |
+
+### `<MuzzleCover>` - child of `<Launcher>`
+
+| Attribute | Reads | Default |
+| --- | --- | --- |
+| `Marker` | text, required | **required** |
+| `Radius` | number | `0.0` |
+| `MassKg` | number | `0.0` |
+| `Inset` | number | `0.0` |
+| `Speed` | number | `60.0` |
 
 ### `<Muzzle>` - child of `<Launcher>`
 

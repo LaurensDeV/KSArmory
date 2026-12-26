@@ -145,6 +145,12 @@
     <Tube Position=" 2.81541,  2.08124,  1.21500" />
     <Tube Position=" 2.81541,  2.08124, -1.21500" />
 
+    <!--
+      Each canister is shut by one thin moulding clipped inside its rim, which photographs show whole and
+      unscored, so it leaves in one piece. The mass is a 2.5 mm glass-fibre disc's; the speed is an estimate.
+    -->
+    <MuzzleCover Marker="MuzzleCover" Radius="0.0926" Inset="0.0112" MassKg="0.13" Speed="70" />
+
     <Muzzle At=" 0.96499,  2.38843, -0.94700" />
     <Muzzle At=" 0.94513,  2.33928, -0.85300" />
     <Muzzle At=" 0.94513,  2.33928,  0.85300" />

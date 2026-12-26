@@ -1413,6 +1413,14 @@ def check_folding_fins():
     return problems, checked
 
 
+def check_muzzle_covers():
+    """Every launcher's muzzle covers: one a tube, placed on it, its size, and nothing else shutting the mouth."""
+    problems, checked = import_module("muzzlecovers").check()
+    if not problems and checked:
+        print(f"  muzzle covers: {checked} launcher's fit the tubes they shut")
+    return problems, checked
+
+
 def check_retarder_seats():
     """Every retarding tail's subparts, as the part XML seats them, against the closed pose the mod writes.
 
@@ -2416,6 +2424,15 @@ def check_pack_weapons(root, asset_roots, core_subparts, own_prefixes):
                           file=sys.stderr)
                     problems += 1
 
+            for cover in el.findall("MuzzleCover"):
+                checked += 1
+                marker = cover.get("Marker") or ""
+                hits = sum(marker.lower() in sub.lower() for sub in subparts)
+                if hits != len(el.findall("Tube")):
+                    print(f"  {part_id} MuzzleCover Marker=\"{marker}\" matches {hits} subparts for "
+                          f"{len(el.findall('Tube'))} tubes -- it needs one a tube", file=sys.stderr)
+                    problems += 1
+
             # Only this pack's own rounds; a qualified name is somebody else's and has its own art.
             named = [(attribute, el.get(attribute)) for attribute in ("Munition", "GunMunition")]
             named += [("GunMunition", gun.get("Munition")) for tag in ("Gun", "Belt") for gun in el.iter(tag)]
@@ -2665,6 +2682,11 @@ def main():
 
     print("checking every folded fin set against its blades and hinges")
     p, c = check_folding_fins()
+    problems += p
+    checked += c
+
+    print("checking every muzzle cover against the tube it shuts")
+    p, c = check_muzzle_covers()
     problems += p
     checked += c
 

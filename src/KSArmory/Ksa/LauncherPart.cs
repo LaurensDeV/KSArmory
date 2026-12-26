@@ -511,6 +511,10 @@ internal static class LauncherPart
         }
     }
 
+    /// <summary>Shuts a tube with its muzzle cover, which rides the pods as their own mesh does.</summary>
+    public static bool TrySeatCover(Part? pods, Part cover, in DrivePose seat)
+        => TryPlaceFins(cover, PodOffset(pods) + (PodRotation(pods) * seat.Position), PodRotation(pods) * seat.Rotation);
+
     /// <summary>
     /// Places one hinged blade of a cruciform set on its round.
     ///

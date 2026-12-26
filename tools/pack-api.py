@@ -50,6 +50,7 @@ ELEMENTS = [
 # Children, which are read by their own helper rather than by a ReadX.
 CHILDREN = [
     ("Tube", "public Tube[] Tubes()", "return [", "Launcher"),
+    ("MuzzleCover", "public MuzzleCover? MuzzleCover()", "if (!c.Sound())", "Launcher"),
     ("Muzzle", "public double3[] Muzzles()", "return [", "Launcher"),
     ("Gun", "public GunProfile[] Guns(", "if (g.Sound())", "Launcher"),
     ("Belt", "public GunBelt[] Belts(", "if (b.Sound())", "Launcher"),
@@ -81,6 +82,7 @@ VALUES = {
 
 # A table under one of these headings documents this element, not the heading's own.
 TABLE_ELEMENT = {"Gear inside the launcher part": "Provides", "Folding fins": "FoldingFin",
+                 "Muzzle covers": "MuzzleCover",
                  "Retarding tails and arming vanes": "Retarder"}
 
 # What each reader call means to somebody writing a file.

@@ -558,6 +558,43 @@ public class PackReaderTests
         Assert.Contains(pack.Faults, f => f.Reason.Contains(reason));
     }
 
+    private const string ACoveredLauncher =
+        """
+        <Munition Name="Shot" DisplayName="Shot" />
+        <Sensor Name="Eye" DisplayName="Eye" />
+        <Launcher PartId="TestPack_Box" DisplayName="Box" Munition="Shot" Sensor="Eye">
+          <Tube Position="1, 2, 3" />
+          <MuzzleCover Marker="Lid" Radius="0.1" Inset="0.02" MassKg="0.2" Speed="50" />
+        </Launcher>
+        """;
+
+    [Fact]
+    public void AMuzzleCoverIsRead()
+    {
+        PackContents pack = Read(Wrap(ACoveredLauncher));
+
+        Assert.Empty(pack.Faults);
+        MuzzleCover cover = Assert.Single(pack.Launchers).MuzzleCover!;
+        Assert.Equal(("Lid", 0.1, 0.02, 0.2, 50.0), (cover.Marker, cover.Radius, cover.Inset, cover.MassKg, cover.Speed));
+    }
+
+    [Theory]
+    [InlineData("Marker=\"Lid\" ", "", "Marker")]
+    [InlineData("Radius=\"0.1\" ", "", "Radius")]
+    [InlineData("MassKg=\"0.2\" ", "", "MassKg")]
+    [InlineData("Speed=\"50\"", "Speed=\"0\"", "Speed")]
+    [InlineData("<Tube Position=\"1, 2, 3\" />", "", "Tube")]
+    [InlineData("</Launcher>", "<MuzzleCover Marker=\"B\" Radius=\"1\" MassKg=\"1\" /></Launcher>", "one kind")]
+    public void AMuzzleCoverThatCouldNotBeThrownIsRefused(string was, string now, string reason)
+    {
+        Assert.Contains(was, ACoveredLauncher);
+
+        PackContents pack = Read(Wrap(ACoveredLauncher.Replace(was, now)));
+
+        Assert.Empty(pack.Launchers);
+        Assert.Contains(pack.Faults, f => f.Reason.Contains(reason));
+    }
+
     [Fact]
     public void ARetardingTailWithNoChuteToOpenItIsRefused()
     {

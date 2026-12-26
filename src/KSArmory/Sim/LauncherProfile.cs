@@ -292,6 +292,9 @@ public sealed class LauncherProfile : IGunSpec
     /// </summary>
     public string? CarriageMarker { get; init; }
 
+    /// <summary>What shuts each tube until its round leaves. Null for tubes that are open.</summary>
+    public MuzzleCover? MuzzleCover { get; init; }
+
     /// <summary>The arms an ejector pushes its round off with, every subpart whose Id holds this. Drawn only.</summary>
     public string? EjectorArmMarker { get; init; }
 

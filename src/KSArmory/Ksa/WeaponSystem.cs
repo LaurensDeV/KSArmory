@@ -375,6 +375,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     private bool _loggedSubParts;
     private double _spinPhase;
     private readonly List<Part> _missileBodies = [];
+    private readonly List<Part> _covers = [];
     private int _gunShotsFired;
     private double _lastGunShotClock = double.NegativeInfinity;
     private double _lastReleaseClock = double.NegativeInfinity;
@@ -563,6 +564,18 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
     // Simulated seconds, so the sweep holds in a pause and slows with slow motion.
     private double _finTestSeconds;
+
+    // Closed while the tube is loaded. Hidden rather than left behind once it is not: the thrown one is drawn.
+    private void SeatCovers()
+    {
+        if (Profile.MuzzleCover is not { } cover || !TubesResolved) return;
+
+        for (int i = 0; i < _covers.Count && i < Profile.TubeCount; i++)
+        {
+            LauncherPart.TrySeatCover(PodsPart, _covers[i], cover.Seat(Profile, i));
+            if (!_magazine.IsLoaded(i)) LauncherPart.HideMissile(_covers[i]);
+        }
+    }
 
     // The fin set belonging to a tube, or null if the launcher carries none.
     private Part? FinsFor(int index) => index >= 0 && index < _finBodies.Count ? _finBodies[index] : null;
@@ -782,12 +795,14 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                 LauncherPart.FindMissiles(Launcher, Munition, _missileBodies);
                 LauncherPart.FindFins(Launcher, Munition, _finBodies);
                 _fittings.Find(Launcher, Munition);
+                LauncherPart.FindAllMarked(Launcher, Profile.MuzzleCover?.Marker, _covers);
             }
             else
             {
                 _missileBodies.Clear();
                 _finBodies.Clear();
                 _fittings.Clear();
+                _covers.Clear();
             }
 
             foreach (GunBelt belt in Profile.Guns.SelectMany(g => g.Belts))
@@ -2130,6 +2145,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     public void SyncRoundBodies()
     {
         if (Platform is not { } platform || Launcher is not { } launcher || !KsaWorld.IsAlive(platform)) return;
+
+        SeatCovers();
         if ((_missileBodies.Count == 0 && !AnyShellModel()) || !RoundBodiesWork) return;
 
         // Hidden, or the bodies stay frozen where last written.
@@ -2770,6 +2787,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                 EjectSeconds = stroked ? strokeSeconds : 0.0,
                 Aimpoint = aim,
             });
+        if (Profile.MuzzleCover is { } cover && tube < _covers.Count && Platform is { } platform && Launcher is { } launcher)
+            MuzzleCovers.Blow(platform, launcher, _covers[tube], cover, _rounds[^1]);
         _salvoTimer = Profile.SalvoSpacing;
         _lastReleaseClock = _clock;
 
@@ -3238,6 +3257,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         _missileBodies.Clear();
         _finBodies.Clear();
         _fittings.Clear();
+        _covers.Clear();
 
         // Or a latch from the old stack keeps IsLaid false for good.
         _drives.Clear();
@@ -3466,7 +3486,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                                    IViewport viewport, int frameIndex)
         => AddInstance(model, pose.Scale, bodyEcl * pose.Rotation, ego + (bodyEcl * pose.Position), viewport, frameIndex);
 
-    private static void AddInstance(PartModel? model, double3 scale, doubleQuat rotation, double3 ego,
+    internal static void AddInstance(PartModel? model, double3 scale, doubleQuat rotation, double3 ego,
                                     IViewport viewport, int frameIndex)
     {
         if (model is null) return;

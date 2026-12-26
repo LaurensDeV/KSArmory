@@ -452,6 +452,7 @@ A launcher must be able to fire something: at least one `<Tube>`, a `GunMunition
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
 | `<Tube Position="x, y, z" Direction="x, y, z" />` | child element |  | One per tube. `Position` is required. Without `Direction` the tube points along the pod axis. Splayed tubes, vertical launch cells and rocket pods are all just lists of tubes. |
+| `<MuzzleCover>` | child element |  | What shuts each tube until its round leaves: [Muzzle covers](#muzzle-covers). |
 | `MagazineDepth` | whole number | `0` | Rounds carried. `0` means one per tube. |
 | `SalvoSpacing` | number | `0.45` | Seconds between launches. |
 | `ReloadSeconds` | number | `0` | Seconds after the last round before the launcher refills itself. `0` means never; only the panel's Reload button refills it. |
@@ -561,6 +562,32 @@ launcher may have only one `<ReleaseSpin>`.
   <Nozzle Mouth="-0.876, -0.10607, -0.10607" Exhaust="-0.70711,  0.5, -0.5" />
 </ReleaseSpin>
 ```
+
+### Muzzle covers
+
+A `<MuzzleCover>` child shuts each of the launcher's tubes with a thin disc. As a round leaves, its own gas
+blows that tube's cover off whole: it is thrown ahead, tumbles clear to one side of the round, falls and stays
+on the ground (visual only; it hits nothing). A reload shuts the tube again. A launcher has one kind of cover.
+On grass or gravel it can lie a few centimetres over or under the ground you see, as KSA draws those rougher than they are.
+
+Give the launcher part one `<SubPart>` per tube, in the same order as the `<Tube>` elements, all using the same
+template. Model the cover about its own middle, facing +X, with a back as well as a front, since both are seen.
+The mod places them, so their positions in the part XML matter only in the part list and the editor. The tube behind
+needs an inside: once its cover has gone, you can see in.
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `Marker` | text | required | Every subpart whose `Key` contains this is a cover, one per tube. |
+| `Radius` | number | required | The disc's radius, m. |
+| `MassKg` | number | required | Its mass, kg. The lighter it is for its size, the sooner the air stops it. |
+| `Inset` | number | `0` | How far inside the tube's mouth its middle sits, m. |
+| `Speed` | number | `60` | How fast it is thrown, m/s. It has to be faster than the round's `LaunchSpeed`, or the round catches it before it is clear. |
+
+```xml
+<MuzzleCover Marker="MuzzleCover" Radius="0.0926" Inset="0.0112" MassKg="0.13" Speed="70" />
+```
+
+KSArmory's `KSArmory/Pantsir.xml` is the worked example.
 
 ### `<Gun>`: more cannon on one mount
 
