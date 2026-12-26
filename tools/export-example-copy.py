@@ -45,7 +45,7 @@ SHOWS = {
     "Rails": "a launcher with nothing that moves; a heat seeker, an active radar seeker, an "
              "anti-radiation round, and a boost motor with a `<Stage>`",
     "Rockets": "unguided rockets: a `Guidance=\"None\"` round with a motor, released rather than launched, "
-               "several tubes on a part that does not move, and a fin set drawn once the round is clear of its tube (`FinMarker`)",
+               "several tubes on a part that does not move, and fins that ride folded in the tube and swing open behind it (`<FoldingFin>`)",
     "Guns": "guns with no tubes: `<Muzzle>`, belts and bursts, a rotary cluster, a time-fuzed shell, "
             "a chin turret's travel limit, and the cylinder and rod drawn on its linkage",
     "Sensors": "sights as their own parts: a mast head, a roll-nod pod (`Gimbal`), and a search set "
@@ -186,7 +186,8 @@ def art_by_family(files: dict[str, bytes | str],
     for family, body in families.values():
         root = ET.fromstring(body.encode())
         part_ids = {e.get("PartId") for e in root if e.get("PartId")}
-        bodies = {e.get("BodyModel") for e in root if e.get("BodyModel")}
+        bodies = {e.get("BodyModel") for e in root}
+        bodies |= {e.get(model) for e in root.iter("FoldingFin") for model in ("Model", "OuterModel")}
         named_sounds = {v for e in root for k, v in e.attrib.items() if k.endswith("SoundId")}
 
         used = [templates[b] for b in bodies if b in templates]

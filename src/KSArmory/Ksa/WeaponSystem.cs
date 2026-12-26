@@ -62,7 +62,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     /// </summary>
     public const double FarBodyMetres = 10_000.0;
 
-    private readonly record struct DrawnAttitude(doubleQuat Ecl, double Age);
+    private readonly record struct DrawnAttitude(doubleQuat Ecl, double Age, FinRelease? Fins = null);
 
     // Craft an unguided round could run into, rebuilt at most once a frame.
     private readonly List<TargetState> _contactScratch = [];
@@ -401,6 +401,9 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     // What a shell is drawn as (DrawShellBodies), by its munition's BodyModel.
     private readonly Dictionary<string, PartModel?> _shellModels = [];
 
+    // What a round's folding fins are drawn as, by template Id.
+    private readonly Dictionary<string, PartModel?> _finModels = [];
+
     private GunState[] _gunStates = [new()];
 
     // The cannon the mount is laid for, and so the only one that fires: every cannon rides one mount.
@@ -564,20 +567,20 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     // The fin set belonging to a tube, or null if the launcher carries none.
     private Part? FinsFor(int index) => index >= 0 && index < _finBodies.Count ? _finBodies[index] : null;
 
-    // Undeflected unless Config.FinTestSweep moves the drawn blades. A single fin set is wider than its tube, so it
-    // is hidden until the round is clear.
+    // Undeflected unless Config.FinTestSweep moves the drawn blades.
     private void SeatFinsFor(int tube)
     {
-        if (Munition.FinsPerRound <= 0)
-        {
-            HideFinsFor(tube);
-            return;
-        }
         if (!LauncherPart.TryGetSeatedPartFrame(PodsPart, Profile, tube, Munition.BodyLength,
                                                 out double3 seated)) return;
         if (!LauncherPart.TryGetTubeAxisPartFrame(PodsPart, Profile, tube, out double3 axis)) return;
 
         doubleQuat rotation = FireGeometry.RotationFromNose(axis);
+        if (Munition.FinsPerRound <= 0)
+        {
+            if (FinsFor(tube) is { } set) LauncherPart.TryPlaceFins(set, seated, rotation);
+            return;
+        }
+
         for (int blade = 0; blade < Munition.FinsPerRound; blade++)
         {
             if (FinsFor(tube * Munition.FinsPerRound + blade) is not { } part) continue;
@@ -2214,7 +2217,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             }
             flying[index] = true;
 
-            // Hinged blades, or a single set, as FinsPerRound declares.
+            // Hinged blades, or a single set, as FinsPerRound declares; DrawFoldingFins draws one that opens.
             if (Munition.FinsPerRound > 0)
             {
                 // Ecliptic to the body's frame: Asmb2Ego's conjugate, then the body's rotation off.
@@ -2240,8 +2243,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             }
             else if (FinsFor(index) is { } finSet)
             {
-                if (TubeGeometry.FinsClearOfTube(round.TravelSinceLaunch, Munition)) LauncherPart.TryPlaceFins(finSet, bodyPos, bodyRot);
-                else LauncherPart.HideMissile(finSet);
+                if (Munition.FoldingFins.Length > 0) LauncherPart.HideMissile(finSet);
+                else LauncherPart.TryPlaceFins(finSet, bodyPos, bodyRot);
             }
 
             _fittings.Place(index, Munition, bodyPos, bodyRot, Munition.ChuteOpenFraction(round.Age), round.Age);
@@ -2384,6 +2387,55 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             double3 ego = platformEgo + (ecl - platformEcl);
             if (Vec.IsFinite(ego)) AddRoundInstances(looks, drawn, ego, round, viewport, frameIndex);
         }
+    }
+
+    /// <summary>
+    /// The folding fins of rounds whose bodies are still subparts, hung on the matrix the engine draws that subpart
+    /// with, so a fin cannot part from its round while the launcher moves or turns.
+    /// </summary>
+    public void DrawFoldingFins(IViewport viewport, int frameIndex)
+    {
+        if (_rounds.Count == 0 || Munition.FoldingFins.Length == 0 || !_config.UseRoundBodies || !RoundBodiesWork
+            || Platform is not { } platform || !KsaWorld.IsAlive(platform) || viewport.GetCamera() is not { } camera
+            || !KsaWorld.TryVehicleMatrixEgo(platform, camera, out double4x4 craftToEgo, out _, out _)) return;
+
+        foreach (IProjectile round in _rounds)
+        {
+            int index = round.Tube - 1;
+            if (round.State != RoundState.Flying || index < 0 || index >= _missileBodies.Count || _farBodies.ContainsKey(round)
+                || !_drawnAttitudes.TryGetValue(round, out DrawnAttitude drawn) || drawn.Fins is not { } fins
+                || !KsaWorld.TryPartMatrixEgo(_missileBodies[index], in craftToEgo, out double4x4 bodyToEgo)) continue;
+
+            AddFoldingFins(round.Munition, fins, in bodyToEgo, viewport, frameIndex);
+        }
+    }
+
+    private void AddFoldingFins(MunitionProfile munition, FinRelease fins, in double4x4 bodyToEgo,
+                                IViewport viewport, int frameIndex)
+    {
+        for (int i = 0; i < munition.FoldingFins.Length; i++)
+        {
+            FoldingFin set = munition.FoldingFins[i];
+            double open = fins.Open(i);
+            PartModel? blade = FinModel(set.Model), outer = FinModel(set.OuterModel);
+            for (int k = 0; k < set.Count; k++)
+            {
+                AddInstance(blade, set.Blade(k, open), in bodyToEgo, viewport, frameIndex);
+                if (outer is not null) AddInstance(outer, set.Outer(k, open), in bodyToEgo, viewport, frameIndex);
+            }
+        }
+    }
+
+    // Kept once found: a model outlives every craft its template was on.
+    private PartModel? FinModel(string? template)
+    {
+        if (template is null) return null;
+        if (_finModels.TryGetValue(template, out PartModel? model)) return model;
+
+        model = LauncherPart.ModelOfTemplate(template);
+        _finModels[template] = model;
+        if (model is null) Log.Warn($"no subpart template '{template}' - those fins will not draw");
+        return model;
     }
 
     private Track? MostUrgentThreat()
@@ -3327,7 +3379,10 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         {
             turned = BodyAttitude.Roll(turned, spin.RollRadAt(round.Age) - spin.RollRadAt(was.Age));
         }
-        return new DrawnAttitude(turned, round.Age);
+
+        FinRelease? fins = was.Fins ?? (round.Munition.FoldingFins.Length > 0 ? new FinRelease(round.Munition) : null);
+        fins?.Observe(round.Age, Vec.Len(round.TravelSinceLaunch));
+        return new DrawnAttitude(turned, round.Age, fins);
     }
 
     /// <inheritdoc cref="IEffectSource.TryRoundAttitudeEcl"/>
@@ -3371,8 +3426,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
     private bool _looseBodiesReported;
 
-    private static void AddRoundInstances(LooseBody looks, DrawnAttitude drawn, double3 ego, IProjectile round,
-                                          IViewport viewport, int frameIndex)
+    private void AddRoundInstances(LooseBody looks, DrawnAttitude drawn, double3 ego, IProjectile round,
+                                   IViewport viewport, int frameIndex)
     {
         MunitionProfile munition = round.Munition;
         AddInstance(looks.Body, double3.One, drawn.Ecl, ego, viewport, frameIndex);
@@ -3385,8 +3440,12 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                         ego + (drawn.Ecl * new double3(munition.FinHingeStation, 0, 0)), viewport, frameIndex);
         }
 
-        if (TubeGeometry.FinsClearOfTube(round.TravelSinceLaunch, munition))
-            AddInstance(looks.FinSet, double3.One, drawn.Ecl, ego, viewport, frameIndex);
+        if (drawn.Fins is { } fins)
+        {
+            double4x4 bodyToEgo = double4x4.CreateFromQuaternion(drawn.Ecl) * double4x4.CreateTranslation(ego);
+            AddFoldingFins(munition, fins, in bodyToEgo, viewport, frameIndex);
+        }
+        else AddInstance(looks.FinSet, double3.One, drawn.Ecl, ego, viewport, frameIndex);
 
         if (looks.Fittings is not { } fittings) return;
         double open = munition.ChuteOpenFraction(round.Age);
@@ -3414,6 +3473,17 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
         double4x4 matrix = double4x4.CreateScale(scale) * double4x4.CreateFromQuaternion(rotation)
                            * double4x4.CreateTranslation(ego);
+        model.AddInstance(new PartModel.PerInstanceData { ModelMatrix = float4x4.Pack(in matrix) },
+                          viewport, frameIndex);
+    }
+
+    private static void AddInstance(PartModel? model, in FittingPose pose, in double4x4 bodyToEgo,
+                                    IViewport viewport, int frameIndex)
+    {
+        if (model is null) return;
+
+        double4x4 matrix = double4x4.CreateScale(pose.Scale) * double4x4.CreateFromQuaternion(pose.Rotation)
+                           * double4x4.CreateTranslation(pose.Position) * bodyToEgo;
         model.AddInstance(new PartModel.PerInstanceData { ModelMatrix = float4x4.Pack(in matrix) },
                           viewport, frameIndex);
     }

@@ -163,8 +163,8 @@ public sealed class MunitionProfile
     public float MotorSmokeWidth { get; init; } = 1f;
 
     /// <summary>
-    /// Subpart marker for this round's fin set, matched the same way as <see cref="BodyMarker"/>.
-    /// Null means the round has no separate fins, and nothing is animated.
+    /// Subpart marker for this round's fins, matched the same way as <see cref="BodyMarker"/>: hinged blades where
+    /// <see cref="FinsPerRound"/> counts them, otherwise one set, folded where <see cref="FoldingFins"/> is given.
     /// </summary>
     public string? FinMarker { get; init; }
 
@@ -210,10 +210,15 @@ public sealed class MunitionProfile
     public float FinHingeStation;
 
     /// <summary>
-    /// How many blades one round carries. Zero means the fin subparts are a single set per round,
-    /// hidden until it is clear of its tube, as on the 57E6.
+    /// How many blades one round carries. Zero means the fin subparts are a single set per round.
     /// </summary>
     public int FinsPerRound;
+
+    /// <summary>
+    /// Fins that swing open as the round leaves its tube. <see cref="FinMarker"/>'s set is then the same fins
+    /// folded, drawn only on a round still in its tube.
+    /// </summary>
+    public FoldingFin[] FoldingFins { get; init; } = [];
 
     /// <summary>Speed the round leaves the rail at, relative to the platform (m/s).</summary>
     public float LaunchSpeed = 45f;

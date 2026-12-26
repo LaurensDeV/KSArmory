@@ -512,6 +512,52 @@ public class PackReaderTests
         Assert.Equal(("SnakeVane", 12.0), (round.ArmingVane!.Marker, round.ArmingVane.RevsPerSecond));
     }
 
+    private const string AFoldingRound =
+        """
+        <Munition Name="Folder" DisplayName="Folder" Guidance="None" FinMarker="FoldedFins">
+          <FoldingFin Model="TestPack_Fin" Count="3" RollDeg="30" Hinge="Across" HingeStation="-0.87"
+                      HingeRadius="0.04" StowedDeg="70" AftStation="-1.25" OpenSeconds="0.05" />
+          <FoldingFin Model="TestPack_Wrap" OuterModel="TestPack_WrapTip" Hinge="Along" HingeRadius="0.09"
+                      StowedDeg="88" CreaseRadius="0.12" OuterStowedDeg="50" AftStation="-1.5" />
+        </Munition>
+        """;
+
+    [Fact]
+    public void FoldingFinsAreReadInOrder()
+    {
+        PackContents pack = Read(Wrap(AFoldingRound));
+
+        Assert.Empty(pack.Faults);
+        FoldingFin[] sets = Assert.Single(pack.Munitions).FoldingFins;
+        Assert.Equal(2, sets.Length);
+        Assert.Equal(("TestPack_Fin", null, 3, 30.0, FinHinge.Across),
+                     (sets[0].Model, sets[0].OuterModel, sets[0].Count, sets[0].RollDeg, sets[0].Hinge));
+        Assert.Equal((-0.87, 0.04, 70.0, -1.25, 0.05),
+                     (sets[0].HingeStation, sets[0].HingeRadius, sets[0].StowedDeg, sets[0].AftStation, sets[0].OpenSeconds));
+        Assert.Equal(("TestPack_Wrap", "TestPack_WrapTip", 4, FinHinge.Along),
+                     (sets[1].Model, sets[1].OuterModel, sets[1].Count, sets[1].Hinge));
+        Assert.Equal((0.12, 50.0, 0.04), (sets[1].CreaseRadius, sets[1].OuterStowedDeg, sets[1].OpenSeconds));
+    }
+
+    [Theory]
+    [InlineData("HingeRadius=\"0.04\" ", "", "HingeRadius")]
+    [InlineData("HingeStation=\"-0.87\"", "", "HingeStation")]
+    [InlineData("StowedDeg=\"70\" ", "", "StowedDeg")]
+    [InlineData("AftStation=\"-1.25\" ", "", "AftStation")]
+    [InlineData("Count=\"3\"", "Count=\"0\"", "blade")]
+    [InlineData("OpenSeconds=\"0.05\"", "OpenSeconds=\"0\"", "OpenSeconds")]
+    [InlineData("CreaseRadius=\"0.12\" ", "", "CreaseRadius")]
+    [InlineData("FinMarker=\"FoldedFins\"", "FinMarker=\"FoldedFins\" FinsPerRound=\"4\"", "not both")]
+    public void AFoldingFinThatCouldNotBeDrawnIsRefused(string was, string now, string reason)
+    {
+        Assert.Contains(was, AFoldingRound);
+
+        PackContents pack = Read(Wrap(AFoldingRound.Replace(was, now)));
+
+        Assert.Empty(pack.Munitions);
+        Assert.Contains(pack.Faults, f => f.Reason.Contains(reason));
+    }
+
     [Fact]
     public void ARetardingTailWithNoChuteToOpenItIsRefused()
     {

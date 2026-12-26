@@ -1729,8 +1729,11 @@ rocket standing on the pad, firing level; the owner confirmed what is ticked bel
 
 - [x] Both pods appear under Weapons, click into the weapons pylon, and render painted with the rockets
   seated.
-- [x] The fins are hidden while seated and drawn at full size once a rocket is clear of its tube, 2026-12-22: a LAU-10
-  fired in slow motion, full span at 0.08 s. The Pantsir's missile the same, at 0.06 s.
+- [x] The fins ride folded and swing out on their hinges as the tube lets go of them, never resized and never
+  appearing. **Seen in game on 2026-12-26** at 0.005x: a LAU-10's rocket, folded behind the nozzle, half open, open;
+  the six-round pod the same, and its rocket went on opening after its launcher was removed mid-swing. The Pantsir's
+  missile: the sustainer's four panels lay folded as they cleared the canister and opened first, then the booster's
+  creased tail plates; both whole 15 s into a 16.6 km shot.
 - [x] FIRE releases one rocket a press with nothing locked, from each tube in turn, and the plume, smoke
   and motor sound run for the burn.
 - [ ] The sight draws its ring where a rocket fired now lands, and a rocket lands in it — level (owner:

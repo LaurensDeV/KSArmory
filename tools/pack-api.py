@@ -58,6 +58,7 @@ CHILDREN = [
     ("Beam", "public BeamProfile? Beam()", "if (b.Sound())", "Optic"),
     ("ReleaseSpin", "public RoundSpin? ReleaseSpin()", 's._taken.Add("Nozzle")', "Launcher"),
     ("Nozzle", 's._taken.Add("Nozzle")', "if (z.Sound())", "ReleaseSpin"),
+    ("FoldingFin", "public FoldingFin[] FoldingFins()", "if (f.Sound())", "Munition"),
     ("Retarder", "public Retarder? Retarder()", "if (t.Sound())", "Munition"),
     ("ArmingVane", "public ArmingVane? ArmingVane()", "if (v.Sound())", "Munition"),
     ("Terminal", "public TerminalPhase? Terminal()", "if (t.Sound())", "Munition"),
@@ -79,7 +80,8 @@ VALUES = {
 }
 
 # A table under one of these headings documents this element, not the heading's own.
-TABLE_ELEMENT = {"Gear inside the launcher part": "Provides", "Retarding tails and arming vanes": "Retarder"}
+TABLE_ELEMENT = {"Gear inside the launcher part": "Provides", "Folding fins": "FoldingFin",
+                 "Retarding tails and arming vanes": "Retarder"}
 
 # What each reader call means to somebody writing a file.
 KINDS = {

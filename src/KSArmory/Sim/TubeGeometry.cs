@@ -450,10 +450,4 @@ public static class TubeGeometry
     public static doubleQuat BodyRotationPartFrame(doubleQuat attitudeEcl, doubleQuat ecl2Asmb,
                                                    doubleQuat asmb2Part)
         => asmb2Part * ecl2Asmb * attitudeEcl;
-
-    /// <summary>
-    /// Whether a round has left its tube, so its fin set can be drawn: at full span they are wider than the tube.
-    /// </summary>
-    public static bool FinsClearOfTube(double3 travelSinceLaunch, MunitionProfile munition)
-        => Vec.Len2(travelSinceLaunch) > (double)munition.BodyLength * munition.BodyLength;
 }

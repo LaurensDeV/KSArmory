@@ -324,6 +324,7 @@ public static class PackReader
             ChuteOpensSeconds = r.Number("ChuteOpensSeconds", 1.5f),
 
             Stages = r.Stages(),
+            FoldingFins = r.FoldingFins(),
             Retarder = r.Retarder(),
             ArmingVane = r.ArmingVane(),
             Terminal = r.Terminal(),
@@ -350,6 +351,8 @@ public static class PackReader
 
         // The blades are drawn off the chute's open fraction: without one they would never open.
         if (round.Retarder is not null && !round.HasChute) r.Fault("<Retarder> needs a ChuteSinkMetresPerSecond to open with");
+
+        if (round.FoldingFins.Length > 0 && round.FinsPerRound > 0) r.Fault("a round's fins fold (<FoldingFin>) or steer (FinsPerRound), not both");
 
         if (!r.Sound()) return;
         if (Duplicate(round.Name, into, m => m.Name, r)) return;
@@ -1136,6 +1139,47 @@ public static class PackReader
             }
 
             return spin;
+        }
+
+        public FoldingFin[] FoldingFins()
+        {
+            _taken.Add("FoldingFin");
+
+            List<FoldingFin> sets = [];
+            foreach (XElement el in element.Elements("FoldingFin"))
+            {
+                Reader f = new(el, source, "FoldingFin", faults);
+                f.Describe(_name);
+
+                FoldingFin set = new()
+                {
+                    Model = f.Required("Model"),
+                    OuterModel = f.Text("OuterModel"),
+                    Count = f.Count("Count", 4),
+                    RollDeg = f.Number("RollDeg", 0.0),
+                    Hinge = f.Choice("Hinge", FinHinge.Across),
+                    HingeStation = f.Number("HingeStation", 0.0),
+                    HingeRadius = f.Number("HingeRadius", 0.0),
+                    StowedDeg = f.Number("StowedDeg", 0.0),
+                    CreaseRadius = f.Number("CreaseRadius", 0.0),
+                    OuterStowedDeg = f.Number("OuterStowedDeg", 0.0),
+                    AftStation = f.Number("AftStation", 0.0),
+                    OpenSeconds = f.Number("OpenSeconds", 0.04),
+                };
+
+                if (el.Attribute("HingeRadius") is null) f.Fault("needs a HingeRadius");
+                if (el.Attribute("StowedDeg") is null) f.Fault("needs a StowedDeg");
+                if (el.Attribute("AftStation") is null) f.Fault("needs an AftStation");
+                if (set.Hinge == FinHinge.Across && el.Attribute("HingeStation") is null) f.Fault("a hinge across the body needs a HingeStation");
+                if (set.Count < 1) f.Fault("needs at least one blade");
+                if (!(set.OpenSeconds > 0.0)) f.Fault("OpenSeconds runs above zero");
+                if (set.OuterModel is not null && !(set.CreaseRadius > set.HingeRadius)) f.Fault("an OuterModel needs a CreaseRadius outside its HingeRadius");
+
+                if (f.Sound()) sets.Add(set);
+                else _sound = false;
+            }
+
+            return [.. sets];
         }
 
         public Retarder? Retarder()

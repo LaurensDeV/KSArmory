@@ -1405,6 +1405,14 @@ def retarder_closed_poses(t):
     return poses
 
 
+def check_folding_fins():
+    """Every round's folded fins, as the atlas has them, against the blades that open turned by its <FoldingFin>."""
+    problems, checked = import_module("foldfins").check()
+    if not problems and checked:
+        print(f"  folding fins: {checked} rounds' folded sets match their blades")
+    return problems, checked
+
+
 def check_retarder_seats():
     """Every retarding tail's subparts, as the part XML seats them, against the closed pose the mod writes.
 
@@ -2450,14 +2458,18 @@ def _check_pack_round(launcher, subparts, round_el, attribute, templates, core_s
                       file=sys.stderr)
                 problems += 1
 
-    model = round_el.get("BodyModel")
-    if model is not None:
+    drawn_from = [("BodyModel", round_el.get("BodyModel"), "its shells draw as streaks only")]
+    for fold in round_el.findall("FoldingFin"):
+        drawn_from += [(f"FoldingFin.{field}", fold.get(field), "those fins are never drawn open")
+                       for field in ("Model", "OuterModel")]
+    for field, model, cost in drawn_from:
+        if model is None:
+            continue
         checked += 1
         # Offline, a name outside the pack's own prefix may be Core's, which cannot be seen.
         unseen = core_subparts is None and not model.startswith(own_prefixes)
         if not unseen and model not in templates | (core_subparts or set()):
-            print(f"  {name}.BodyModel=\"{model}\" is no subpart template -- its shells draw as "
-                  f"streaks only", file=sys.stderr)
+            print(f"  {name}.{field}=\"{model}\" is no subpart template -- {cost}", file=sys.stderr)
             problems += 1
 
     return problems, checked
@@ -2648,6 +2660,11 @@ def main():
     p, c = check_hinged_blade_seats("NukeB61", "KSArmory_Prefab_NukeRack",
                                     "KSArmory_NukeRack_B6100", "KSArmory_NukeRack_Blade",
                                     "B61 tail kit")
+    problems += p
+    checked += c
+
+    print("checking every folded fin set against its blades and hinges")
+    p, c = check_folding_fins()
     problems += p
     checked += c
 

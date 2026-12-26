@@ -11,7 +11,7 @@ ignored.
 
 `docs/WEAPON-PACKS.md` is the same surface written for the author, with the reasons attached.
 
-**Definition schema 1.** 22 elements, 290 attributes, 53 entry-point lines.
+**Definition schema 1.** 23 elements, 302 attributes, 53 entry-point lines.
 
 ## Entry point
 
@@ -443,6 +443,23 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | --- | --- | --- |
 | `Mouth` | three numbers | **required** |
 | `Exhaust` | three numbers | **required** |
+
+### `<FoldingFin>` - child of `<Munition>`
+
+| Attribute | Reads | Default |
+| --- | --- | --- |
+| `Model` | text, required | **required** |
+| `OuterModel` | text | *none* |
+| `Count` | whole number | `4` |
+| `RollDeg` | number | `0.0` |
+| `Hinge` | one of `Across`, `Along` | `Across` |
+| `HingeStation` | number | **required** |
+| `HingeRadius` | number | **required** |
+| `StowedDeg` | number | **required** |
+| `CreaseRadius` | number | `0.0` |
+| `OuterStowedDeg` | number | `0.0` |
+| `AftStation` | number | **required** |
+| `OpenSeconds` | number | `0.04` |
 
 ### `<Retarder>` - child of `<Munition>`
 

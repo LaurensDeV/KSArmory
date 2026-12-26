@@ -220,8 +220,8 @@ How a round flies and what it does when it arrives. **Required:** `Name`, `Displ
 | `BodyMarker` | text | none | Subpart on the launcher that holds the round's mesh. A gun round with no body is drawn as a streak. |
 | `BodyLength` | number | `3.10` | Length of the round in metres. Used for drawing and for how far the chase camera sits back. |
 | `BodyModel` | text | none | For a gun round: the Id of a `<SubPart>` template to draw for each shell in the air. It does not need a subpart on the launcher, so any number of shells can be shown. |
-| `FinMarker` | text | none | Subpart holding one fin blade, or a round's whole fin set. |
-| `FinsPerRound` | whole number | `0` | Number of fin blades. `0` treats the fin subparts as one set per round, hidden until the round is clear of its tube. Fins that should always show belong in the body's mesh. |
+| `FinMarker` | text | none | Subpart holding one fin blade, or a round's whole fin set. With a [`<FoldingFin>`](#folding-fins) it is the set folded, shown while the round is in its tube. |
+| `FinsPerRound` | whole number | `0` | Number of fin blades. `0` treats the fin subparts as one set per round. |
 | `FinDeflectionDeg` | number | `0` | How far the fins visibly swing when steering. |
 | `FinHingeStation` | number | `0` | Where the fins hinge, in metres along the body from its centre. |
 | `TracerEvery` | whole number | `0` | For a gun round: one round in this many is a tracer. The others are drawn as faint grey streaks that fade out at night. `0` means no tracers. |
@@ -328,6 +328,44 @@ states; one with neither is refused, since nothing would ever reach it. Everythi
 round in flight is — whether it needs its launcher, what a decoy can take, what the panel says it is
 holding for — reads the mode it is on now, so a datalinked round has no seeker to fool until it has
 one.
+
+### Folding fins
+
+Each `<FoldingFin>` child is one set of fins that rides folded in the tube and swings open on its
+hinges as the round leaves (visual only). Without one, a `FinMarker` set is
+drawn open all the time, so fins wider than their tube show through its wall.
+
+A blade is a `<SubPart>` template, like `BodyModel`: no part needs to carry it, and each blade is drawn
+from it in flight. Model it **open**, in the round's own frame (nose +X, origin at the body's centre),
+pointing along +Y. On a round still in its tube the mod shows the `FinMarker` subpart instead, which
+should be the same fins folded. Distances are in metres.
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `Model` | text | required | The Id of the `<SubPart>` template to draw for each blade. |
+| `Count` | whole number | `4` | Blades in the set, spaced evenly round the body. |
+| `RollDeg` | number | `0` | Where the first blade stands, turned about the nose from +Y. `45` makes four fins an X. |
+| `Hinge` | `Across` or `Along` | `Across` | How the hinge pin lies. `Across` the body, the blade folds back behind the round; `Along` it, the blade folds round the case. |
+| `HingeStation` | number | `0` | The pin's place along the body from its centre. Required with `Across`. |
+| `HingeRadius` | number | required | How far the pin sits off the body's axis. |
+| `StowedDeg` | number | required | How far a folded blade is turned from open. |
+| `OuterModel` | text | none | A second template for the part of the blade beyond a crease, for a fin too wide to lie against the case in one piece. |
+| `CreaseRadius` | number | `0` | How far off the axis that crease is on an open blade. It must be outside `HingeRadius`. |
+| `OuterStowedDeg` | number | `0` | How much further the outer part folds about the crease. |
+| `AftStation` | number | required | The aft end of a folded blade, along the body from its centre. The set opens when this leaves the tube, so a forward set opens before an aft one. |
+| `OpenSeconds` | number | `0.04` | How long the swing takes. |
+
+```xml
+<Munition Name="Rocket" DisplayName="Folding-fin rocket" Guidance="None" BodyLength="1.75"
+          BodyMarker="Rocket_Body" FinMarker="Rocket_FoldedFins">
+  <FoldingFin Model="MyPack_RocketFin_SubPart" Hinge="Across" HingeStation="-0.87" HingeRadius="0.039"
+              StowedDeg="70" AftStation="-1.25" />
+</Munition>
+```
+
+A round's fins either fold or steer: `<FoldingFin>` with a `FinsPerRound` is refused. KSArmory's
+`KSArmory/Rockets.xml` folds its fins back, and `KSArmory/Pantsir.xml` folds two sets round the case,
+one of them creased.
 
 ### Retarding tails and arming vanes
 

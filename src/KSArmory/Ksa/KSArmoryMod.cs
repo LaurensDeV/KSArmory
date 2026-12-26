@@ -236,6 +236,7 @@ public sealed class KSArmoryMod
                 {
                     e.Weapon.DrawShellBodies(viewport, frameIndex);
                     e.Weapon.DrawFarBodies(viewport, frameIndex);
+                    e.Weapon.DrawFoldingFins(viewport, frameIndex);
                 }
             }
 

@@ -33,7 +33,19 @@
             AirframeLagSeconds="0.2" MaxAngleOfAttackDeg="20"
             ChargeKg="5"
             FragmentCount="1500" FragmentMassGrams="6" FragmentSpeed="1500"
-            SprayAngleDeg="90" SprayHalfWidthDeg="5" FragmentIgnitionChance="0.08" />
+            SprayAngleDeg="90" SprayHalfWidthDeg="5" FragmentIgnitionChance="0.08">
+    <!--
+      Read off museum photographs. The sustainer's outer panels hinge along the grey roots and lie across to
+      the next one. The booster's surfaces wrap the case, and are too wide to do it flat, so they fold again
+      at a crease. Each set springs out as its own aft end leaves the canister: OpenSeconds is an estimate.
+    -->
+    <FoldingFin Model="KSArmory_PantsirFinPanel_SubPart" Count="4" RollDeg="45"
+                Hinge="Along" HingeRadius="0.0815" StowedDeg="131" AftStation="-0.097" OpenSeconds="0.035" />
+    <FoldingFin Model="KSArmory_PantsirTailFin_SubPart" OuterModel="KSArmory_PantsirTailFinTip_SubPart"
+                Count="4" RollDeg="45"
+                Hinge="Along" HingeRadius="0.087" StowedDeg="88" CreaseRadius="0.125" OuterStowedDeg="53"
+                AftStation="-1.578" OpenSeconds="0.035" />
+  </Munition>
 
   <!--
     The 2A38M's 30 mm shell: the Pantsir's inner layer, for what the missiles cannot reach.

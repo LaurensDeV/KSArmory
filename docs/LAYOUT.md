@@ -138,6 +138,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `Sim/FireGeometry.cs` | launch direction and round-body orientation |
 | `Sim/BodyAttitude.cs` | which way a round points, and how a released store noses over |
 | `Sim/RoundSpin.cs` | the roll a round's own spin motors give it as it leaves -- **drawn only**, a closed form of its age, on the launcher that seats the body carrying the motors |
+| `Sim/FoldingFin.cs` | fins that ride folded in the tube and swing out on their hinges, as each blade's pose for how far open it is, and when the tube let go of each set -- **drawn only**, as instances, so no launcher needs a subpart per blade |
 | `Sim/Retarder.cs` | a Snakeye-style tail that opens into an airbrake and a fuze's arming vane, as the pose of each body that rides the round -- **drawn only**, off the chute's open fraction, so the blades are out while the drag is on |
 | `Sim/BombSight.cs` | where a store released now would land, flown rather than solved |
 | `Sim/Lambert.cs` | the transfer between two points in a stated time — **the one thing solved rather than flown** |
@@ -574,6 +575,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `tools/model/preview.sh` | runs that from WSL, which is the only comfortable way: Blender is a Windows binary and wants Windows paths for the script *and* for everywhere it writes |
 | `tools/model/checkmesh.py` | finds unpaired node/mesh names, zero-UV-area triangles and coplanar faces in a `.glb`; takes several at once, and `--compare` diffs two atlases by geometry *and* node transform |
 | `tools/model/dilate-atlas.py` | fills the empty space around a baked atlas's islands from their nearest neighbour — **what a bake margin cannot do**, because a margin wide enough to survive mipmapping is wide enough to write one body's dilation over another's |
+| `tools/model/foldfins.py` | poses a round's folded fin set from its hinged blades and its `<FoldingFin>` numbers, and with `--split` cuts those blades out of a fresh export's open set; **run it after changing a hinge**, and `validate-parts.py` fails if the two part |
 | `tools/model/checkswept.py` | covers that stand proud of what they cover, and whether every launcher that trains names where its travel was swept |
 | `tools/model/checkring.py` | what KSA's flight computer will make of a thruster ring — **which nozzles end up steering**, how coarse that makes the attitude quantum, and `--translation` for which of the six directions the set can actually push |
 | `tools/model/smokepuff.py` | the soft sprite the billboard smoke is drawn with |

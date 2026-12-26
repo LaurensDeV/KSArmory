@@ -16,7 +16,9 @@
 
     The real rocket has a contact fuse; FuseRadius is ours. HitsTerrain stops it on the ground it meets. ChargeKg is the Mk 63 fragmentation head's
     6.8 kg of Comp B; its 2,500 fragments in a wide side spray are an estimate.
-    The fins are wider than the tube, so they are drawn once the rocket is clear of it (FinMarker).
+    Its four fins are the Mk 16 motor's: folded straight back behind the nozzle inside the rocket's own
+    diameter, and swung out as they leave the tube. The hinge is the turn between Mallikas's folded model and
+    the open one; OpenSeconds is an estimate.
   -->
   <Munition Name="ZUNI" DisplayName="Zuni 5-inch rocket"
             BodyMarker="Zuni_Round" FinMarker="Zuni_Fins" BodyLength="1.75452"
@@ -27,7 +29,11 @@
             FuseRadius="3" FuseArmSeconds="0.3" ChargeKg="6.8"
             FragmentCount="2500" FragmentMassGrams="5" FragmentSpeed="1400"
             SprayAngleDeg="90" SprayHalfWidthDeg="30" FragmentIgnitionChance="0.08"
-            HitsTerrain="true" />
+            HitsTerrain="true">
+    <FoldingFin Model="KSArmory_ZuniFin_SubPart" Count="4"
+                Hinge="Across" HingeStation="-0.8704" HingeRadius="0.03878" StowedDeg="70"
+                AftStation="-1.2544" OpenSeconds="0.05" />
+  </Munition>
 
   <!--
     The pod's sight. It searches nothing: it lets the pod draw where a rocket fired now would land and
