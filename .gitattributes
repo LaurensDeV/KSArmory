@@ -35,6 +35,7 @@
 *.glb   binary
 *.png   binary
 *.ktx2  binary
+*.ksfilm binary
 *.zip   binary
 *.dll   binary
 *.pdb   binary

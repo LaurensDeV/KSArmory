@@ -7,7 +7,7 @@ This is the checklist for a KSA update: anything here that changed shape in the 
 build is a breaking change for this mod, and anything not here cannot be. See the
 `upgrade-ksa` skill, which diffs the decompiled sources against exactly this list.
 
-449 types and 1154 members across 12 assemblies.
+461 types and 1188 members across 12 assemblies.
 
 ## BepuUtilities
 
@@ -505,6 +505,18 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `double get_M43()`
 - `double get_M44()`
 - `void .ctor(double, double, double, double, double, double, double, double, double, double, double, double, double, double, double, double)`
+- `void set_M11(double)`
+- `void set_M12(double)`
+- `void set_M13(double)`
+- `void set_M14(double)`
+- `void set_M21(double)`
+- `void set_M22(double)`
+- `void set_M23(double)`
+- `void set_M24(double)`
+- `void set_M31(double)`
+- `void set_M32(double)`
+- `void set_M33(double)`
+- `void set_M34(double)`
 - `void set_M41(double)`
 - `void set_M42(double)`
 - `void set_M43(double)`
@@ -556,6 +568,8 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 ### Brutal.Numerics.float4
 
+- `Brutal.Numerics.float4 op_Addition(Brutal.Numerics.float4, Brutal.Numerics.float4)`
+- `Brutal.Numerics.float4 op_Multiply(Brutal.Numerics.float4, float)`
 - `float W`
 - `float X`
 - `float Y`
@@ -565,6 +579,10 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 ### Brutal.Numerics.float4x4
 
+- `Brutal.Numerics.float4 W`
+- `Brutal.Numerics.float4 X`
+- `Brutal.Numerics.float4 Y`
+- `Brutal.Numerics.float4 Z`
 - `Brutal.Numerics.float4x4 Pack(ref Brutal.Numerics.double4x4)`
 - `Brutal.Numerics.float4x4 get_Identity()`
 
@@ -599,6 +617,10 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 *referenced as a type only*
 
+### Brutal.VulkanApi.Queue
+
+*referenced as a type only*
+
 ### Brutal.VulkanApi.VkAccessFlags2
 
 *referenced as a type only*
@@ -615,6 +637,14 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 *referenced as a type only*
 
+### Brutal.VulkanApi.VkCommandBufferLevel
+
+*referenced as a type only*
+
+### Brutal.VulkanApi.VkCommandBufferUsageFlags
+
+*referenced as a type only*
+
 ### Brutal.VulkanApi.VkDescriptorSet
 
 *referenced as a type only*
@@ -626,6 +656,7 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 ### Brutal.VulkanApi.VkDeviceExtensions
 
 - `void Dispatch<1>(!!0, int, int, int)`
+- `void End<1>(!!0)`
 
 ### Brutal.VulkanApi.VkExtent2D
 
@@ -642,6 +673,14 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 *referenced as a type only*
 
 ### Brutal.VulkanApi.VkImageMemoryBarrier2
+
+*referenced as a type only*
+
+### Brutal.VulkanApi.VkImageSubresourceRange
+
+*referenced as a type only*
+
+### Brutal.VulkanApi.VkImageUsageFlags
 
 *referenced as a type only*
 
@@ -692,6 +731,10 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 - `Brutal.VulkanApi.VkShaderStageFlags StageFlags`
 - `void .ctor()`
 
+### Brutal.VulkanApi.VkSampleCountFlags
+
+*referenced as a type only*
+
 ### Brutal.VulkanApi.VkSampler
 
 *referenced as a type only*
@@ -736,6 +779,10 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 - `Brutal.VulkanApi.Abstractions.BufferEx CreateBuffer(Brutal.VulkanApi.Abstractions.IBufferAllocator, CreateInfo)`
 
+### Brutal.VulkanApi.Abstractions.CommandBufferExtensions
+
+- `void Begin(Brutal.VulkanApi.CommandBuffer, Brutal.VulkanApi.VkCommandBufferUsageFlags)`
+
 ### Brutal.VulkanApi.Abstractions.DescriptorSetLayoutEx
 
 - `Brutal.VulkanApi.VkDescriptorSetLayout op_Implicit(Brutal.VulkanApi.Abstractions.DescriptorSetLayoutEx)`
@@ -748,6 +795,10 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 *referenced as a type only*
 
+### Brutal.VulkanApi.Abstractions.IImageAllocator
+
+*referenced as a type only*
+
 ### Brutal.VulkanApi.Abstractions.MappableExtensions
 
 - `Brutal.VulkanApi.Abstractions.MappedMemory Map<1>(!!0)`
@@ -755,6 +806,14 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 ### Brutal.VulkanApi.Abstractions.MappedMemory
 
 - `System.Span`1<!!0> AsSpan<1>()`
+
+### Brutal.VulkanApi.Abstractions.StagingPool
+
+- `Brutal.VulkanApi.CommandBuffer NextCommandBuffer()`
+
+### Brutal.VulkanApi.Abstractions.StagingPoolExtensions
+
+- `Brutal.VulkanApi.Abstractions.StagingPool CreateStagingPool(Brutal.VulkanApi.Abstractions.IBufferAllocator, Brutal.VulkanApi.Queue, int, Brutal.VulkanApi.VkCommandBufferLevel)`
 
 ## KSA
 
@@ -2057,6 +2116,7 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 ### KSA.Rendering.ComputePipelineWrapper
 
+- `bool get_IsValid()`
 - `void .ctor(System.Span`1<KSA.Rendering.IRenderImage>, System.Span`1<KSA.Rendering.IRenderImage>, System.Span`1<KSA.Rendering.IRenderImage>, System.Span`1<KSA.Rendering.IRenderImage>, KSA.ShaderReference, System.Span`1<Brutal.VulkanApi.VkDescriptorSetLayout>, System.Span`1<Brutal.VulkanApi.VkPushConstantRange>, int, Core.Renderer, string, Brutal.VulkanApi.VkSampler, Brutal.VulkanApi.VkSampler, Brutal.VulkanApi.VkShaderStageFlags, System.Span`1<Brutal.VulkanApi.VkImageView>, System.Span`1<Brutal.VulkanApi.VkBuffer>, System.Nullable`1<Brutal.VulkanApi.VkSpecializationInfo>, System.Span`1<KSA.Rendering.IRenderImage>, System.Span`1<KSA.Rendering.IRenderImage>, System.Span`1<Brutal.VulkanApi.VkBuffer>, System.Span`1<KSA.Rendering.IRenderImage>, Brutal.VulkanApi.VkSampler, System.Span`1<Brutal.VulkanApi.VkBuffer>, System.Span`1<Brutal.ByteSize>, System.Nullable`1<Brutal.ShaderCApi.CompileOptions>, bool, KSA.Rendering.ComputePipelineWrapper, bool)`
 - `void BindPipeline<1>(Brutal.VulkanApi.CommandBuffer, int, System.Span`1<Brutal.VulkanApi.VkDescriptorSet>, System.Span`1<Brutal.ByteSize32>, !!0)`
 - `void Destroy(Brutal.VulkanApi.Device)`
@@ -2154,7 +2214,25 @@ build is a breaking change for this mod, and anything not here cannot be. See th
 
 - `Brutal.VulkanApi.VkImageView get_ImageView()`
 - `KSA.Rendering.RenderImage CreateColorStorage(RenderCore.IVulkanContext, string, Brutal.VulkanApi.VkExtent2D, Brutal.VulkanApi.VkFormat, int, int, KSA.Rendering.RenderImageViewMode, Brutal.VulkanApi.VkImageCreateFlags)`
+- `void .ctor(ref KSA.Rendering.RenderImageCreateInfo)`
 - `void Dispose()`
+
+### KSA.Rendering.RenderImageCreateInfo
+
+- `void .ctor()`
+- `void set_Allocator(Brutal.VulkanApi.Abstractions.IImageAllocator)`
+- `void set_Depth(int)`
+- `void set_Device(Brutal.VulkanApi.Abstractions.DeviceEx)`
+- `void set_Format(Brutal.VulkanApi.VkFormat)`
+- `void set_Height(int)`
+- `void set_Kind(KSA.Rendering.RenderImageKind)`
+- `void set_Name(string)`
+- `void set_Usage(Brutal.VulkanApi.VkImageUsageFlags)`
+- `void set_Width(int)`
+
+### KSA.Rendering.RenderImageKind
+
+*referenced as a type only*
 
 ### KSA.Rendering.RenderImageViewMode
 

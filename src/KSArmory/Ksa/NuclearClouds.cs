@@ -75,7 +75,7 @@ internal static class NuclearClouds
                                  + cloud.GroundCcf.Transform(cloud.Body.GetCce2Ccf().Inverse());
                 double3 up = cloud.Up.Transform(cloud.Body.GetCce2Ccf().Inverse());
                 double3 centre = ground
-                                 + (Vec.Unit(up) * cloud.Shape.CapCentre);
+                                 + (Vec.Unit(up) * CapHeight(cloud.ChargeKg, cloud.Age, cloud.Height, cloud.AirRatio));
 
                 if (FireballBlackout.Blocks(radarEcl, contactEcl, centre, radius)) return true;
             }
@@ -545,6 +545,34 @@ internal static class NuclearClouds
     public static bool BallIsThin(int index)
         => index >= 0 && index < _burning.Count && MushroomCloud.IsThin(_burning[index].AirRatio);
 
+    /// <summary>How high over the ground under it a burst's cap is drawn (m), which is where its fire is.</summary>
+    public static double CapHeight(double chargeKg, double age, double burstHeight, double airRatio)
+        => !MushroomCloud.IsThin(airRatio)
+           && BurstVolumes.TryFrame(MushroomCloud.KilotonsFor(chargeKg), age, burstHeight, out BurstFilm.Frame frame)
+               ? frame.MiddleMetres
+               : MushroomCloud.At(chargeKg, age, burstHeight, airRatio).CapCentre;
+
+    /// <summary>How high over the burst's ground its cloud is drawn now (m), and never under the fireball's own size.</summary>
+    public static double HeightNow(double chargeKg, double age, double burstHeight)
+        => BurstVolumes.TryFrame(MushroomCloud.KilotonsFor(chargeKg), age, burstHeight, out BurstFilm.Frame frame)
+               ? Math.Max(frame.TopMetres, Math.Max(burstHeight, 0.0) + (2.0 * Warhead.FireballRadius(chargeKg)))
+               : ChaseView.CloudHeightNow(chargeKg, age, burstHeight);
+
+    /// <summary>
+    /// How much of a simulated burst's fire still shows through its own smoke, indexed as <see cref="TryBall"/>
+    /// is; zero for a ball that is not drawn from a film.
+    /// </summary>
+    public static double FireShows(int index)
+    {
+        if (index < 0 || index >= _burning.Count) return 0.0;
+
+        Burning one = _burning[index];
+        return one.Rises && !MushroomCloud.IsThin(one.AirRatio)
+               && BurstVolumes.TryFrame(MushroomCloud.KilotonsFor(one.ChargeKg), one.Age, one.Height, out BurstFilm.Frame frame)
+                   ? BurstFilm.FireShows(frame.FilmTime)
+                   : 0.0;
+    }
+
     /// <summary>
     /// Where one of <see cref="TryBurning"/>'s fireballs is now: at the cap's centre, where the
     /// cloud pass draws its fire, for a burst that grows a cap; at the burst for one that does not.
@@ -565,7 +593,7 @@ internal static class NuclearClouds
             // Measured from the ground under it, where the cap's heights are.
             double3 up = Vec.Unit(one.BurstCcf);
             double3 ballCcf = one.Rises
-                                  ? one.BurstCcf + (up * (one.Shape.CapCentre
+                                  ? one.BurstCcf + (up * (CapHeight(one.ChargeKg, one.Age, one.Height, one.AirRatio)
                                                           - one.Height))
                                   : one.BurstCcf;
 
@@ -774,6 +802,34 @@ internal static class NuclearClouds
         }
     }
 
+    /// <summary>One standing cloud as <see cref="BurstVolumes"/> plays it: where, which way, how big and how old.</summary>
+    public readonly record struct Standing(double3 GroundEcl, double3 UpEcl, double3 DownwindEcl, double BodyRadius,
+                                           double Kilotons, double Age, double Height, double Fade, double StemShare,
+                                           double Dryness, bool Water, int Serial);
+
+    /// <summary>One standing cloud by index, in the order they were made.</summary>
+    public static bool TryBurst(int index, out Standing burst)
+    {
+        burst = default;
+        if (index < 0 || index >= _clouds.Count) return false;
+
+        Cloud cloud = _clouds[index];
+        try
+        {
+            doubleQuat toCce = cloud.Body.GetCce2Ccf().Inverse();
+            MushroomCloud.Shape shape = cloud.Shape;
+            burst = new Standing(cloud.Body.GetPositionEcl() + cloud.GroundCcf.Transform(toCce),
+                                 cloud.Up.Transform(toCce), cloud.Downwind.Transform(toCce), cloud.Body.MeanRadius,
+                                 MushroomCloud.KilotonsFor(cloud.ChargeKg), cloud.Age, cloud.Height, shape.Fade,
+                                 shape.StemShare, cloud.Dryness, cloud.Water, cloud.Serial);
+            return Vec.IsFinite(burst.GroundEcl) && Vec.IsFinite(burst.UpEcl) && Vec.IsFinite(burst.DownwindEcl);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// The newest burst, as a camera has to frame it: where it is, which way is up there, how far
     /// across the whole thing reaches and how high its top stands.
@@ -828,6 +884,7 @@ internal static class NuclearClouds
                              double? burstHeight = null)
     {
         if (chargeKg < MushroomCloud.ThresholdKg) return;
+        BurstVolumes.Want();
         if (Detonation.BodyFor(near, known) is not { } body) return;
         if (!Vec.IsFinite(burstEcl)) return;
 
@@ -1073,7 +1130,7 @@ internal static class NuclearClouds
 
             // The ball is the cap: one object at two ages. On a law of its own the ball stops while
             // the cap it has become climbs away, leaving the ember in the stem.
-            double3 riseCcf = cloud.Up * shape.CapCentre;
+            double3 riseCcf = cloud.Up * CapHeight(cloud.ChargeKg, cloud.Age, cloud.Height, cloud.AirRatio);
 
             Fireball.Draw(cloud.Body.GetPositionEcl()
                           + (cloud.GroundCcf + riseCcf)

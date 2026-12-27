@@ -1,0 +1,418 @@
+#version 450
+
+// A nuclear burst, raymarched through the film tools/burstsim baked for it.
+//
+// The shape is a fluid simulation's; what is computed here is light. The sun is shadowed by the cloud
+// itself (KSArmoryBurstShade.comp), scattered more than once, and coloured by the air at each height; the
+// sky and the fire inside arrive by the visibility baked with the film; the gas glows as a black body at
+// the temperature it has cooled to.
+//
+// Dispatched far to near over the layer KSArmoryCloudResolve.comp blends with last frame's and composites,
+// so the march may dither. Everything is camera-relative, as in KSArmoryCloud.comp.
+
+#define SET_TEXTURE 2
+#define SET_CLOUD_DATA 5
+
+#include "Content/CoreAtmosphere.glsl"
+
+layout (local_size_x = 8, local_size_y = 8) in;
+
+layout (set = 1, binding = 0, Rgba16f) uniform image2D layerColor;
+layout (set = 1, binding = 1, R32f) uniform image2D layerDistance;
+layout (set = 1, binding = 2) uniform sampler2D sceneDepth;
+layout (set = 1, binding = 3) uniform sampler2D weatherColor;
+layout (set = 1, binding = 4) uniform sampler2D weatherDistance;
+layout (set = 1, binding = 5) uniform sampler3D shade;
+layout (set = 1, binding = 6) uniform sampler3D groundDensity;
+layout (set = 1, binding = 7) uniform sampler3D groundMatter;   // soil, heat
+layout (set = 1, binding = 8) uniform sampler3D groundLight;    // sky, glow
+layout (set = 1, binding = 9) uniform sampler3D groundDrift;
+layout (set = 1, binding = 10) uniform sampler3D airDensity;
+layout (set = 1, binding = 11) uniform sampler3D airMatter;
+layout (set = 1, binding = 12) uniform sampler3D airLight;
+layout (set = 1, binding = 13) uniform sampler3D airDrift;
+layout (set = 1, binding = 14) uniform sampler3D detail;
+
+#define WEATHER_FIXED 15
+#define WEATHER_FRAME 16
+#include "Content/KSArmoryAir.glsl"
+#include "Content/KSArmoryBurst.glsl"
+
+layout (set = 1, binding = 17, std430) readonly buffer Bursts { Burst bursts[]; };
+
+layout (push_constant) uniform PushConstants
+{
+    mat4 InvViewProj;   // clip -> camera-relative world
+    ivec4 Which;        // the burst's index, whether it is the first drawn, whether there is weather to read,
+                        // which frame this is
+} pc;
+
+// One pixel of every square this many across is marched, the rest filled in from the resolve's history.
+layout (constant_id = 36) const int MarchScale = 1;
+
+// What is drawn instead of the picture: 0 the picture, 1 cover, 2 sunlight, 3 sky, 4 heat, 5 dust, 6 steps,
+// 7 what the weather lets through, 8 the sunlight at the ground.
+layout (constant_id = 0) const int DebugView = 0;
+
+// Gains on the light, in the units the scene is lit in. A sunlit white is about three.
+layout (constant_id = 41) const float BurstSun = 24.0;
+layout (constant_id = 42) const float BurstSky = 1.0;
+layout (constant_id = 43) const float BurstFire = 1.0;
+layout (constant_id = 44) const float BurstFireMost = 60.0;
+layout (constant_id = 45) const float BurstShadow = 0.75;
+layout (constant_id = 46) const float BurstWhiteness = 1.0;
+layout (constant_id = 47) const float BurstThickness = 1.0;
+
+const int MostSteps = 150;
+const float ShadeSlots = 8.0;
+const vec3 ShadeCells = vec3(64.0, 64.0, 80.0);
+
+// The share of the sun an overcast lets down as light from everywhere.
+const float DeckPasses = 0.30;
+
+const vec3 FumeRed = vec3(0.36, 0.20, 0.13);
+const vec3 FumeGrey = vec3(0.26, 0.20, 0.17);
+const vec3 Condensed = vec3(0.82, 0.80, 0.78);
+const vec3 Earth = vec3(0.34, 0.26, 0.19);
+
+vec3 WorldAt(vec2 uv, float deviceZ)
+{
+    vec4 p = pc.InvViewProj * vec4(uv * 2.0 - 1.0, deviceZ, 1.0);
+    return p.xyz / p.w;
+}
+
+float ShadeAt(Burst b, vec3 q)
+{
+    vec3 c = clamp(q, 0.5 / ShadeCells, 1.0 - 0.5 / ShadeCells);
+    return textureLod(shade, vec3(c.xy, (c.z + b.Sun.w) / ShadeSlots), 0.0).r;
+}
+
+vec2 Matter(Burst b, vec3 q, vec3 rate)
+{
+    vec3 one = InFilm(q - rate * (b.Keys.z * b.Keys.w), b.Keys.x, FullCells * 0.5);
+    vec3 two = InFilm(q + rate * ((1.0 - b.Keys.z) * b.Keys.w), b.Keys.y, FullCells * 0.5);
+    return b.Up.w < 0.5
+        ? mix(textureLod(groundMatter, one, 0.0).rg, textureLod(groundMatter, two, 0.0).rg, b.Keys.z)
+        : mix(textureLod(airMatter, one, 0.0).rg, textureLod(airMatter, two, 0.0).rg, b.Keys.z);
+}
+
+vec2 Baked(Burst b, vec3 q)
+{
+    vec3 one = InFilm(q, b.Keys.x, FullCells * 0.5);
+    vec3 two = InFilm(q, b.Keys.y, FullCells * 0.5);
+    return b.Up.w < 0.5
+        ? mix(textureLod(groundLight, one, 0.0).rg, textureLod(groundLight, two, 0.0).rg, b.Keys.z)
+        : mix(textureLod(airLight, one, 0.0).rg, textureLod(airLight, two, 0.0).rg, b.Keys.z);
+}
+
+float Lobe(float c, float g)
+{
+    float d = 1.0 + g * g - 2.0 * g * c;
+    return (1.0 - g * g) / (12.566371 * max(d * sqrt(d), 1.0e-4));
+}
+
+// A black body's colour and brightness, one in the green at 2,600 K.
+vec3 Glowing(float kelvin)
+{
+    if (kelvin < 600.0) return vec3(0.0);
+    float x = 1.0 / 2600.0 - 1.0 / kelvin;
+    return vec3(2.2 * exp(23600.0 * x), exp(26600.0 * x), 0.32 * exp(32000.0 * x));
+}
+
+// Brightness held under what the scene can show, keeping the colour.
+vec3 Held(vec3 light)
+{
+    float most = max(light.r, max(light.g, light.b));
+    return light * (BurstFireMost / (BurstFireMost + most));
+}
+
+// The sunlight reaching a height over the ground under the burst, coloured by the air on its way: a cap in
+// the stratosphere is still white when the ground under it has the last red of the day.
+vec3 SunAt(Burst b, float height)
+{
+    vec3 planet = global.lighting.planetPosition.xyz;
+    vec3 at = b.Centre.xyz + b.Up.xyz * max(height, 0.0);
+    vec3 toSun = normalize(global.lighting.sunPosition.xyz - at);
+    float from = length(at - planet);
+    float top = global.lighting.planetRadius + global.lighting.atmosphereHeight;
+    if (global.lighting.atmosphereHeight <= 0.0 || from >= top) return global.lighting.occlusionColor.rgb;
+
+    return GetTransmittanceFromLut(global.lighting.planetRadius, global.lighting.planetRadius, top,
+                                   max(from, global.lighting.planetRadius), dot((at - planet) / from, toSun),
+                                   transmittanceLut, float(global.lighting.atmosphereLutLayer),
+                                   vec2(textureSize(transmittanceLut, 0).xy));
+}
+
+vec3 SkyAt(Burst b, float height)
+{
+    if (global.lighting.atmosphereHeight <= 0.0) return vec3(0.0);
+    vec3 at = b.Centre.xyz + b.Up.xyz * max(height, 0.0);
+    return GetAmbient(at, global.lighting.planetPosition.xyz, normalize(global.lighting.sunPosition.xyz - at),
+                      global.lighting.planetRadius,
+                      global.lighting.planetRadius + global.lighting.atmosphereHeight, ambientLut,
+                      float(global.lighting.atmosphereLutLayer)) * global.lighting.sunColor.rgb;
+}
+
+// Interleaved gradient noise, moved on every frame: spread evenly enough that the history settles it.
+float Dither(ivec2 at, int frame)
+{
+    vec2 p = vec2(at) + 5.588238 * float(frame & 63);
+    return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+}
+
+// Dust hugging the ground is thin stuff, never the solid thing the column is, and there is less of it the
+// higher the burst was.
+float DustShows(Burst b, vec3 q, float soil)
+{
+    float low = smoothstep(0.02, 0.12, q.z);
+    return (1.0 - soil * (1.0 - low) * 0.965) * mix(1.0, b.Look.w, soil);
+}
+
+// The cloud's shadow on whatever the scene has here.
+float OnScene(Burst b, vec3 world, float jitter)
+{
+    if (b.Sun.z < 0.02) return 1.0;
+
+    vec3 from = ToLocal(b, world);
+    from.z = max(from.z, 0.0);
+    vec2 span = BoxSpan(b, from, b.Sun.xyz);
+    span.x = max(span.x, 0.0);
+    if (span.y <= span.x) return 1.0;
+
+    float tau = 0.0;
+    float each = (span.y - span.x) / 14.0;
+    for (int i = 0; i < 14; i++)
+    {
+        vec3 q = ToBox(b, from + b.Sun.xyz * (span.x + (float(i) + jitter) * each));
+        if (any(lessThan(q, vec3(0.0))) || any(greaterThan(q, vec3(1.0)))) continue;
+
+        float d = smoothstep(0.08, 0.45, mix(FilmDensity(b, q, b.Keys.x), FilmDensity(b, q, b.Keys.y), b.Keys.z));
+        if (d > 0.0) tau += d * each * DustShows(b, q, Matter(b, q, vec3(0.0)).x);
+    }
+
+    return exp(-min(tau * b.Fire.z * 0.2, 20.0));
+}
+
+void main()
+{
+    ivec2 size = imageSize(layerColor);
+    ivec2 block = ivec2(gl_GlobalInvocationID.xy) * MarchScale;
+    if (block.x >= size.x || block.y >= size.y) return;
+
+    // Which pixel of the square, round all of them in turn.
+    int turn = pc.Which.w % (MarchScale * MarchScale);
+    ivec2 at = MarchScale == 1 ? block : min(block + ivec2((turn + (turn >> 1)) & 1, turn >> 1), size - 1);
+
+    if (pc.Which.y != 0)
+    {
+        for (int y = 0; y < MarchScale; y++)
+            for (int x = 0; x < MarchScale; x++)
+            {
+                ivec2 p = block + ivec2(x, y);
+                if (p.x >= size.x || p.y >= size.y) continue;
+                imageStore(layerColor, p, vec4(0.0, 0.0, 0.0, p == at ? 1.0 : -1.0));
+                imageStore(layerDistance, p, vec4(0.0));
+            }
+    }
+
+    Burst b = bursts[pc.Which.x];
+    vec2 uv = (vec2(at) + 0.5) / vec2(size);
+    float depth = texelFetch(sceneDepth, at, 0).r;
+    vec3 dir = normalize(WorldAt(uv, 0.5));
+    float sceneT = depth > 0.0 ? length(WorldAt(uv, depth)) : 1.0e12;
+
+    // The ray in the film's axes. Level over the burst, so the ground's fall-away is taken at each point.
+    vec3 eye = ToLocal(b, vec3(0.0));
+    vec3 ahead = vec3(dot(dir, b.East.xyz), dot(dir, b.North.xyz), dot(dir, b.Up.xyz));
+    vec3 flatEye = eye - vec3(0.0, 0.0, dot(eye.xy, eye.xy) * b.Centre.w);
+    float sag = b.East.w * b.East.w * 2.0 * b.Centre.w;
+    vec2 span = BoxSpan(b, flatEye + vec3(0.0, 0.0, sag), ahead);
+    vec2 lower = BoxSpan(b, flatEye, ahead);
+    span = vec2(max(min(span.x, lower.x), 0.0), min(max(span.y, lower.y), sceneT));
+
+    float jitter = Dither(at, pc.Which.w);
+    withinCell = vec3(Dither(at + 17, pc.Which.w), Dither(at.yx + 41, pc.Which.w), Dither(at + ivec2(73, 7), pc.Which.w)) - 0.5;
+    float strength = clamp(b.Look.z, 0.0, 1.0);
+
+    // The shadow first: it is on the scene, behind everything marched below.
+    float lets = 1.0;
+    float shadowed = 1.0;
+    if (depth > 0.0 && sceneT < 40.0 * max(b.Look.x, b.Look.y))
+    {
+        float day = clamp(dot(SunAt(b, 0.0), vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+        float open = OnScene(b, dir * sceneT, jitter);
+        shadowed = 1.0 - (1.0 - open) * BurstShadow * smoothstep(0.0, 0.35, day) * strength;
+    }
+
+    vec3 light = vec3(0.0);
+    float depthSum = 0.0;
+    float depthWeight = 0.0;
+    vec4 view = vec4(0.0);
+    float weatherLets = 1.0;
+    vec3 sunlight = vec3(0.0);
+    int steps = 0;
+
+    if (span.y > span.x)
+    {
+        if (pc.Which.z != 0)
+        {
+            vec4 weather = textureLod(weatherColor, uv, 0.0);
+            PlaceWeather(uv, dir, sceneT, textureLod(weatherDistance, uv, 0.0).r * 1000.0, weather.a);
+        }
+
+        vec3 sunLow = SunAt(b, 0.0);
+        vec3 sunHigh = SunAt(b, b.Look.x);
+        vec3 skyLow = SkyAt(b, 0.0);
+        vec3 skyHigh = SkyAt(b, b.Look.x);
+        // What KSA's weather leaves of the sun at four heights, since a tall cloud stands through the deck.
+        vec4 weathers = vec4(0.0);
+        for (int i = 0; i < 4; i++)
+        {
+            vec3 there = b.Centre.xyz + b.Up.xyz * ((0.05 + 0.31 * float(i)) * b.Look.x);
+            weathers[i] = WeatherShadow(there, normalize(global.lighting.sunPosition.xyz - there));
+        }
+        weatherLets = weathers.y;
+        sunlight = sunLow;
+
+        // An overcast is not dark: what it stops of the sun it passes on downwards, spread over the whole sky.
+        float down = max(b.Sun.z, 0.0) * BurstSun / 3.14159265;
+        vec3 bounced = Earth * sunLow * (down * mix(DeckPasses, 1.0, weathers.x) * 0.25);
+        float c = dot(ahead, b.Sun.xyz);
+
+        // The fire as a lamp over everything it does not shine through: the skirt, the stem and the ground haze.
+        vec3 lamp = Held(Glowing(b.Fire.x * 0.92) * (b.Fire.y * BurstFire));
+        float lampReach = 0.8 * b.Look.y;
+        vec3 lampAt = vec3(b.Seat.zw * 0.4, b.Look.x - 0.85 * b.Look.y);
+
+        // Fine enough to find the skin of a lump, coarser where a step is less than a pixel's width.
+        float pixel = 2.0 * length(WorldAt(uv + vec2(0.0, 1.0 / float(size.y)), 0.5) / length(WorldAt(uv + vec2(0.0, 1.0 / float(size.y)), 0.5)) - dir);
+        float least = 0.014 * min(2.0 * b.East.w, b.North.w);
+        float fine = 1.0 - smoothstep(0.004, 0.02, pixel * max(span.x, 1.0) / b.East.w);
+
+        float t = span.x + least * jitter;
+        for (; steps < MostSteps && t < span.y && lets > 0.01; steps++)
+        {
+            vec3 world = dir * t;
+            vec3 p = ToLocal(b, world);
+            float each = max(least, t * pixel);
+            if (p.z < 0.0) { t += each; continue; }
+
+            vec3 q = ToBox(b, p);
+            vec4 drift = DriftAt(b, q);
+            if (drift.w > each) { t += drift.w; continue; }
+
+            float e = Body(b, q, drift.xyz, fine);
+            if (e < 0.004) { t += each; continue; }
+
+            vec2 matter = Matter(b, q, drift.xyz);
+            vec2 baked = Baked(b, q);
+            float soil = matter.x;
+            float hot = matter.y;
+            float height = clamp(p.z / b.Look.x, 0.0, 1.0);
+
+            // The coarse volume, and the folds just in front of this point that it is too coarse to hold.
+            float tau = ShadeAt(b, q);
+            float one = 0.012 * b.North.w;
+            float two = 0.035 * b.North.w;
+            float close = Body(b, ToBox(b, p + b.Sun.xyz * one), drift.xyz, fine) * one * 1.4
+                          + Body(b, ToBox(b, p + b.Sun.xyz * two), drift.xyz, 0.0) * (two - one);
+            tau = 0.75 * tau + close * b.Fire.z * 0.6;
+
+            // The first scattering keeps its direction. Later ones forget it and soak further in.
+            float sun = 0.0;
+            float soak = 1.0;
+            float share = 1.0;
+            float lean = 0.55;
+            for (int o = 0; o < 4; o++)
+            {
+                sun += share * exp(-tau * soak) * (0.75 * Lobe(c, lean) + 0.25 * Lobe(c, -0.3 * lean));
+                soak *= 0.32;
+                share *= 0.55;
+                lean *= 0.5;
+            }
+
+            float at4 = clamp((height - 0.05) / 0.31, 0.0, 3.0);
+            int slot = min(int(at4), 2);
+            float under = mix(weathers[slot], weathers[slot + 1], at4 - float(slot));
+
+            float crease = 1.0 - 0.55 * exp(-e * 3.0);
+
+            // Vaporised bomb and the nitrogen it burned run red-brown; the water lifted condenses white over them.
+            float stain = Lumps(q * vec3(2.0, 2.0, 1.0 / b.Drift.z) * LumpsAcross * 0.30 + vec3(0.4, 0.8, 0.1));
+            float damp = b.Fire.w * BurstWhiteness * (0.25 + 1.5 * height * height) - 0.6 * hot;
+            damp = smoothstep(0.0, 1.0, damp * 1.25 - 0.5 * (stain - 0.2));
+            vec3 tint = mix(mix(FumeRed, FumeGrey, stain), Condensed, damp);
+            vec3 raised = mix(Earth * (0.75 + 0.5 * stain), Condensed * 0.9, b.Drift.y);
+            tint = mix(tint, raised, soil);
+
+            vec3 lit = mix(sunLow, sunHigh, height) * (sun * BurstSun * crease * under);
+            lit += mix(skyLow, skyHigh, height) * (BurstSky * baked.x * (0.55 + 0.45 * crease));
+            lit += sunLow * (down * DeckPasses * (1.0 - under) * baked.x * (0.55 + 0.45 * crease));
+            lit += bounced * (0.15 + 0.25 * baked.x) * (1.0 - 0.6 * height);
+            lit *= tint;
+
+            vec3 own = Glowing(300.0 + (b.Fire.x - 300.0) * pow(hot, 0.8)) * (b.Fire.y * BurstFire);
+            vec3 through = Glowing(b.Fire.x * 0.80) * (b.Fire.y * BurstFire * baked.y * 0.5) * tint;
+            lit += Held(own + through);
+
+            if (lamp.r > 0.05)
+            {
+                vec3 toLamp = lampAt - p;
+                float apart = max(length(toLamp), 1.0);
+                float far = max(apart / lampReach, 1.0);
+                float facing = exp(-3.0 * Body(b, ToBox(b, p + toLamp * (two / apart)), drift.xyz, 0.0));
+                lit += lamp * tint * (0.22 * (1.0 - smoothstep(0.0, 0.3, baked.y)) * facing * crease / (far * far));
+            }
+
+            float a = 1.0 - exp(-e * b.Fire.z * BurstThickness * each * DustShows(b, q, soil));
+            if (pc.Which.z != 0) a *= WeatherInFront(t);
+
+            light += lit * (a * lets);
+            if (DebugView != 0) view += vec4(exp(-tau), baked.x, hot, soil) * (a * lets);
+            depthSum += t * a * lets;
+            depthWeight += a * lets;
+            lets *= 1.0 - a;
+            t += each;
+        }
+    }
+
+    float covered = 1.0 - lets;
+    if (covered < 0.001 && shadowed > 0.999) return;
+
+    vec3 body = light;
+    if (depthWeight > 1.0e-4)
+    {
+        vec3 inscatter;
+        vec3 seenThrough;
+        AirInFront(dir * (depthSum / depthWeight), dir, inscatter, seenThrough);
+        body = light * seenThrough + inscatter * covered;
+    }
+
+    if (DebugView != 0)
+    {
+        float held = max(depthWeight, 1.0e-4);
+        body = DebugView == 1 ? vec3(covered)
+             : DebugView == 2 ? vec3(view.x / held)
+             : DebugView == 3 ? vec3(view.y / held)
+             : DebugView == 4 ? vec3(view.z / held)
+             : DebugView == 5 ? vec3(view.w / held)
+             : DebugView == 6 ? vec3(float(steps) / float(MostSteps))
+             : DebugView == 7 ? vec3(weatherLets * covered)
+             : sunlight * covered;
+    }
+
+    // Over whatever stands behind it, which was drawn first.
+    float shows = mix(1.0, lets, strength);
+    vec4 layer = imageLoad(layerColor, at);
+    imageStore(layerColor, at, vec4(layer.rgb * shows + body * strength, layer.a * shows * shadowed));
+
+    if (covered * strength > 0.02)
+    {
+        imageStore(layerDistance, at, vec4(depthSum / max(depthWeight, 1.0e-4)));
+    }
+    else if (shadowed < 0.98 && imageLoad(layerDistance, at).r <= 0.0)
+    {
+        // A shadow alone is on the ground, and is reprojected from there.
+        imageStore(layerDistance, at, vec4(sceneT));
+    }
+}

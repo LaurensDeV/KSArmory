@@ -19,7 +19,7 @@ public class ShaderTunablesTests
         string dir = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "KSArmory", "Shaders");
         Dictionary<string, (int, double)> found = [];
 
-        foreach (string file in Directory.GetFiles(dir, "*.comp"))
+        foreach (string file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
         {
             foreach (Match m in Declared.Matches(File.ReadAllText(file)))
             {

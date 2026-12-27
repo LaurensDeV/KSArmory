@@ -759,7 +759,7 @@ internal sealed class ChaseCamera : IViewPose
         {
             if (!KsaWorld.TryGroundAnchorEcl(_observedGround, _burstAnchor, out double3 burst, out _)) return false;
 
-            double3 top = burst + (_poseUp * (ChaseView.CloudHeightNow(_observedCharge, _burstAge, _observedHeight)
+            double3 top = burst + (_poseUp * (NuclearClouds.HeightNow(_observedCharge, _burstAge, _observedHeight)
                                               - _observedHeight));
             (forward, fovDeg) = ChaseView.Frame(burst - eye, top - eye, floor, maxFovDeg);
         }

@@ -48,6 +48,7 @@ internal static class CloudPass
     // rather than beside it: the pass's own total is the outer regions, and a stage tagged with the
     // outer tag is counted twice.
     private static readonly ProfilerTag MarksTag = new("KSArmory Cloud: marks"u8);
+    private static readonly ProfilerTag ShadeTag = new("KSArmory Cloud: shade"u8);
     private static readonly ProfilerTag MarchTag = new("KSArmory Cloud: march"u8);
     private static readonly ProfilerTag ResolveTag = new("KSArmory Cloud: resolve"u8);
     private static readonly ProfilerTag FrontsTag = new("KSArmory Cloud: fronts"u8);
@@ -161,6 +162,10 @@ internal static class CloudPass
         public readonly List<(RenderImage? Colour, RenderImage? Distance, object? Shadows, ComputePipelineWrapper Pipeline)>
             Clouds = [];
 
+        // The same for the bursts drawn from a film.
+        public readonly List<(RenderImage? Colour, RenderImage? Distance, object? Shadows, ComputePipelineWrapper Pipeline)>
+            Bursts = [];
+
         // What reprojects the history: the view it was drawn from and where its reference cloud
         // stood against the camera then. Only good for the frame straight after.
         public long Frames;
@@ -168,6 +173,7 @@ internal static class CloudPass
         public float4x4 LastViewProjection;
         public int LastSerial;
         public double3 LastCentre;
+        public BurstFilm.Frame? LastDrawn;
     }
 
     private static readonly Dictionary<int, View> _views = [];
@@ -263,6 +269,7 @@ internal static class CloudPass
         }
         foreach (var beam in view.Beams) BuryPipeline(beam.Pipeline);
         foreach (var cloud in view.Clouds) BuryPipeline(cloud.Pipeline);
+        foreach (var burst in view.Bursts) BuryPipeline(burst.Pipeline);
     }
 
     private static void BuryPipeline(ComputePipelineWrapper? pipeline)
@@ -495,6 +502,8 @@ internal static class CloudPass
                 _tunedGeneration = ShaderTunables.Generation;
             }
             if (_threw) return;
+
+            BurstVolumes.UploadAhead();
 
             View view = ViewFor(viewport, colour, width, height);
             view.Frames++;
@@ -764,6 +773,8 @@ internal static class CloudPass
 
             _order.Sort(static (a, b) => b.DistanceSq.CompareTo(a.DistanceSq));
 
+            ComputePipelineWrapper? film = FilmFor(view, depth, weatherColour, weatherDistance, shadowFixed, shadowFrame, shadows);
+
             // Written into the layer rather than the scene, so the resolve can blend it with last
             // frame's. The layer's own images go to a storage layout here, every frame, through
             // KSA's tracked state.
@@ -773,9 +784,19 @@ internal static class CloudPass
             toLayer.Add(view.LayerDistance, ImageBarrierInfo.Presets.StorageReadWriteC);
             toLayer.SubmitAndFlush(commandBuffer);
 
+            if (film is not null)
+            {
+                using (commandBuffer.TagRegion(GpuTag))
+                using (commandBuffer.TagRegion(ShadeTag))
+                {
+                    if (BurstVolumes.Shade(commandBuffer, viewport, camera, frameIndex, tint, _order) != _order.Count) film = null;
+                }
+            }
+
             int drawn = 0;
             int reference = 0;
             double3 referenceCentre = default;
+            BurstFilm.Frame? referenceDrawn = null;
 
             using (commandBuffer.TagRegion(GpuTag))
             {
@@ -854,6 +875,17 @@ internal static class CloudPass
                     // covers the screen at that grid's size.
                     using (commandBuffer.TagRegion(MarchTag))
                     {
+                        if (film is not null)
+                        {
+                            BurstVolumes.March(commandBuffer, viewport, camera, film, n, drawn == 0, weather, view.Frames,
+                                               width, height);
+                            drawn++;
+                            reference = NuclearClouds.SerialAt(_order[n].Index);
+                            referenceCentre = centre;
+                            referenceDrawn = BurstVolumes.DrawnAs(n);
+                            continue;
+                        }
+
                         int scale = Math.Max((int)ShaderTunables.ValueOf(ShaderTunables.MarchScale, 1.0), 1);
                         int across = (width + scale - 1) / scale;
                         int down = (height + scale - 1) / scale;
@@ -873,7 +905,7 @@ internal static class CloudPass
                 {
                     using (commandBuffer.TagRegion(ResolveTag))
                     {
-                        Resolve(commandBuffer, viewport, camera, view, reference, referenceCentre);
+                        Resolve(commandBuffer, viewport, camera, view, reference, referenceCentre, referenceDrawn);
                     }
                 }
 
@@ -914,7 +946,9 @@ internal static class CloudPass
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     private struct ResolvePush
     {
-        public float4x4 InvViewProj;
+        public float4 Ray;             // the middle of the view, and the least of each frame that is new
+        public float4 RayAcross;
+        public float4 RayUp;
         public float4x4 Reproject;     // zero when there is no history to reproject
     }
 
@@ -923,7 +957,7 @@ internal static class CloudPass
     // gap or a different reference leaves it pointing at the wrong place, and the current layer
     // alone is then the answer, grain and all, for a frame.
     private static void Resolve(CommandBuffer commandBuffer, IViewport viewport, Camera camera, View view,
-                                int reference, double3 referenceCentre)
+                                int reference, double3 referenceCentre, BurstFilm.Frame? drawn)
     {
         int from = view.Parity;
         int to = 1 - from;
@@ -941,11 +975,27 @@ internal static class CloudPass
         history.Add(view.History[to], ImageBarrierInfo.Presets.StorageReadWriteC);
         history.SubmitAndFlush(commandBuffer);
 
+        // A growing cloud's history is where the cloud was when it was that much smaller, and the faster it is
+        // changing the less of it is still true.
+        double shrink = 1.0;
+        double changed = 0.0;
+        if (continues && drawn is { } now && view.LastDrawn is { } last && last.TopMetres > 0.0 && now.TopMetres > 0.0)
+        {
+            shrink = Math.Clamp(last.TopMetres / now.TopMetres, 0.5, 2.0);
+            changed = Math.Abs(now.LogTime - last.LogTime);
+        }
+
+        float4x4 toWorld = camera.VPInv.viewProjection;
+        float ahead = toWorld.Z.W + toWorld.W.W < 0f ? -1f : 1f;
+        float4 middle = (toWorld.Z + toWorld.W) * ahead;
+
         ResolvePush push = new()
         {
-            InvViewProj = camera.VPInv.viewProjection,
+            Ray = new float4(middle.X, middle.Y, middle.Z, (float)Math.Min(changed * NewPerLogTime, 1.0)),
+            RayAcross = toWorld.X * ahead,
+            RayUp = toWorld.Y * ahead,
             Reproject = continues
-                            ? Reprojection(view.LastViewProjection, view.LastCentre - referenceCentre)
+                            ? Reprojection(view.LastViewProjection, view.LastCentre - (referenceCentre * shrink), shrink)
                             : default,
         };
 
@@ -957,13 +1007,18 @@ internal static class CloudPass
         view.LastViewProjection = camera.MVP.viewProjection;
         view.LastSerial = reference;
         view.LastCentre = referenceCentre;
+        view.LastDrawn = drawn;
     }
 
-    // Last frame's view-projection, applied after moving a point by how far the cloud's centre has
-    // shifted against the camera since: a point on the cloud keeps its place against the burst, and
+    // How much of a frame is new for each unit of the film's log time since the last. The cloud turns over by
+    // about its own width a unit, so this keeps what the history smears under a few pixels.
+    private const double NewPerLogTime = 150.0;
+
+    // Last frame's view-projection, applied after scaling and moving a point by how the cloud has grown and
+    // its centre shifted against the camera since: a point on the cloud keeps its place against the burst, and
     // the burst rides the planet at 30 km/s. Row-vector, as the camera's own EgoToClipDouble is:
     // translating first adds the shift times the first three rows to the fourth.
-    private static float4x4 Reprojection(float4x4 lastViewProjection, double3 shift)
+    private static float4x4 Reprojection(float4x4 lastViewProjection, double3 shift, double scale)
     {
         double4x4 m = double4x4.Unpack(in lastViewProjection);
 
@@ -971,6 +1026,10 @@ internal static class CloudPass
         m.M42 += (shift.X * m.M12) + (shift.Y * m.M22) + (shift.Z * m.M32);
         m.M43 += (shift.X * m.M13) + (shift.Y * m.M23) + (shift.Z * m.M33);
         m.M44 += (shift.X * m.M14) + (shift.Y * m.M24) + (shift.Z * m.M34);
+
+        m.M11 *= scale; m.M12 *= scale; m.M13 *= scale; m.M14 *= scale;
+        m.M21 *= scale; m.M22 *= scale; m.M23 *= scale; m.M24 *= scale;
+        m.M31 *= scale; m.M32 *= scale; m.M33 *= scale; m.M34 *= scale;
 
         return float4x4.Pack(in m);
     }
@@ -2054,7 +2113,7 @@ internal static class CloudPass
     // A host-visible storage buffer of count Ts, or null with no allocator. Read by reflection and
     // used through the interface: the allocator's own type implements one from Brutal.Vulkan.Vma,
     // which this mod does not reference.
-    private static BufferEx? HostBuffer<T>(string name, int count) where T : unmanaged
+    internal static BufferEx? HostBuffer<T>(string name, int count) where T : unmanaged
     {
         if (typeof(Renderer).GetProperty("Allocator")?.GetValue(Program.GetRenderer()) is not IBufferAllocator allocator)
         {
@@ -2452,9 +2511,11 @@ internal static class CloudPass
             {
                 InvViewProj = camera.VPInv.viewProjection,
                 // The ball's radius, so the shader can ask how much of it the eye can see, and
-                // whether it is a thin-air burst's debris shell, which the halo must not paint over.
+                // whether it is a thin-air burst's debris shell, which the halo must not paint over, and how
+                // brightly a simulated one still shows.
                 AgeStrengthWind = new float4((float)ballRadius,
-                                             NuclearClouds.BallIsThin(BurstFlash.SourceIndex) ? 1f : 0f, 0f, 0f),
+                                             NuclearClouds.BallIsThin(BurstFlash.SourceIndex) ? 1f : 0f,
+                                             (float)NuclearClouds.FireShows(BurstFlash.SourceIndex), 0f),
                 CentreRadius = new float4((float)source.X, (float)source.Y, (float)source.Z, 0f),
                 // The halo's level, how violet the flash still is, and the halo's colour ride in
                 // floats a flash has no other use for.
@@ -2542,7 +2603,7 @@ internal static class CloudPass
     }
 
     // One compute-write to compute-read barrier, so a dispatch sees what the one before it wrote.
-    private static void Hazard(CommandBuffer commandBuffer)
+    internal static void Hazard(CommandBuffer commandBuffer)
     {
         Span<VkMemoryBarrier2> one = stackalloc VkMemoryBarrier2[1];
         BarrierBatch batch = new(one, default, default);
@@ -2615,6 +2676,33 @@ internal static class CloudPass
         BuildFailed = false;
         Log.Info($"cloud pass: built against {ShaderId}, module {shader.Shader?.VkHandle ?? 0:X}");
         return true;
+    }
+
+    // The pipeline that marches the baked bursts in this view, or null while the films are not up.
+    private static ComputePipelineWrapper? FilmFor(View view, IRenderImage depth, RenderImage? weatherColour,
+                                                   RenderImage? weatherDistance, VkBuffer shadowFixed,
+                                                   VkBuffer shadowFrame, object? shadows)
+    {
+        if (!BurstVolumes.Prepare()) return null;
+
+        foreach ((RenderImage? c, RenderImage? d, object? s, ComputePipelineWrapper p) in view.Bursts)
+        {
+            if (ReferenceEquals(c, weatherColour) && ReferenceEquals(d, weatherDistance) && ReferenceEquals(s, shadows)) return p;
+        }
+
+        using Specialization tuned = new();
+        if (BurstVolumes.BuildMarch(view.LayerColour, view.LayerDistance, depth,
+                                    (IRenderImage?)weatherColour ?? view.LayerDistance,
+                                    (IRenderImage?)weatherDistance ?? view.LayerDistance,
+                                    shadowFixed, shadowFrame, tuned.Info) is not { } built) return null;
+
+        if (view.Bursts.Count >= MostPipelines)
+        {
+            BuryPipeline(view.Bursts[0].Pipeline);
+            view.Bursts.RemoveAt(0);
+        }
+        view.Bursts.Add((weatherColour, weatherDistance, shadows, built));
+        return built;
     }
 
     // Binds the cloud pipeline with the bindless textures, this viewport's atmosphere LUTs, and its

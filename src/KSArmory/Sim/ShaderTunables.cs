@@ -69,6 +69,13 @@ public static class ShaderTunables
         new("OctaveShare", 38, 0.5),
         new("PowderStrength", 39, 0.75),
         new("GroundShadowDepth", 40, 0.65),
+        new("BurstSun", 41, 24.0),
+        new("BurstSky", 42, 1.0),
+        new("BurstFire", 43, 1.0),
+        new("BurstFireMost", 44, 60.0),
+        new("BurstShadow", 45, 0.75),
+        new("BurstWhiteness", 46, 1.0),
+        new("BurstThickness", 47, 1.0),
     ];
 
     private static readonly Dictionary<string, double> Overrides = new(StringComparer.OrdinalIgnoreCase);

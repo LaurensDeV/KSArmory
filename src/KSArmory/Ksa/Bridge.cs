@@ -40,7 +40,7 @@ internal sealed class Bridge : IViewPose
     private static readonly string[] ShaderIds =
         ["KSArmoryCloudCompute", "KSArmoryCloudResolveCompute", "KSArmoryShockCompute",
          "KSArmoryFireLightCompute", "KSArmoryRingCompute", "KSArmoryHoleCompute", "KSArmoryLeakCompute",
-         "KSArmoryTracerCompute", "KSArmoryBeamCompute"];
+         "KSArmoryTracerCompute", "KSArmoryBeamCompute", "KSArmoryBurstCompute", "KSArmoryBurstShadeCompute"];
 
     public Bridge(Config config, Func<Vehicle?, WeaponSystem?> systemFor,
                   Func<IEnumerable<WeaponSystems.Entry>> systems, Func<IReadOnlyList<WeaponSystem>> loose,

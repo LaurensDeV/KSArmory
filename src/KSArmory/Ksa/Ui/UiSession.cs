@@ -178,8 +178,15 @@ internal sealed partial class Ui
         }
 
         ImGui.Checkbox("Mushroom clouds", ref _config.NuclearClouds);
-        Tip("On: a nuclear burst leaves a cloud standing, at 6-8 ms a frame. "
+        Tip("On: a nuclear burst leaves a cloud standing, at 2-4 ms a frame while it is in view. "
             + "Off: the burst does the same damage and leaves nothing behind.");
+
+        if (_config.NuclearClouds)
+        {
+            ImGui.Checkbox("Clouds from a simulation", ref _config.SimulatedClouds);
+            Tip("On: a cloud is played back from a fluid simulation, which takes 120 MB of video memory "
+                + "from the first nuclear weapon on. Off: it is drawn from a formula instead.");
+        }
 
         ImGui.Checkbox("High bursts send a red wave", ref _config.RedWave);
         Tip("A burst 60 km up or higher sends a faint red sphere out through the upper air for "

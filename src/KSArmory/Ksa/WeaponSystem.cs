@@ -747,6 +747,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             Launcher = part;
             Profile = profile;
             (Munition, Sensor) = Catalogue.LoadoutFor(profile);
+            if (Munition.ChargeKg >= MushroomCloud.ThresholdKg) BurstVolumes.Want();
             if (_roundsAs is { } flown && flown.Name == Munition.Name) Munition = flown;
             profile.ConfigureTurret(Turret);
 

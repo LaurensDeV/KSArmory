@@ -12,6 +12,9 @@ was calibrated and why, and the raymarch reads the same shape (`MushroomCloud.At
 and `Shaders/KSArmoryCloud.comp` are the drawing, `docs/NUKE-VFX-PHASE0.md` the route there.
 `Ksa/Fireball.cs` is now the fireball's light alone; the ball is drawn by the cloud pass.
 
+**And over a body with air that raymarch now draws a simulation** rather than the shape below:
+`docs/BURST-FILMS.md`. The shape still sizes it, and is what draws with **Clouds from a simulation** off.
+
 **Its geometry has been deleted with it** — `CapPoint`, `Lobe`, `PhaseOffset`, `LeanAt`, the
 skirt tube and everything that only ever placed a pen, with their tests
 (`ALobedRingStillCloses`, `TheCapStaysOverTheColumn` among them). Where *What was built* below names

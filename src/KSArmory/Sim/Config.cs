@@ -227,6 +227,12 @@ public sealed class Config
     public float ShaderPass = 1f;
 
     /// <summary>
+    /// Draw nuclear clouds from the simulations the mod ships. Off draws the shader's own cloud, which
+    /// needs none of their 120 MB of video memory.
+    /// </summary>
+    public bool SimulatedClouds = true;
+
+    /// <summary>
     /// How bright a gun round with no tracer is drawn in daylight, against a tracer's 24: a faint grey
     /// streak so the stream between tracers reads. It fades with the sun (<see cref="TracerLook.Daylight"/>).
     /// Zero draws only the tracers.

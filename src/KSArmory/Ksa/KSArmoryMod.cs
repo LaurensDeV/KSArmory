@@ -155,6 +155,7 @@ public sealed class KSArmoryMod
         // Before anything asks KSA to compile a shader: the generated header names this machine's
         // own install, and a .comp that includes it will not compile until it is there.
         CoreShaderInclude.Write(mod.DirectoryPath);
+        BurstVolumes.Install(mod.DirectoryPath);
 
         Log.Info($"loading (mod id: {mod.Id})");
 
@@ -606,6 +607,7 @@ public sealed class KSArmoryMod
             ScreenRings.BeginFrame();
             GroundSplats.Paint();
             BulletHoles.Enabled = _config.BulletHoles;
+            BurstVolumes.Enabled = _config.SimulatedClouds;
             Leaks.Enabled = _config.TankLeaks;
             KsaWorld.WallDamageScale = _config.DamageScale;
             BulletHoles.Prune();

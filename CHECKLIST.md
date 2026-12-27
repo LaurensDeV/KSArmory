@@ -1958,6 +1958,24 @@ the stand-off.
 - [ ] A conventional burst still holds 3 s — a cannon putting one round into a drone must not take
       the view away for the next one.
 
+### 7.1f3a The cloud played back from a simulation
+
+`docs/BURST-FILMS.md`. Looked at on 2026.12.16.6121 through the bridge's bursts, at 1280 × 720 on an RTX 3060.
+
+- [x] It draws at 0.3 kt, 20 kt and 5 Mt, on the ground and 600 m up, over desert, a coast and the sea, by day
+      with the sun at 14° and at night, and two bursts stand in one picture.
+- [x] It costs less than the shader's own cloud from the same view: **1.7 ms against 3.8**, and 3.6 against 4.0
+      filling the screen.
+- [x] It flickers less at 0.02x: 0.17 levels a frame on bright pixels against 0.50.
+- [x] A B61 dropped from 3 km (`drop:3000,30` with the clouds and the chase on): the chase cut to its observer 3.7 km
+      out and held fireball, cap and stem in frame for the 57 s it watches.
+- [x] The films are on the card while the save loads, 21 ms, and not on the frame of the flash.
+- [ ] The Mk 21s and a pack's nuclear weapon, fired rather than set off by the bridge.
+- [x] A save with no nuclear weapon in it (`5inch_gun`) loads none of the films.
+- [ ] An 8 GB card, and Linux.
+- [x] **Clouds from a simulation** off gives the older cloud, and back on the new one, with a burst standing. Set
+      through the bridge; the tick box itself has not been clicked.
+
 ### 7.1f4 The cloud drawn by this mod's own shader, and the burst where there is no air
 
 **Flown on 2026.9.10.5438.** The column is no longer walked with smoke pens: `Ksa/CloudPass.cs`

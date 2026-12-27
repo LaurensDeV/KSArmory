@@ -1,0 +1,58 @@
+#version 450
+
+// How much cloud stands between each part of a burst and the sun, into a slot of one shared volume.
+//
+// Marched once a frame for a coarse grid rather than again from every sample of every pixel, which is what
+// lets KSArmoryBurst.comp shadow the whole cloud with itself for one lookup.
+
+layout (local_size_x = 8, local_size_y = 8, local_size_z = 4) in;
+
+layout (set = 1, binding = 0, R16f) uniform writeonly image3D shade;
+layout (set = 1, binding = 1) uniform sampler3D groundDensity;
+layout (set = 1, binding = 2) uniform sampler3D groundDrift;
+layout (set = 1, binding = 3) uniform sampler3D airDensity;
+layout (set = 1, binding = 4) uniform sampler3D airDrift;
+layout (set = 1, binding = 5) uniform sampler3D detail;
+
+#include "Content/KSArmoryBurst.glsl"
+
+layout (set = 1, binding = 6, std430) readonly buffer Bursts { Burst bursts[]; };
+
+layout (push_constant) uniform PushConstants { ivec4 Which; } pc; // the burst's index, the slices of a slot
+
+const int Steps = 26;
+
+void main()
+{
+    Burst b = bursts[pc.Which.x];
+    ivec3 size = ivec3(imageSize(shade).xy, pc.Which.y);
+    ivec3 cell = ivec3(gl_GlobalInvocationID);
+    if (any(greaterThanEqual(cell, size))) return;
+
+    vec3 q = (vec3(cell) + 0.5) / vec3(size);
+    ivec3 into = cell + ivec3(0, 0, int(b.Sun.w) * size.z);
+
+    // The box is flat in the film and leaned in the world; what matters to a shadow is the ray in the film.
+    float high = b.North.w;
+    vec3 across = vec3(2.0 * b.East.w, 2.0 * b.East.w, high);
+    vec3 dir = b.Sun.xyz / across;
+
+    vec3 inv = 1.0 / mix(dir, vec3(1.0e-9), lessThan(abs(dir), vec3(1.0e-9)));
+    vec3 leaves = max(-q * inv, (1.0 - q) * inv);
+    float far = max(min(min(leaves.x, leaves.y), leaves.z), 0.0);
+
+    float tau = 0.0;
+    float nearer = 0.0;
+    for (int i = 0; i < Steps; i++)
+    {
+        float further = far * pow(float(i + 1) / float(Steps), 1.5);
+        float at = 0.5 * (nearer + further);
+        vec3 there = q + dir * at;
+        vec4 drift = DriftAt(b, there);
+        if (drift.w <= 0.0) tau += Body(b, there, drift.xyz, 0.0) * (further - nearer);
+        nearer = further;
+        if (tau * b.Fire.z > 40.0) break;
+    }
+
+    imageStore(shade, into, vec4(min(tau * b.Fire.z, 60.0)));
+}
