@@ -1219,8 +1219,8 @@ internal static class CloudPass
                 TileWidth = new float4(tile.OriginX, tile.OriginY, RingHalfWidthPixels, dashes),
             };
 
-            // A splat has no dashes, so their slot says whether the pre-pass normal can be read.
-            if (splat) push.TileWidth.W = prePassTrusted ? 1f : 0f;
+            // Neither has dashes, so their slot says whether the pre-pass normal can be read.
+            if (splat || (inner < 0.0 && minor <= 0.0)) push.TileWidth.W = prePassTrusted ? 1f : 0f;
 
             // An ellipse: both directions packed into the four floats the up and the inner ring
             // take, and the short radius where the dashes go, negative to say which this is.

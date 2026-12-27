@@ -273,6 +273,20 @@ public class TailKitReachTests(ITestOutputHelper Out)
         Assert.Equal(0.0, reach.RadiusMetres);
     }
 
+    [Fact]
+    public void AnUnguidedStoreStillHasALanding()
+    {
+        double3 from = new(PlanetRadius + 5000.0, 0, 0);
+        double3 along = new(0, 120.0, 0);
+
+        TailKitReach dumb = Reach(Bomb(GuidanceMode.None), from, along);
+        TailKitReach kit = Reach(Bomb(), from, along);
+
+        Assert.True(kit.Known);
+        Assert.Equal(kit.SecondsToGo, dumb.SecondsToGo, 6);
+        Assert.True(Vec.Len(kit.ImpactEcl - dumb.ImpactEcl) < 0.01);
+    }
+
     /// <summary>
     /// A store that has no landing inside the sight's horizon reports that rather than a region.
     /// Released in orbit a bomb keeps the craft's velocity and flies alongside it.

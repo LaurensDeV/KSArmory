@@ -26,14 +26,15 @@ layout (push_constant) uniform PushConstants
     mat4 InvViewProj;   // clip -> camera-relative world
     vec4 CentreRadius;  // the ring's centre, camera-relative, and its radius -- negative for a circle
                         // flat on the screen, its centre then in pixels and its gaps in z
-    vec4 UpInner;       // the local vertical there, and a second ring's radius, zero for none -- for an
-                        // ellipse, the vertical and the long axis each packed into two floats
+    vec4 UpInner;       // the local vertical there, and a second ring's radius, zero for none, negative
+                        // for a shaded patch -- for an ellipse, the vertical and the long axis each
+                        // packed into two floats
     vec4 Colour;        // the ink, and the brightness it keeps over the darkest ground -- negative for a
                         // paintball splat, minus one less its seed
     vec4 TileWidth;     // the tile's first pixel, the line's half-width in pixels, and dashes or zero --
                         // or minus an ellipse's short radius, which is what says it is one; a negative
-                        // half-width copies the scene into sceneCopy instead. On a splat, w is 1 where
-                        // prePassNormal can be read
+                        // half-width copies the scene into sceneCopy instead. On a splat or a patch, w
+                        // is 1 where prePassNormal can be read
 } pc;
 
 // A unit vector out of two floats, as CloudPass.OctahedralPack put it in.
@@ -152,6 +153,27 @@ float Line(float r, float R, float footprint, float halfWidth, out float border)
     border = 1.0 - smoothstep(halfWidth + 0.5, halfWidth + 1.5, px);
     return 1.0 - smoothstep(halfWidth - 0.5, halfWidth + 0.5, px);
 }
+
+#ifndef RING_MSAA
+// A soft tint over the ground inside R, strongest at its rim: a region rather than a line, so it cannot
+// be read as one of the rings. Off anything standing over the ground, the store being ridden included;
+// with no pre-pass to say what that is, off whatever stands past half the eye's own height.
+void Patch(ivec2 at, ivec2 size, vec3 p, vec3 up, float h, float r, float R, float footprint)
+{
+    float inside = 1.0 - smoothstep(R - footprint, R + footprint, r);
+    if (inside <= 0.0) return;
+
+    bool onGround = pc.TileWidth.w > 0.5 ? SplatOnGround(at, size, p, up, h)
+                                         : h < 0.5 * max(-dot(pc.CentreRadius.xyz, up), 0.0);
+    if (!onGround) return;
+
+    float rim = smoothstep(0.7, 1.0, r / R);
+    vec4 was = imageLoad(sceneColor, at);
+    float lit = dot(imageLoad(sceneCopy, at).rgb, vec3(0.2126, 0.7152, 0.0722));
+    vec3 tint = pc.Colour.rgb * max(lit * 2.5, pc.Colour.w * 4.0);
+    imageStore(sceneColor, at, vec4(mix(was.rgb, tint, inside * mix(0.16, 0.45, rim * rim)), was.a));
+}
+#endif
 
 void main()
 {
@@ -272,6 +294,12 @@ void main()
 #ifdef RING_MSAA
 }
 #else
+
+    if (!ellipse && pc.UpInner.w < 0.0)
+    {
+        Patch(at, size, p, up, h, r, R, footprint);
+        return;
+    }
 
     float halfWidth = pc.TileWidth.z;
     float border;

@@ -12,6 +12,9 @@ namespace KSArmory;
 /// </summary>
 internal static class GroundRings
 {
+    // What Inner holds for a shaded patch, which is what tells one from a ring here and in the shader.
+    private const double PatchInner = -1.0;
+
     // An ellipse carries its long axis's tip as a second ground anchor, so the axis turns with the
     // planet as the centre does; Minor is its short radius, and zero for a circle.
     private readonly record struct Ring(object Body, double3 Anchor, double Radius, double Inner, float4 Colour,
@@ -51,6 +54,9 @@ internal static class GroundRings
         _rings.Add(new Ring(body, anchor, radius, inner, colour, dashes));
         return true;
     }
+
+    /// <summary>A shaded patch inside <paramref name="radius"/> of a point on the ground, for a region rather than a place.</summary>
+    public static bool AddPatch(double3 centreEcl, double radius, float4 colour) => Add(centreEcl, radius, PatchInner, colour);
 
     /// <summary>
     /// An ellipse lying on the ground: <paramref name="majorEcl"/> is the long semi-axis as a vector,

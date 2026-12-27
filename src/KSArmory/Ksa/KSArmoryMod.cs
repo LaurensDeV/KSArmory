@@ -91,7 +91,10 @@ public sealed class KSArmoryMod
 
     // With no panel -- a headless run -- every craft keeps its sight.
     private bool ShowsSight(WeaponSystems.Entry e)
-        => _ui is null || ReferenceEquals(e.Craft, _ui.Focused);
+        => _ui is null || ReferenceEquals(e.Craft, _ui.Focused) || ReferenceEquals(e.Weapon, _chase.RiddenSystem);
+
+    // The solve behind the store the view is riding, or null while it rides nothing of a crewed system's.
+    private StoreReach? RiddenReach => _chase.RiddenSystem is WeaponSystem ridden ? _storeReach.GetValueOrDefault(ridden) : null;
 
     // IcbmOverlay already draws where it lands, and each sight solve is a flown trajectory a
     // climbing rocket would pay for the whole way up.
@@ -612,17 +615,22 @@ public sealed class KSArmoryMod
             KsaWorld.WallDamageScale = _config.DamageScale;
             BulletHoles.Prune();
             ShellTracers.BallBrightness = _config.BallRoundBrightness;
+            bool viewKeptClear = ChaseHud.KeepsClear(_chase, RiddenReach);
             foreach (WeaponSystems.Entry e in _roster.All)
             {
                 if (e.Policy.DrawBombSight && !FlyingABallisticShot(e.Weapon) && ShowsSight(e))
                 {
-                    // One pipper per weapon rather than per station: where the next release lands.
-                    if (_ui.AimsTheSight(e))
+                    // One pipper per weapon rather than per station: where the next release lands, which
+                    // is nothing to a view riding one already gone.
+                    if (_ui.AimsTheSight(e) && !_chase.HoldsMainView)
                     {
                         using (_budget.Measure("sight")) SightFor(e.Weapon).Draw(e.Weapon);
                     }
 
-                    using (_budget.Measure("store reach")) ReachFor(e.Weapon).Draw(e.Weapon);
+                    if (!viewKeptClear)
+                    {
+                        using (_budget.Measure("store reach")) ReachFor(e.Weapon).Draw(e.Weapon, _chase.Riding);
+                    }
                 }
             }
 
@@ -669,7 +677,7 @@ public sealed class KSArmoryMod
                 using (_budget.Measure("f-35b switch")) SwitchOverlay.Draw();
 
             // Only the brackets; the cameras were driven from StepOnce.
-            if (KsaWorld.InFlight) ChaseHud.Draw(_chase);
+            if (KsaWorld.InFlight) ChaseHud.Draw(_chase, RiddenReach);
 
             // After the panel, so a click on a window is not also a click on the world behind it.
             if (KsaWorld.InFlight)
@@ -680,7 +688,10 @@ public sealed class KSArmoryMod
                 _bursts.Draw(_config);
                 if (_roster.For(_ui.Focused) is { } aimed) _designator.Draw(aimed.Weapon, aimed.Policy);
                 if (_icbms?.For(_ui.Focused) is { } aimedSite) _sites.Draw(aimedSite);
-                TargetLock.Draw(_roster.For(_ui.Focused)?.Weapon, _heads?.Driving(_ui.Focused)?.Head);
+                if (!viewKeptClear)
+                {
+                    TargetLock.Draw(_roster.For(_ui.Focused)?.Weapon, _heads?.Driving(_ui.Focused)?.Head, _chase.Round);
+                }
             }
             // Asked of the claim, not the setting: the sight yields the view to the chase without
             // releasing it, and must not paint over the chase's picture.
@@ -915,9 +926,10 @@ public sealed class KSArmoryMod
                     using (_budget.Measure("sight solve")) SightFor(e.Weapon).Update(e.Weapon, _lastSimStep);
                 }
 
-                // Only a store falling with nothing marked has a reach worth solving; it clears itself
-                // for every other station.
-                using (_budget.Measure("reach solve")) ReachFor(e.Weapon).Update(e.Weapon);
+                // Only a store still steerable, or the one being ridden, has a fall worth solving; it
+                // clears itself for every other station.
+                IProjectile? ridden = ReferenceEquals(e.Weapon, _chase.RiddenSystem) ? _chase.Riding : null;
+                using (_budget.Measure("reach solve")) ReachFor(e.Weapon).Update(e.Weapon, ridden);
             }
             else
             {

@@ -224,7 +224,7 @@ A sight's **Fire laser** button (**LASER** on its camera window) turns on its la
 
 ### Bombs and the MIRV bus
 
-With a B61 selected, an orange ring shows where the bomb will land if you drop it now. After you drop it, a blue ring shows how far its fins can still move it; shift-click inside that ring to steer it.
+With a B61 selected, an orange ring shows where the bomb will land if you drop it now. After you drop it, a blue patch shows how far its fins can still move it; shift-click inside that patch to steer it. Follow the bomb down with the chase camera and you see only that patch, a white ring where it will land, and the seconds left; the ring turns red if your target is out of reach.
 
 The MIRV bus is flown by its own computer, on the **Ballistic** tab:
 

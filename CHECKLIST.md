@@ -2834,6 +2834,18 @@ the same band section 7.1b needs — fly one engagement and check both.
       `drop:1500,30,dumb,8`: `burst drawn` read 0.0 m from the ground it reached and 0.1 m over the
       terrain, against 274.7 m and 116.1 m with the burst left uncarried, and 0.4 m and 0.2 m with the
       craft alive. Photographed 1.6 s after each burst: the uncarried fireball hangs clear of the ground.
+- [x] Riding a B61 onto its mark, the ground carries a blue patch, a solid white ring with a dot and the
+      seconds left over it, and none of the pipper, the designation mark or the red brackets. The patch
+      shrinks inside the ring as the bomb falls, does not tint the bomb, and all of it is gone before the
+      cut to the observer. Flown 2026-12-27, `drop:3000,30` with the clouds and the chase on.
+- [x] Sent 9 km off 20 s into the fall (`drop:6000,30,guided,,,20@9000`), the ring moves there and turns
+      red with `out of reach` beside the seconds.
+- [x] Riding an unguided Mk 82 (`MK82 DROP`, `drop:1500,30,dumb`), the ring is where it lands, inside
+      brackets while it is a few pixels across, with no patch; the countdown at 23, 13 and 6 s all named
+      the second it hit.
+- [ ] By hand: shift-click inside the patch while riding the bomb, and the ring moves there. Shift-click
+      well outside it, and the ring stays with an amber `(next shot)` mark where you clicked.
+- [ ] The patch over the sea, at night, and in a camera window, where nothing says which pixels are ground.
 - [ ] Right-drag while a chase rides a bomb. The camera swings round it the way the orbit camera
       does — drag down to look from above — with the bomb staying where it was on screen and the
       cursor hidden while dragging. Let go: it stays a moment, then eases back behind the bomb in

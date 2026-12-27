@@ -6,7 +6,7 @@ namespace KSArmory;
 /// What a store already in the air can still do about where it lands: where it is coming down, and
 /// the region on the ground it can still be walked into.
 ///
-/// <para><b>One answer, three surfaces</b>: the ring on the ground, the line on the panel and the
+/// <para><b>One answer, three surfaces</b>: the patch on the ground, the line on the panel and the
 /// clause logged when a designation reaches a falling store all read this, as with
 /// <see cref="ReachDisplay"/>. Not <see cref="RoundReach"/>, which is the reaper.</para>
 ///
@@ -28,11 +28,12 @@ internal sealed class StoreReach
     // coast with no landing inside the sight's horizon.
     private const double UnsolvableIntervalSeconds = 2.0;
 
-    // The two painted on the ground, their alpha the brightness each keeps over dark ground.
-    // White and dashed rather than the pipper's solid orange: the pipper is where the next store
-    // lands, and this is one already falling.
+    // Painted on the ground, their alpha the brightness each keeps over dark ground. White and dashed
+    // rather than the pipper's solid orange: the pipper is where the next store lands, and this is one
+    // already falling. The one being ridden is solid, since the pipper is not drawn then.
     private static readonly float4 PaintedImpact = new(1.0f, 1.0f, 1.0f, 0.05f);
-    private static readonly float4 PaintedReach = new(0.45f, 0.85f, 1.0f, 0.05f);
+    private static readonly float4 PaintedMiss = new(1.0f, 0.12f, 0.06f, 0.05f);
+    private static readonly float4 PaintedReach = new(0.10f, 0.45f, 1.0f, 0.02f);
 
     // Its own, because it caches down one trajectory and the three flights here must not be shown
     // one another's last sample -- they deliberately end up in different places.
@@ -56,6 +57,12 @@ internal sealed class StoreReach
     private object? _body;
     private double3 _anchor;
 
+    // The store solved for, and how old it will be when it lands, which its own clock counts down to
+    // between solves.
+    private IProjectile? _store;
+    private double _landsAtAge = double.NaN;
+    private double _buildingLandsAtAge = double.NaN;
+
     /// <summary>What the last solve found. <c>Unreadable</c> until one has landed.</summary>
     public TailKitReach Latest { get; private set; }
 
@@ -64,6 +71,8 @@ internal sealed class StoreReach
     {
         Latest = default;
         _body = null;
+        _store = null;
+        _landsAtAge = double.NaN;
 
         // The part-built answer goes with it, or the next store inherits this one's axes.
         _building = default;
@@ -76,13 +85,19 @@ internal sealed class StoreReach
     /// <summary>
     /// Re-solves for the store the marks still steer (<see cref="WeaponSystem.Steerable"/>), at most
     /// every <see cref="SolveIntervalSeconds"/>. Any other store keeps its aim, so its reach is
-    /// nothing anyone can act on.
+    /// nothing anyone can act on, and only <paramref name="ridden"/> is worth a landing.
     /// </summary>
-    public void Update(WeaponSystem system)
+    public void Update(WeaponSystem system, IProjectile? ridden = null)
     {
         ArgumentNullException.ThrowIfNull(system);
 
-        if (system.Steerable is not { } store) { Clear(); return; }
+        IProjectile? unguided = ridden is { State: RoundState.Flying } && !ridden.Munition.SteersItsFall
+                                && FallView.Applies(ridden.Munition, ridden.Tube) ? ridden : null;
+        if ((system.Steerable ?? unguided) is not { } store) { Clear(); return; }
+
+        // Another store's landing is nowhere near this one's.
+        if (!ReferenceEquals(store, _store)) Clear();
+        _store = store;
 
         if (_sinceSolve.Elapsed.TotalSeconds < (_unsolvable ? UnsolvableIntervalSeconds
                                                             : SolveIntervalSeconds))
@@ -102,7 +117,7 @@ internal sealed class StoreReach
 
         // Every failure below leaves the last good answer standing, as the pipper does: a reset takes
         // three ticks to rebuild.
-        if (!reach.Known) return;
+        if (!reach.Known && reach.Hold != TailKitHold.Unguided) return;
         if (!KsaWorld.TryAnchorToGround(reach.ImpactEcl, out object? body, out double3 anchor)) return;
         if (system.Platform is null) return;
 
@@ -118,6 +133,27 @@ internal sealed class StoreReach
         Latest = reach;
         _body = body;
         _anchor = anchor;
+        _landsAtAge = _buildingLandsAtAge;
+    }
+
+    /// <summary>
+    /// Where one store is coming down and how long it has: on its mark where it has one, and where it
+    /// falls untouched where it has none. The time is not a number until this has flown that store.
+    /// </summary>
+    public bool TryFall(IProjectile round, out double3 landsAtEcl, out double secondsToGo, out bool misses)
+    {
+        ArgumentNullException.ThrowIfNull(round);
+
+        double3 untouched = default;
+        bool solved = ReferenceEquals(round, _store) && double.IsFinite(_landsAtAge)
+                      && KsaWorld.TryGroundAnchorEcl(_body, _anchor, out untouched, out _);
+        bool marked = TryAimEcl(round.Aimpoint, out double3 aim);
+
+        landsAtEcl = marked ? aim : untouched;
+        secondsToGo = solved ? _landsAtAge - round.Age : double.NaN;
+        misses = marked && solved
+                 && FallView.Misses(Latest with { ImpactEcl = untouched }, aim, Warhead.LethalRadius(round.Munition.ChargeKg));
+        return marked || solved;
     }
 
     /// <summary>The first store in the air that steers its own fall, whatever it is aimed at.</summary>
@@ -203,11 +239,19 @@ internal sealed class StoreReach
 
             if (_stage == 0)
             {
+                _buildingLandsAtAge = round.Age + _building.SecondsToGo;
                 _landingBody = _building.SecondsToGo > 0.0
                                && KsaWorld.TryAnchorToGround(_building.ImpactEcl, out object? body,
                                                              out _landingAnchor)
                                    ? body
                                    : null;
+            }
+
+            // An unguided store's landing is the whole of its answer.
+            if (_building.Hold == TailKitHold.Unguided)
+            {
+                _stage = 0;
+                break;
             }
 
             _stage = (_stage + 1) % 3;
@@ -217,12 +261,14 @@ internal sealed class StoreReach
     }
 
     /// <summary>
-    /// The landing, and the circle the kit can still walk it inside.
+    /// The landing, and the region the kit can still walk it inside, shaded rather than ringed so it is
+    /// not read as a second landing.
     ///
     /// <para>Drawn even when a designation is already inside the region: it shows how much reach is
     /// left, and shrinks as the time to go runs down.</para>
     /// </summary>
-    public void Draw(WeaponSystem system)
+    /// <param name="ridden">The round the main view is riding, whose landing is drawn solid.</param>
+    public void Draw(WeaponSystem system, IProjectile? ridden = null)
     {
         ArgumentNullException.ThrowIfNull(system);
 
@@ -231,31 +277,28 @@ internal sealed class StoreReach
         double3 impactEcl = default;
         bool landing = Latest.Known && KsaWorld.TryGroundAnchorEcl(_body, _anchor, out impactEcl, out _);
 
-        PaintFalling(system, landing ? impactEcl : null);
+        PaintFalling(system, landing ? impactEcl : null, ridden);
     }
 
-    // Every store of this launcher still falling, where it will land: onto its mark where it has
-    // one, and where it comes down untouched where it has none, which only the steerable store's
-    // solve knows. Round the steerable one, the reach its fins have left.
-    private void PaintFalling(WeaponSystem system, double3? untouched)
+    // Every store of this launcher still falling, where it will land. Round the steerable one, the reach
+    // its fins have left, first so the rings lie over it.
+    private void PaintFalling(WeaponSystem system, double3? untouched, IProjectile? ridden)
     {
+        if (system.Steerable is not null && untouched is { } centre)
+        {
+            GroundRings.AddPatch(centre, Latest.RadiusMetres, PaintedReach);
+        }
+
         double lethal = Warhead.LethalRadius(system.Munition.ChargeKg);
-        IProjectile? steerable = system.Steerable;
 
         foreach (IProjectile round in system.Rounds)
         {
-            if (round.State != RoundState.Flying || !round.Munition.SteersItsFall) continue;
+            bool isRidden = ReferenceEquals(round, ridden) && FallView.Applies(round.Munition, round.Tube);
+            if (round.State != RoundState.Flying || (!round.Munition.SteersItsFall && !isRidden)) continue;
+            if (!TryFall(round, out double3 landsAt, out _, out bool misses)) continue;
 
-            double3? at = TryAimEcl(round.Aimpoint, out double3 aim) ? aim
-                        : ReferenceEquals(round, steerable) ? untouched
-                        : null;
-
-            if (at is { } landsAt) GroundRings.Add(landsAt, lethal, 0.0, PaintedImpact, GroundRings.Dashed);
-        }
-
-        if (steerable is not null && untouched is { } centre)
-        {
-            GroundRings.Add(centre, Latest.RadiusMetres, 0.0, PaintedReach);
+            GroundRings.Add(landsAt, lethal, 0.0, isRidden && misses ? PaintedMiss : PaintedImpact,
+                            isRidden ? 0 : GroundRings.Dashed);
         }
     }
 

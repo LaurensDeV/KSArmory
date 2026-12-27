@@ -151,6 +151,15 @@ internal sealed class ChaseCamera : IViewPose
     /// <summary>The round being chased, or null.</summary>
     public IProjectile? Round => _round;
 
+    /// <summary>The round the eye is moving with, or null: not one whose arrival is being watched from where it stopped.</summary>
+    public IProjectile? Riding => _saved.Valid && !_watching ? _round : null;
+
+    /// <summary>
+    /// Seconds until the ridden round arrives, off its speed and the pull on it with no drag. NaN with
+    /// nothing to arrive at.
+    /// </summary>
+    public double ArrivesIn { get; private set; } = double.NaN;
+
     /// <summary>The player's look around the round being ridden; null while nothing is.</summary>
     public ChaseOrbit? Orbit => _saved.Valid && (_round is not null || _holding > 0.0) ? _orbit : null;
 
@@ -234,6 +243,7 @@ internal sealed class ChaseCamera : IViewPose
         _holding = 0.0;
         _round = null;
         Aim = null;
+        ArrivesIn = double.NaN;
         _blend = 1.0;
         _flightAtTake = 0.0;
         _behind = Behind;
@@ -577,6 +587,7 @@ internal sealed class ChaseCamera : IViewPose
 
         // Near enough the arrival to stop riding it and watch it go in, from where the eye is now.
         double arrival = ArrivalSeconds(system, round, aim, gravity, toGo);
+        ArrivesIn = arrival;
         if (ChaseView.StopsShort(arrival, round.VelocityLocal, gravity, round.Munition.ChargeKg)
             && system.TryRoundEffectEcl(round, out double3 drawn))
         {

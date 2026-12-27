@@ -14,7 +14,7 @@ internal enum TailKitHold
     /// <summary>There is a region, and it is <see cref="TailKitReach.RadiusMetres"/> across.</summary>
     Known,
 
-    /// <summary>The store has no kit: no region at all, not a small one.</summary>
+    /// <summary>The store has no kit: no region at all, not a small one, though it still has a landing.</summary>
     Unguided,
 
     /// <summary>
@@ -88,15 +88,19 @@ internal readonly record struct TailKitReach(
         ArgumentNullException.ThrowIfNull(munition);
         ArgumentNullException.ThrowIfNull(gravityAt);
 
+        double3 impact = carried.ImpactEcl;
+        double seconds = carried.SecondsToGo;
+
+        // Still a landing, which a view riding it down shows, and nothing round it to probe for.
         if (!munition.SteersItsFall)
         {
             alongMetres = 0.0;
             acrossMetres = 0.0;
-            return new(TailKitHold.Unguided, 0.0, Vec.Zero, 0.0);
+            if (stage > 0) return carried;
+            return Drop(null, out impact, out seconds)
+                       ? new(TailKitHold.Unguided, seconds, impact, 0.0)
+                       : new(TailKitHold.NoLanding, 0.0, Vec.Zero, 0.0);
         }
-
-        double3 impact = carried.ImpactEcl;
-        double seconds = carried.SecondsToGo;
 
         if (stage == 0)
         {

@@ -72,10 +72,15 @@ internal static class TargetLock
     ///
     /// <para>Drawn for the installation the panel is showing and no other.</para>
     /// </summary>
-    public static void Draw(WeaponSystem? system, OpticalHead? head)
+    /// <param name="ridden">
+    /// The round the main view is riding. A mark it is already flying at has its own on it, and any
+    /// other is left for the next release, without a range and speed that are the launcher's.
+    /// </param>
+    public static void Draw(WeaponSystem? system, OpticalHead? head, IProjectile? ridden = null)
     {
         Aimpoint aim = system?.Designation ?? head?.Designation ?? Aimpoint.Nothing;
         if (aim.Kind == AimpointKind.None) return;
+        if (ridden is not null && FallView.SamePlace(aim, ridden.Aimpoint)) return;
 
         string what = system is not null && system.Designation.Kind != AimpointKind.None
                           ? system.DesignationName
@@ -125,7 +130,8 @@ internal static class TargetLock
                                        + $"{(laid.GunLayRangeMetres - laid.GunLayShortMetres) / 1000.0:F1} km"
                                      : null;
 
-                DrawReadout(draw, at, what, range, closing, colour, beyond);
+                if (ridden is null) DrawReadout(draw, at, what, range, closing, colour, beyond);
+                else draw.AddText(new float2(at.X + TickOut + 6f, at.Y - TickIn), colour, $"{what} (next shot)");
             }
             else
             {

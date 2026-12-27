@@ -171,7 +171,7 @@ internal partial class Ui
 
         ImGui.TextColored(Grey, $"Bomb falling: {reach.SecondsToGo:F0} s left, can still move "
                                 + Distance.Say(reach.RadiusMetres));
-        Tip("Shift-click inside the blue ring to steer it there. Releasing the next bomb locks it.");
+        Tip("Shift-click inside the blue patch to steer it there. Releasing the next bomb locks it.");
     }
 
     // A reason that holds only automatic fire reads Ready, with the reason in grey while auto-engage is on.

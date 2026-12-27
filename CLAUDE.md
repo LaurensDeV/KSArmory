@@ -641,7 +641,15 @@ the next rack's bomb unguided. Every station runs on the selected one's settings
 (`ShareStationSettings`), and the pipper is drawn once, for the station the trigger reaches next.
 Eight racks otherwise drew eight sights and flew eight copies of one fall. Every store still
 falling gets a **dashed white** lethal ring where it will land, so it cannot be mistaken for the
-pipper's solid orange one, and the store released last gets its blue reach ring too.
+pipper's solid orange one, and the store released last gets a **blue patch** over the ground its fins
+can still reach: shaded rather than ringed, so it is not read as a second landing.
+
+**A view riding a store shows that store's fall and nothing else of ours on the ground**
+(`Sim/FallView.cs`): the patch, its lethal ring solid with a dot at the middle, and the seconds left,
+the ring red where the mark is past the fins by more than the charge reaches. The pipper is about the
+next release and the designation mark's range is the launcher's, so neither draws; a mark the store did
+not take still does, or a refused shift-click would show nothing. All of it clears two seconds out and
+through the hold on the burst.
 
 **The Components tab is sectioned by kind of part, not by role.** A rack is a launcher, a release
 and a sight, so sectioning by role listed it under three headings; one section per kind holds all
@@ -1132,9 +1140,9 @@ nothing steerable once anything had been marked, because a mark stays for the ne
 **And only onto a place its fins can still reach** (`StoreRetarget.Reaches`). Steered at one they
 cannot, a store closes on it — flown, a place 6 km out from a 5 km release closes to 4.1 km — and
 lands in between on nothing, where it would have hit what it was already sent at. The mark still
-stands for the next release, and the log says which store kept its aim. That makes the reach ring a
+stands for the next release, and the log says which store kept its aim. That makes the reach patch a
 decision rather than a readout, so it has to stay a floor, and the drop scenario's `again` send is
-the one designation allowed past it: a store sent further than the ring claims is the only in-game
+the one designation allowed past it: a store sent further than the patch claims is the only in-game
 evidence that it is one.
 
 **A store with no proximity fuse must not hold the world to a proximity fuse's step.**
