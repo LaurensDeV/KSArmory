@@ -307,10 +307,16 @@ def reload_shaders() -> str:
     src = REPO / "src" / "KSArmory" / "Shaders"
     dst = user_dir() / "mods" / "KSArmory" / "Shaders"
     want = {}
-    for f in src.glob("*.comp"):
-        shutil.copy2(f, dst / f.name)
-        with open(dst / f.name, "rb+") as out:
+
+    # The includes first: the game reports only what it compiles, so nothing below can tell a stale one.
+    for f in [*src.glob("Content/*.glsl"), *src.glob("*.comp")]:
+        to = dst / f.relative_to(src)
+        to.parent.mkdir(exist_ok=True)
+        shutil.copy2(f, to)
+        with open(to, "rb+") as out:
             os.fsync(out.fileno())
+        if f.suffix != ".comp":
+            continue
         want[f.name] = (f.stat().st_size, hashlib.sha1(f.read_bytes()).hexdigest()[:12])
 
     for attempt in range(8):
