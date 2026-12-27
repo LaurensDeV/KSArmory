@@ -289,7 +289,7 @@ A motor with more than one stage lists the extra stages as `<Stage>` children. `
 | `SprayHalfWidthDeg` | number | `10` | Half the band's width either side of `SprayAngleDeg`. |
 | `IgnitionChance` | number | `0` | From 0 to 1: the chance the round sets fire to a part holding propellant when it strikes it, in air. About `0.35` for an incendiary filling. |
 | `FragmentIgnitionChance` | number | `0` | From 0 to 1: the same for each of its fragments that hits such a part. About `0.08` for a warhead's steel fragments. |
-| `FuseRadius` | number | `15` | Proximity fuse distance, m. `0` means no proximity fuse. |
+| `FuseRadius` | number | `15` | Proximity fuse distance, m, beyond the target's own radius: how near a round must pass to go off. A missile inside it bursts where it passes nearest, or on the target's skin if it reaches that first. `0` means no proximity fuse. |
 | `FuseArmSeconds` | number | `0.6` | Time after release before the warhead can go off. A shell, bomb or rocket that hits something or the ground earlier stops there as a dud: what it hit takes the impact, but nothing explodes. Before it arms a missile stops only on the ground, also as a dud. |
 | `TimedFuse` | `true` or `false` | `false` | For flak: also burst at the flight time the gun's aiming solution asked for. The proximity fuse still works. |
 | `HitsTerrain` | `true` or `false` | `false` | A shell, bomb or rocket stops at the ground. Missiles always do. Costs a terrain lookup per round per frame. |

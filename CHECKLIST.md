@@ -1013,11 +1013,20 @@ This is the headline behaviour and the thing the headless tests prove in isolati
       target is going, not where it is.
 - [x] It detonates near the target.
 - [x] Console logs `round N detonated with the target at X m` with X under ~25 m. **Flown on 2026.9.22.5482**: 17 m head-on and passing, 20 and 18 m overhead.
+      **Flown on 2026.12.16.6121**, once the fuse waited for the nearest point: 0.0–0.2 m on all 11
+      bursts, AIM-9J, AIM-120C and 57E6 against F-16s and Gemini7s (`docs/DAMAGE-PLAN.md`).
 
-      That number is the range at which the **fuse** fired, bounded by the round's own fuse radius
-      plus the target's `MeanRadius` — never how far it missed by. A proximity-fused round reports
-      its own envelope on every good shot, so a burst at exactly the trigger is the weapon working.
+      That number is the range to the target's middle at the nearest point of the pass, where a missile's
+      fuse fires, so a good shot reads a few metres at most and never more than the round's fuse radius plus the
+      target's `MeanRadius`. A burst at exactly that sum is a fuse going off at the edge of its reach.
       What a bad shot looks like is `expired`, with the closest approach on the same line.
+- [x] A round that reaches the skin reads `detonated on contact` instead, and breaks the parts
+      nearest where it struck rather than the ones in the middle of the craft. **Flown on
+      2026.12.16.6121**: all 11 bursts on contact, 4.3-7.1 m from the craft's middle. Against the
+      Gemini7 the nearest-point burst broke 63 of its 89 parts and left 26 standing within 14.5 m;
+      the contact burst broke 47 and left 42 standing out to 19.6 m. Against the F-16 both take its
+      airframe and leave the two stores as craft of their own, and only the contact burst leaves
+      those stores at 68% and 81% rather than breaking the AIM-9J (`docs/DAMAGE-PLAN.md`).
 
 **If it fails:** consistently missing behind means the lead isn't working; raise *Nav constant*
 and *Max lateral g* and see if it improves. Report the trigger ranges — the headless tests pass,

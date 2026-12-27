@@ -3700,6 +3700,10 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                 slug.Hull = HullTest.Shared;
             }
 
+            // Handed no candidate list: that is walked per round per sub-step, which a twelve-round
+            // salvo cannot afford on top of what a burst of 150 shells already pays.
+            else if (round is Interceptor interceptor) interceptor.Hull = HullTest.Shared;
+
             // The driver the headless rig uses too. Lookups cached: a burst is 150 shells.
             RoundDriver.Fly(round, dt, Seek(round, SampleTarget(round, dt), dt), gravity, airVelocity, PlatformEcl,
                             round.Munition, mediumDensity,
@@ -4060,7 +4064,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                           ? $" (timed, {timed.FuseSeconds:F2} s)"
                           : string.Empty;
 
-        // MissDistance is the range at the fuse trigger, bounded by the fuse radius, never a miss.
+        // MissDistance never exceeds the fuse radius and the target's own: a wider pass does not burst.
         string how = round switch
         {
             Slug { HitGround: true } or Interceptor { HitGround: true } => "on the ground",

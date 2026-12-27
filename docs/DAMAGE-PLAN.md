@@ -54,8 +54,9 @@ judged on overpressure alone, which is what its reach is calibrated on.
   though nothing were in front of it.
 
 **The fuze is matched to the warhead** (`Fragmentation.FuzeLead`). The missile's fuse fires at closest
-approach, with the target abeam. A fast pass then throws the forward-tilted band ahead of the target. A
-real fuze looks forward and delays, so the fragments leave from earlier along the pass: by
+approach, with the target abeam: inside its trigger radius it still waits until it has stopped closing
+(`Interceptor`, `ClosestApproachBurstTests`). A fast pass then throws the forward-tilted band ahead of
+the target. A real fuze looks forward and delays, so the fragments leave from earlier along the pass: by
 `miss / tan θ_d`, where θ_d is the moving band's centre angle. This takes the nose along the relative
 velocity, so a pass at an angle to the nose is approximate.
 
@@ -114,6 +115,74 @@ The 20 mm and 30 mm rounds are unchanged in step 1 and throw no fragments.
   reads the charge, but the old build was not flown to confirm it predates step 1. The incoming
   rounds burst 11–13 m over the defending Pantsir and cost it 2–5% of one part.
 - **Not exercised**: a missile's fragments on a round in the air, because no interceptor fuzed.
+
+These shots were flown on the old fuse, which burst at the trigger's edge (next section).
+
+## The fuse at the nearest point (2026-12-26)
+
+Inside its trigger radius, `Interceptor` fired on the first sub-step that ended in range, so a missile on
+a hitting course burst `FuseRadius + MeanRadius` from the target's middle: 20.7 m for an AIM-9J against
+an F-16 (12 m + 8.7 m). `FuzeLead` assumes the burst is at the nearest point, so it set the fragments
+back a second time and few reached the target. The fuse now waits until the round stops closing.
+
+Flown on 2026.12.16.6121 with the same script on both builds:
+
+| Shot | Before: burst | Before: result | After: burst | After: result |
+| --- | --- | --- | --- | --- |
+| `head-on`: AIM-9J at the Gemini7 drone | 29.2 m | 33 parts damaged, worst 95% | 0.0 m | 18 parts broken off |
+| F-16 at an F-16 2.4–3.1 km ahead, AIM-9J then AIM-120C, 3 shots | 19.6–24.0 m | worst 79–83%, none destroyed | 0.0–0.2 m | AIM-9J left the worst at 3–24%; AIM-120C destroyed all 3 |
+| Pantsir 57E6 at an inbound F-16, 2 shots | 21.8–24.9 m | four rounds each, worst 50–53%, none destroyed | 0.0 m | first round destroyed both |
+| Pantsir 57E6 at an inbound Gemini7, 2 shots | 28.0–31.9 m | four rounds each, worst 18–37%, none destroyed | 0.0 m | first round destroyed both; 63 of 89 parts broke |
+
+What a part pays at a given distance has not changed (`DamageCostTests`); where the missile bursts has.
+Guidance drove every pass to under 0.2 m, so these shots are all centre hits, and the combat Pk targets
+above are not met: what misses in combat is guidance and countermeasures, and none of these exercised
+either. An AIM-9J bursting at the middle of an F-16 destroyed it in none of 3 shots: the jet is one hull
+part of about 11.8 t.
+
+## The contact fuze on top of it (2026-12-26)
+
+The nearest point is the target's **middle**, so a round aimed at a craft flies through the skin to
+reach it: on the Gemini7 above the burst was inside a part's radius (gap −1.8 m), and one 5 kg charge
+broke 63 of its 89 parts. A real missile never gets that far — its contact fuze fires on the skin.
+
+So `Interceptor` now asks `IHullTest` as `Slug` does, and the two triggers are **layered**: the hull
+decides a contact, and `Missed` or `Unknown` falls through to the nearest point. That is what makes it
+safe to add, and it answers each thing that argued against it:
+
+| Against it | What the layering does |
+| --- | --- |
+| the hull test is fed the analytic position while the mesh is drawn at the physics one | a gap moves the burst a metre or two along the skin; it cannot cost the burst, because the proximity fuse is underneath |
+| a craft the cast cannot resolve falls back to the sphere, which is the edge burst again | `Unknown` is not a contact here. The round bursts at the nearest point, exactly as it did before the hull was asked |
+| the triangle walk costs frame time | one query per missile per sub-step, and only inside `FuseRadius + MeanRadius`. The cost rule was written for a 150-shell burst; a salvo is twelve |
+| the real cast cannot be reached headlessly | the seam carries a separation, a relative travel and a fraction, so the wiring is flown in full against a stub (`HullContactBurstTests`); only the cast itself is game-side, and shells already exercise it |
+
+What it does not do: a missile still asks only about its own target, never a bystander, because
+`ContactCandidates` is walked per round per sub-step. That is the one way this is still less than real.
+
+A contact before the fuze arms is a dud on the skin, as a shell's is — the round cannot pass through
+what it ran into, and its warhead did not fire.
+
+The damage law is untouched, so what each part pays at a given distance is the same; what moves is the
+burst point, and on a large craft that is most of the verdict.
+
+**Flown 2026-12-26** on 2026.12.16.6121, the same script as the nearest-point arm above: the head-on
+drone, three F-16-at-F-16 shots and a Pantsir against two F-16s and two Gemini7s. All eleven bursts read
+`detonated on contact`, fuse 0.0 m, 4.3 to 7.1 m from the craft's middle — the skin, where the round met
+it. No duds, no exceptions.
+
+| Target | At the nearest point | On contact |
+| --- | --- | --- |
+| F-16, 3 parts | airframe and the AIM-9J break, the AIM-120C left at 32% | airframe breaks, **both stores thrown clear at 68% and 81%** |
+| Gemini7, 89 parts | 63 break; the 26 standing are 4.5–14.5 m out | **47 break; the 42 standing are 1.7–19.6 m out** |
+| drone, 89 parts | 18 break, 71 stand | 23 break, 66 stand |
+
+The F-16 is the case to read: both arms take its airframe and leave the two stores as craft of their own,
+so the kill is the same, and only the contact burst leaves those stores intact. Which way the count moves
+depends on where the round met the craft — fewer parts of the Gemini7, more of the drone, whose middle
+sits in a gap between modules — because the damage now radiates from the point of impact.
+
+The query costs nothing measurable: 0.65 ms of mod frame against 0.83 and 0.71 ms for the other two arms.
 
 ## Step 2: damage that is not a broken part (built)
 

@@ -216,8 +216,8 @@ public class ProjectileContractTests
 
         IProjectile round = Make(kind, Vec.Zero, SolarFrame + new double3(500, 0, 0), Vec.Zero, SolarFrame);
 
-        // End-of-step sample, which is the convention KSA hands over.
-        var target = new TargetState(new double3(20, 0, 0) + SolarFrame * dt, SolarFrame, 1.0);
+        // End-of-step sample, which is the convention KSA hands over; 10 m is inside the 17 m it flies.
+        var target = new TargetState(new double3(10, 0, 0) + SolarFrame * dt, SolarFrame, 1.0);
 
         round.Update(dt, target, NoGravity, SolarFrame, Vec.Zero, munition);
 

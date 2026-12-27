@@ -162,8 +162,11 @@ internal interface IProjectile
     bool SeekerInView { get; }
 
     /// <summary>
-    /// Range at the fuse trigger. Not a miss distance: it is bounded by the fuse radius whatever
-    /// the projectile did.
+    /// Range to the target's middle where the round burst: for a missile, the nearest point of its pass.
+    /// Never more than the fuse radius and the target's own, since a round passing wider does not burst.
+    ///
+    /// <para>Zero means it touched, whatever the gap to the middle was: a contact is on the surface, and
+    /// <see cref="StruckBody"/> names what it met.</para>
     /// </summary>
     double MissDistance { get; }
 

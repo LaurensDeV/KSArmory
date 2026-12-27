@@ -111,11 +111,11 @@ public class FrameRegressionTests
 
         var round = Round(new double3(500, 0, 0) + SolarFrame);
 
-        // Close enough that the fuse trips this step, sampled as KSA hands it over: vehicle Ecl state is
+        // Passed within this step, so the fuse fires in it, sampled as KSA hands it over: vehicle Ecl state is
         // refreshed at the top of OnFrame to the END of the step the round is about to cross, and
         // Interceptor back-dates it by the step. The + SolarFrame * dt is that convention, not padding:
         // a start-of-step sample leaves every line of sight carrying a frame of the planet's 29.8 km/s.
-        var target = new TargetState(new double3(20, 0, 0) + SolarFrame * dt, SolarFrame, 1.0);
+        var target = new TargetState(new double3(10, 0, 0) + SolarFrame * dt, SolarFrame, 1.0);
         munition.FuseArmSeconds = 0f;
 
         round.Update(dt, target, NoGravity, SolarFrame, platformEcl: default, munition);

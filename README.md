@@ -427,7 +427,8 @@ the flight path, and it is clipped to the structural g limit.
 
 The fuse solves for closest approach analytically within each sub-step
 (`t = -r·v / v·v`, clamped to the step) rather than sampling distance, so nothing tunnels
-through the trigger radius between frames.
+through the trigger radius between frames. A missile inside that radius holds its fuse while it is
+still closing and bursts at the nearest point of its pass — or on the skin, if it reaches it.
 
 See [`docs/KSA-MODDING-NOTES.md`](docs/KSA-MODDING-NOTES.md) for the reverse-engineered game
 API this is built on.

@@ -162,13 +162,11 @@ same object.
 Only re-applying something into an integrated quantity compounds. "It gets worse every time" is a
 much stronger clue than the magnitude.
 
-**`Interceptor.MissDistance` is not a miss distance.** It is a threshold crossing whose look-ahead
-horizon is the integration sub-step (`Vec.TimeOfClosestApproach(r, v, h)`), so it is bounded by
-the fuse radius whatever the round actually does, and it converges *upward* toward that radius as
-the step shrinks. It reads 10–15 m while rounds miss by 450–680 m. `FuseRadius` sits below
-`LethalRadius`, so every trigger is lethal and the log says "destroyed" regardless. **The honest
-number is the `tgt` trace in `SyncRoundBodies`**, which is the one same-instant range in the
-codebase.
+**`Interceptor.MissDistance` cannot show a frame error.** It is the nearest point of the pass to the
+target *as the round sampled it*, so a mis-dated sample is measured to the ghost the round flew at: it
+reads a few metres while rounds miss by 450–680 m. And a round that passes wider than its fuse radius
+never bursts, so no burst reports a large one — a contact reports zero, which is not a range at all. **The honest number is the `tgt` trace in
+`SyncRoundBodies`**, which is the one same-instant range in the codebase.
 
 ## Tests
 

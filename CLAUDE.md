@@ -1683,13 +1683,26 @@ craft becomes several, and every one of them is simulated.
 `docs/BLOCKED-ON-KSA.md` has what is still not expressible: a launcher's sensors are **subparts**,
 and `PartFailureEvent` fails parts, so a Pantsir loses its whole launcher or nothing.
 
-**A shell has to touch what it kills; a warhead does not.** That difference is the weapon's
-implementation, not a profile field — `Slug` asks `Sim/IHullTest.cs` and `Interceptor` never
-does, so a proximity-fused missile keeps bursting near an airframe, which is what it is for.
-The hook is deliberately *not* on `IProjectile`, because putting it there is an invitation to
-wire it into the missile.
+**A shell has to touch what it kills; a warhead does not — but a warhead that touches bursts
+there.** Both ask `Sim/IHullTest.cs`, and what separates them is what a refusal costs: a shell
+that cannot be told it struck does not go off at all, while a missile still has its proximity
+fuse. So the two are **layered rather than exchanged** — the hull decides a contact, and
+everything it does not answer for falls through to the nearest point of the pass
+(`HullContactBurstTests`). That layering is what makes the contact trigger affordable to add:
+no craft can be made bulletproof by it, and nothing goes back to bursting at the fuse's edge.
 
-Four rules hold that together:
+Without it a missile aimed at a craft's centre flies through the skin to get there, which on an
+89-part craft is a burst inside the hull: one 5 kg charge broke 63 of its parts, where a real one
+meets the nose and breaks the nose. Flown on contact, the same shot breaks 47 and leaves 42
+standing out to 19.6 m. The whole point of judging parts individually is that a warhead against a
+booster's tail takes the engines and leaves the payload, and a burst always at the centre cannot
+do that whatever direction it came from.
+
+The hook stays *off* `IProjectile`, which is now about what a round **is** rather than about
+keeping it from the missile: a bomb and a reentry vehicle are stopped by the ground and have no
+skin to find.
+
+Five rules hold that together:
 
 - **The sphere only rejects; the hull decides.** A craft's `MeanRadius` is the half-diagonal of
   its bounding box — a number built for orbital clearance margins, standing ten metres clear of
@@ -1706,9 +1719,13 @@ Four rules hold that together:
   into what is in its way whatever the fuze says -- the 5"/54 arms 363 m out, and a tank stack 180 m
   from the mount was once flown straight through -- but until it arms it stops there as
   `RoundState.Dud`: the struck part pays one share (`WeaponSystem.StrikeInert`) and nothing explodes,
-  which is what an arming delay is for. A missile meeting the ground early is a dud too; one meeting a
-  craft early still passes it, since a missile asks no hull test. The mount itself is never a contact
-  candidate.
+  which is what an arming delay is for. A missile is the same: one meeting the ground early is a dud,
+  and so is one that reaches a skin before its fuze arms — it cannot pass through what it ran into.
+  The mount itself is never a contact candidate.
+- **A missile asks about its own target and nothing else.** `ContactCandidates` stays shell-only: it
+  is walked per round per sub-step, and a twelve-round salvo cannot afford it on top of what a burst
+  of 150 shells already pays. So a missile still flies through a bystander, which is the one way this
+  is less than real and is a cost decision rather than a judgement about geometry.
 
 **A round can be shot down, and that needed a path of its own rather than a wider blast.** A round
 is not a `Vehicle`, so none of the machinery above reaches one: `ContactCandidates` collects craft,

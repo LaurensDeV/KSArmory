@@ -169,32 +169,30 @@ public class MunitionVarietyTests
     }
 
     /// <summary>
-    /// The fuse radius is per-round, and a bigger one triggers further out. Both rounds fly the
-    /// identical trajectory here, so the only thing that can separate them is the fuse.
+    /// The fuse radius is per-round. Both fly the identical unsteered course past the target, wide of
+    /// one fuse and inside the other, so the only thing that can separate them is the fuse.
     /// </summary>
     [Fact]
     public void TheFuseRadiusIsTheRoundsAndNotTheMods()
     {
-        double3 targetStart = new(4000, 0, 0);
-        double3 targetVel = new(0, 60, 0);
+        double3 passedAtTwentyMetres = new(4000, 20.0, 0);
 
-        var tight = LongRange();
-        tight.FuseRadius = 5f;
-        tight.FuseArmSeconds = 0f;
+        MunitionProfile Coasting(float fuseRadius)
+        {
+            MunitionProfile munition = LongRange();
+            munition.NavConstant = 0f;
+            munition.GravityCompensation = 0f;
+            munition.FuseRadius = fuseRadius;
+            munition.FuseArmSeconds = 0f;
+            return munition;
+        }
 
-        var wide = LongRange();
-        wide.FuseRadius = 40f;
-        wide.FuseArmSeconds = 0f;
+        Engagement tight = Fly(Coasting(5f), passedAtTwentyMetres, Vec.Zero);
+        Engagement wide = Fly(Coasting(40f), passedAtTwentyMetres, Vec.Zero);
 
-        Engagement a = Fly(tight, targetStart, targetVel);
-        Engagement b = Fly(wide, targetStart, targetVel);
-
-        Assert.Equal(RoundState.Detonated, a.State);
-        Assert.Equal(RoundState.Detonated, b.State);
-
-        // The wide fuse fires earlier, so it has been flying for less time when it goes off.
-        Assert.True(b.Age < a.Age,
-            $"the 40 m fuse burst at {b.Age:F3}s and the 5 m fuse at {a.Age:F3}s - the radius is not being read");
+        Assert.Equal(RoundState.Expired, tight.State);
+        Assert.Equal(RoundState.Detonated, wide.State);
+        Assert.Equal(tight.Closest, wide.Closest, 3);
     }
 
     /// <summary>
@@ -380,45 +378,28 @@ public class MunitionVarietyTests
     }
 
     /// <summary>
-    /// The fuse radius decides <em>when</em> a round bursts, not how close it gets.
-    ///
-    /// <para>The obvious assertion is the wrong one: proportional navigation drives this
-    /// engagement to a measured 0.000 m closest approach at every fuse setting from 20 m down to
-    /// contact, so "a smaller fuse forces a closer pass" is vacuous. What the radius moves is the
-    /// burst instant — a wider fuse trips further out and therefore earlier.</para>
+    /// The fuse radius decides <em>whether</em> a round bursts, never where: it goes off at the nearest
+    /// point of its pass, so one already on a hitting course flies on to it however wide the fuse.
     /// </summary>
-    [Fact]
-    public void AWiderFuseBurstsEarlierWithoutChangingThePass()
+    [Theory]
+    [InlineData(40f)]
+    [InlineData(20f)]
+    [InlineData(5f)]
+    public void AWiderFuseMovesNeitherThePassNorTheBurst(float fuseRadius)
     {
-        var ages = new List<double>();
-
-        foreach (float fuseRadius in new[] { 40f, 20f, 5f, 0f })
+        Engagement Flown(float radius)
         {
-            var munition = LongRange();
-            munition.FuseRadius = fuseRadius;
+            MunitionProfile munition = LongRange();
+            munition.FuseRadius = radius;
             munition.FuseArmSeconds = 0f;
-
-            Engagement flight = Fly(munition, new double3(5000, 0, 0), new double3(0, 100, 0));
-
-            Assert.Equal(RoundState.Detonated, flight.State);
-            Assert.True(flight.Closest <= fuseRadius + TargetRadius + 1e-6,
-                $"a {fuseRadius} m fuse triggered at {flight.Closest:F3} m");
-
-            ages.Add(flight.Age);
+            return Fly(munition, new double3(5000, 0, 0), new double3(0, 100, 0));
         }
 
-        // Never earlier as the fuse narrows, though not strictly later at every step: with the
-        // round converging to a direct hit, a 5 m fuse and a 0 m one are crossed inside one
-        // sub-step and burst at the same instant. That is integrator resolution; the ends show the
-        // profile is read.
-        for (int i = 1; i < ages.Count; i++)
-        {
-            Assert.True(ages[i] >= ages[i - 1] - 1e-9,
-                $"burst {i} at {ages[i]:F4}s came earlier than {ages[i - 1]:F4}s as the fuse narrowed");
-        }
+        Engagement contact = Flown(0f), wide = Flown(fuseRadius);
 
-        Assert.True(ages[^1] > ages[0],
-            $"a contact fuse burst at {ages[^1]:F4}s and a 40 m one at {ages[0]:F4}s - the radius is not being read");
+        Assert.Equal(RoundState.Detonated, wide.State);
+        Assert.Equal(contact.Age, wide.Age, 9);
+        Assert.Equal(contact.Closest, wide.Closest, 6);
     }
 
     /// <summary>

@@ -147,10 +147,20 @@ internal sealed class Interceptor : IProjectile
     }
 
     /// <summary>
-    /// Always null. This round is proximity-fused, so it kills by being near rather than by
-    /// arriving, and its lethality is decided from <see cref="MissDistance"/>.
+    /// Whether this round's step meets its target's actual geometry, or null where nothing can be
+    /// asked, which is every round in the headless rig.
+    ///
+    /// <para>Not on <see cref="IProjectile"/>: a bomb and a reentry vehicle are stopped by the
+    /// ground and have nothing to ask. A proximity-fused round asks because a real one carries a
+    /// contact fuze as well, and the hull is the only thing that knows where the skin is.</para>
     /// </summary>
-    public object? StruckBody => null;
+    public IHullTest? Hull { get; set; }
+
+    /// <summary>
+    /// The craft this round physically met, or null for a burst that touched nothing — which is
+    /// most of them, since the proximity fuse kills by being near rather than by arriving.
+    /// </summary>
+    public object? StruckBody { get; private set; }
 
     /// <summary>Miss distance recorded at detonation (m). Meaningful once detonated.</summary>
     public double MissDistance { get; private set; }
@@ -521,14 +531,45 @@ internal sealed class Interceptor : IProjectile
             {
                 // The fuse does not ask the seeker's permission; tying them together scores
                 // direct hits as misses.
-                if (Age >= munition.FuseArmSeconds)
+                bool armed = Age >= munition.FuseArmSeconds;
+
+                // The body's own radius contains its mesh, so a hull is always inside this and the
+                // sphere can reject in front of the triangle walk without ever hiding one.
+                double trigger = (armed ? munition.FuseRadius : 0.0) + t.Radius;
+                double tCa = Vec.TimeOfClosestApproach(r, v, h);
+                double miss = Vec.Len(r + v * tCa);
+
+                if (miss <= trigger)
                 {
-                    double trigger = munition.FuseRadius + t.Radius;
-                    double tCa = Vec.TimeOfClosestApproach(r, v, h);
-                    double miss = Vec.Len(r + v * tCa);
-                    if (miss <= trigger)
+                    // Relative travel, so the body stands still for the query: the frame the hull
+                    // test works in. Struck alone decides - Missed and Unknown fall through to the
+                    // proximity fuse, which needs no geometry, so an unreadable hull costs a contact
+                    // burst rather than any burst at all.
+                    double fraction = 0.0;
+                    HullVerdict verdict = Hull is { } hull
+                                              ? hull.Judge(t.Handle, r, -v * h, out fraction)
+                                              : HullVerdict.Unknown;
+
+                    if (verdict == HullVerdict.Struck)
                     {
-                        // Detonate where the round actually is at closest approach.
+                        double at = Math.Clamp(fraction, 0.0, 1.0) * h;
+
+                        PositionEcl += VelocityEcl * at;
+                        // Zero because it touched: the burst is on the surface, not a range to the
+                        // middle of the craft.
+                        MissDistance = 0.0;
+                        StruckBody = t.Handle;
+                        DetonationElapsedInFrame = elapsedInFrame + at - frameSeconds;
+                        State = Age - h + at >= munition.FuseArmSeconds
+                                    ? RoundState.Detonated
+                                    : RoundState.Dud;
+                        return;
+                    }
+
+                    // At h it is still closing. FuzeLead sets the fragments back from the nearest point, so
+                    // a burst any earlier throws them past the target.
+                    if (armed && tCa < h)
+                    {
                         PositionEcl += VelocityEcl * tCa;
                         MissDistance = miss;
                         // On the back-dated target's epoch, the same rule as the back-dating above:
