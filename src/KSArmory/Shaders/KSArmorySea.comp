@@ -1,0 +1,326 @@
+#version 450
+
+// The sea a burst under water disturbs: its waves, what breaks on them, the water it boils and cracks, and
+// the light in it before anything has come up.
+//
+// KSA draws its ocean first and its own shader is not this mod's to change, so the waves are laid over the
+// picture: each ray is met with the heaved surface, and the ocean KSA drew is read from where that water lay
+// at rest. Two dispatches from CloudPass, the first copying the scene, since a pass may not read a neighbour
+// of the pixel it writes. Sim/SeaBurst.cs has the same surface, and the numbers behind it.
+
+#define SET_TEXTURE 2
+#define SET_CLOUD_DATA 5
+
+#include "Content/CoreAtmosphere.glsl"
+
+layout (local_size_x = 8, local_size_y = 8) in;
+
+layout (set = 1, binding = 0, Rgba16f) uniform image2D sceneColor;
+layout (set = 1, binding = 1, Rgba16f) uniform image2D sceneCopy;
+layout (set = 1, binding = 2) uniform sampler2D sceneDepth;
+layout (set = 1, binding = 3) uniform sampler2D weatherColor;
+layout (set = 1, binding = 4) uniform sampler2D weatherDistance;
+
+#define WEATHER_FIXED 5
+#define WEATHER_FRAME 6
+#include "Content/KSArmoryAir.glsl"
+
+layout (push_constant) uniform PushConstants
+{
+    mat4 InvViewProj;   // clip -> camera-relative world
+    vec4 Centre;        // where on the sea it came up, camera-relative; one over the planet's diameter
+    vec4 Wave;          // crest to trough times distance (m2), its most (m), wave number, where the first crest is (m)
+    vec4 Train;         // the train's middle and half width (m), how far it has risen, the boiled water's radius (m)
+    vec4 Water;         // light in the water, the crack's radius (m) and strength, how white the boiled water is
+                        // -- below zero to copy; plus two where there is weather to read
+} pc;
+
+// The lit scale KSArmoryBurst.comp uses, so foam and spray are one white.
+const float SunGain = 24.0 / 3.14159265;
+const vec3 Foam = vec3(0.84, 0.88, 0.90);
+
+// How far over its level KSA's sea may stand (m): anything higher is not the sea. Its roughest, 15 m/s of wind over
+// 800 km, has crests to 10 m; near by it is held lower, so a hull keeps its waterline.
+float OwnWaves(float apart) { return mix(4.0, 12.0, smoothstep(500.0, 2000.0, apart)); }
+
+const int Steps = 40;
+
+vec3 east, north, up;
+
+vec3 WorldAt(vec2 uv, float deviceZ)
+{
+    vec4 p = pc.InvViewProj * vec4(uv * 2.0 - 1.0, deviceZ, 1.0);
+    return p.xyz / p.w;
+}
+
+vec4 CopyAt(vec2 uv, ivec2 size)
+{
+    vec2 texel = uv * vec2(size) - 0.5;
+    ivec2 base = ivec2(floor(texel));
+    vec2 f = texel - vec2(base);
+    ivec2 top = size - 1;
+    vec4 a = imageLoad(sceneCopy, clamp(base, ivec2(0), top));
+    vec4 b = imageLoad(sceneCopy, clamp(base + ivec2(1, 0), ivec2(0), top));
+    vec4 c = imageLoad(sceneCopy, clamp(base + ivec2(0, 1), ivec2(0), top));
+    vec4 d = imageLoad(sceneCopy, clamp(base + ivec2(1, 1), ivec2(0), top));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// Level metres from the burst, and height over the sea at rest.
+vec3 Local(vec3 world)
+{
+    vec3 q = world - pc.Centre.xyz;
+    vec3 p = vec3(dot(q, east), dot(q, north), dot(q, up));
+    p.z += dot(p.xy, p.xy) * pc.Centre.w;
+    return p;
+}
+
+float Envelope(float r)
+{
+    float off = (r - pc.Train.x) / pc.Train.y;
+    return abs(off) > 3.0 ? 0.0 : exp(-off * off) * pc.Train.z;
+}
+
+// One wave, two from trough to crest and level on average: SeaBurst.Peaked.
+const float Crest = 1.409;
+float Peaked(float phase) { return (exp(2.0 * (cos(phase) - 1.0)) - 0.3085) * 2.037; }
+
+float HeightThere(float r) { return min(pc.Wave.x / max(r, 1.0), pc.Wave.y); }
+
+float Surface(float r)
+{
+    float held = Envelope(r);
+    return held <= 0.0 ? 0.0 : 0.5 * HeightThere(r) * held * Peaked(pc.Wave.z * (r - pc.Wave.w));
+}
+
+float Hash(vec2 p)
+{
+    vec3 q = fract(vec3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
+float Noise(vec2 p)
+{
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(Hash(i), Hash(i + vec2(1, 0)), f.x), mix(Hash(i + vec2(0, 1)), Hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+// Streaks and patches from sixty metres down to one, each scale let go before it is finer than a pixel.
+float Churn(vec2 p, float footprint)
+{
+    float n = 0.0;
+    float most = 0.0;
+    float size = 40.0;
+    float weight = 0.6;
+    vec2 q = p + 14.0 * vec2(Noise(p / 31.0), Noise(p / 31.0 + 31.7));
+    for (int i = 0; i < 6; i++)
+    {
+        float keeps = weight * clamp(size / max(footprint, 1.0e-3) - 1.0, 0.0, 1.0);
+        n += keeps * (Noise(q / size + 17.3 * float(i)) - 0.5);
+        most += weight;
+        size *= 0.45;
+        weight *= i == 0 ? 1.6 : 0.85;
+    }
+    return clamp(0.5 + 1.9 * n / most, 0.0, 1.0);
+}
+
+// Where the ray is at a height over the sea at rest, nearer first, off the fall-away of the level.
+bool Crossing(vec3 eye, vec3 ahead, float height, out vec2 at)
+{
+    float a = pc.Centre.w * dot(ahead.xy, ahead.xy);
+    float b = ahead.z + 2.0 * pc.Centre.w * dot(eye.xy, ahead.xy);
+    float c = eye.z - height;
+    at = vec2(-1.0);
+    float inside = b * b - 4.0 * a * c;
+    if (inside < 0.0) return false;
+
+    float q = -0.5 * (b + (b >= 0.0 ? sqrt(inside) : -sqrt(inside)));
+    float one = abs(a) > 1.0e-12 ? q / a : 1.0e12;
+    float two = abs(q) > 1.0e-9 ? c / q : 1.0e12;
+    at = vec2(min(one, two), max(one, two));
+    return at.y > 0.0;
+}
+
+vec3 SunAt(vec3 at, vec3 toSun)
+{
+    float top = global.lighting.planetRadius + global.lighting.atmosphereHeight;
+    if (global.lighting.atmosphereHeight <= 0.0) return global.lighting.occlusionColor.rgb;
+
+    vec3 from = at - global.lighting.planetPosition.xyz;
+    float radius = max(length(from), global.lighting.planetRadius);
+    return GetTransmittanceFromLut(global.lighting.planetRadius, global.lighting.planetRadius, top, radius,
+                                   dot(from / radius, toSun), transmittanceLut,
+                                   float(global.lighting.atmosphereLutLayer),
+                                   vec2(textureSize(transmittanceLut, 0).xy));
+}
+
+vec3 SkyAt(vec3 at, vec3 toSun)
+{
+    if (global.lighting.atmosphereHeight <= 0.0) return vec3(0.0);
+    return GetAmbient(at, global.lighting.planetPosition.xyz, toSun, global.lighting.planetRadius,
+                      global.lighting.planetRadius + global.lighting.atmosphereHeight, ambientLut,
+                      float(global.lighting.atmosphereLutLayer)) * global.lighting.sunColor.rgb;
+}
+
+void main()
+{
+    ivec2 size = imageSize(sceneColor);
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= size.x || at.y >= size.y) return;
+
+    if (pc.Water.w < 0.0)
+    {
+        imageStore(sceneCopy, at, imageLoad(sceneColor, at));
+        return;
+    }
+
+    bool weather = pc.Water.w >= 2.0;
+    float boiled = weather ? pc.Water.w - 2.0 : pc.Water.w;
+
+    up = normalize(pc.Centre.xyz - global.lighting.planetPosition.xyz);
+    east = normalize(abs(up.z) < 0.9 ? cross(vec3(0, 0, 1), up) : cross(vec3(1, 0, 0), up));
+    north = cross(up, east);
+
+    vec2 uv = (vec2(at) + 0.5) / vec2(size);
+    vec3 dir = normalize(WorldAt(uv, 0.5));
+    vec3 eye = vec3(dot(-pc.Centre.xyz, east), dot(-pc.Centre.xyz, north), dot(-pc.Centre.xyz, up));
+    vec3 ahead = vec3(dot(dir, east), dot(dir, north), dot(dir, up));
+
+    eye.z += dot(eye.xy, eye.xy) * pc.Centre.w;
+    if (eye.z - Surface(length(eye.xy)) < 0.5) return;
+
+    // The stretch of the ray between the highest crest and the lowest trough there can be.
+    float inner = max(pc.Train.x - 3.0 * pc.Train.y, 1.0);
+    float outer = pc.Train.x + 3.0 * pc.Train.y;
+    float most = 0.5 * Crest * HeightThere(inner) * pc.Train.z + 0.01;
+
+    vec2 crest, trough;
+    if (!Crossing(eye, ahead, most, crest)) return;
+    float from = eye.z < most ? 0.0 : max(crest.x, 0.0);
+    float to = Crossing(eye, ahead, -1.5 * most, trough) && trough.x > 0.0 ? trough.x : crest.y;
+    if (to <= from) return;
+
+    float reach = max(outer, max(pc.Train.w * 1.3, pc.Water.y * 1.3));
+    vec2 near = eye.xy + ahead.xy * from;
+    vec2 far = eye.xy + ahead.xy * to;
+    vec2 along = far - near;
+    float closest = length(near + along * clamp(-dot(near, along) / max(dot(along, along), 1.0e-6), 0.0, 1.0));
+    if (closest > reach) return;
+
+    // First into the water, then halved down onto it.
+    float t = to;
+    float before = from;
+    bool met = false;
+    for (int i = 1; i <= Steps; i++)
+    {
+        float s = mix(from, to, float(i) / float(Steps));
+        vec3 p = eye + ahead * s;
+        p.z += dot(ahead.xy * s, ahead.xy * s) * pc.Centre.w + 2.0 * pc.Centre.w * dot(eye.xy, ahead.xy) * s;
+        if (p.z <= Surface(length(p.xy))) { t = s; met = true; break; }
+        before = s;
+    }
+    if (!met) return;
+
+    for (int i = 0; i < 7; i++)
+    {
+        float s = 0.5 * (before + t);
+        vec3 p = Local(dir * s);
+        if (p.z <= Surface(length(p.xy))) t = s; else before = s;
+    }
+
+    vec3 hit = Local(dir * t);
+    float r = max(length(hit.xy), 1.0);
+
+    // Whatever the scene has here that stands clear of the water is in front of it.
+    float depth = texelFetch(sceneDepth, at, 0).r;
+    float sceneT = depth > 0.0 ? length(WorldAt(uv, depth)) : 1.0e12;
+    if (sceneT < t)
+    {
+        vec3 seen = Local(dir * sceneT);
+        if (seen.z - max(Surface(length(seen.xy)), 0.0) > OwnWaves(sceneT)) return;
+    }
+
+    float held = Envelope(r);
+    float phase = pc.Wave.z * (r - pc.Wave.w);
+    float step = max(0.02 / pc.Wave.z, 0.1);
+    float slope = (Surface(r + step) - Surface(r - step)) / (2.0 * step);
+    vec2 outward = hit.xy / r;
+    vec3 normal = normalize(vec3(-outward * slope, 1.0));
+
+    // The sea KSA drew where this water lay at rest.
+    vec4 was = imageLoad(sceneColor, at);
+    vec3 sea = was.rgb;
+    float moved = abs(Surface(r));
+    if (moved > 0.02)
+    {
+        vec3 rest = pc.Centre.xyz + east * hit.x + north * hit.y - up * (r * r * pc.Centre.w);
+        vec4 clip = inverse(pc.InvViewProj) * vec4(rest, 1.0);
+        vec2 there = clip.xy / clip.w * 0.5 + 0.5;
+        if (clip.w > 0.0 && all(greaterThan(there, vec2(0.0))) && all(lessThan(there, vec2(1.0))))
+        {
+            float other = texelFetch(sceneDepth, ivec2(there * vec2(size)), 0).r;
+            if (other > 0.0 && Local(WorldAt(there, other)).z < OwnWaves(sceneT)) sea = CopyAt(there, size).rgb;
+        }
+    }
+
+    vec3 world = dir * t;
+    vec3 toSun = normalize(global.lighting.sunPosition.xyz - world);
+    vec3 sunLocal = vec3(dot(toSun, east), dot(toSun, north), dot(toSun, up));
+    vec3 sky = SkyAt(world, toSun);
+    vec3 inscatter, through;
+    AirInFront(world, dir, inscatter, through);
+
+    float clear = 1.0;
+    if (weather)
+    {
+        PlaceWeather(uv, dir, sceneT, textureLod(weatherDistance, uv, 0.0).r * 1000.0, textureLod(weatherColor, uv, 0.0).a);
+        clear = WeatherInFront(t);
+    }
+
+    // A face towards the eye shows the dark water under it and one away gives back the sky low down, and
+    // more than a mirror would, by eye: the ripples on a swell gather on the one and thin out on the other.
+    vec3 back = -ahead;
+    float towards = dot(normal.xy, normalize(back.xy + vec2(1.0e-5)));
+    sea *= 1.0 - 0.42 * tanh(55.0 * towards) * clear;
+
+    float footprint = t * 2.0 * length(WorldAt(uv + vec2(0.0, 1.0 / float(size.y)), 0.5)
+                                       / length(WorldAt(uv + vec2(0.0, 1.0 / float(size.y)), 0.5)) - dir)
+                      / clamp(back.z, 0.05, 1.0);
+    float churn = Churn(hit.xy, footprint);
+
+    // Breaking where the wave is too steep to stand: the crest, and the streaks it leaves behind it.
+    float steep = smoothstep(0.08, 0.40, HeightThere(r) * held / pc.Wave.y);
+    float top = smoothstep(0.25, 1.0, Peaked(phase) / Crest);
+    float trail = 0.45 * smoothstep(-0.9, 0.6, sin(phase) * -1.0 + 0.4 * Peaked(phase));
+    float breaking = steep * max(top, trail);
+
+    // The water the column fell back into.
+    float edge = pc.Train.w * (0.8 + 0.4 * Noise(hit.xy / max(0.25 * pc.Train.w, 1.0)));
+    float patchy = 0.72 * boiled * (1.0 - smoothstep(0.35 * edge, edge, r));
+
+    // The shock lifting the skin of the sea: a white disc racing out, and the dark slick ahead of it.
+    float ragged = r * (0.90 + 0.22 * Noise(hit.xy / max(0.06 * pc.Water.y, 1.0)));
+    float disc = 1.0 - smoothstep(0.82 * pc.Water.y, pc.Water.y, ragged);
+    float spread = (0.45 + 0.75 * Noise(hit.xy / max(0.17 * pc.Water.y, 1.0) + 5.0)) * (0.6 + 0.5 * r / max(pc.Water.y, 1.0));
+    float cracked = min(disc * pow(pc.Water.z, 0.7) * spread, 1.0) * smoothstep(0.55 - 0.9 * pc.Water.z, 1.05 - 0.55 * pc.Water.z, churn + 0.12);
+    float slick = pc.Water.z * (1.0 - smoothstep(1.05 * pc.Water.y, 1.3 * pc.Water.y, r)) * (1.0 - cracked);
+
+    float white = 1.0 - (1.0 - breaking) * (1.0 - patchy);
+    white = smoothstep(1.02 - white, 1.32 - 0.75 * white, churn + 0.12) * smoothstep(0.0, 0.6, white);
+    white = max(white * 0.92, cracked * (0.45 + 0.40 * churn));
+
+    sea *= 1.0 - 0.35 * slick * clear;
+
+    float lit = max(dot(normal, sunLocal), 0.0) * WeatherShadow(world, toSun);
+    vec3 foam = Foam * (0.82 + 0.18 * churn) * (SunAt(world, toSun) * (lit * SunGain) + sky);
+    sea = mix(sea, foam * through + inscatter, clamp(white, 0.0, 1.0) * clear);
+
+    // The fireball seen through the water over it, gone before the dome is up.
+    float glow = pc.Water.x * exp(-(r * r) / (2.0 * pc.Train.w * pc.Train.w * 0.16));
+    sea += vec3(0.55, 1.0, 0.95) * through * (glow * clear);
+
+    imageStore(sceneColor, at, vec4(sea, was.a));
+}

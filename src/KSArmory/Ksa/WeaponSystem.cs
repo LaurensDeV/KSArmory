@@ -747,7 +747,11 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             Launcher = part;
             Profile = profile;
             (Munition, Sensor) = Catalogue.LoadoutFor(profile);
-            if (Munition.ChargeKg >= MushroomCloud.ThresholdKg) BurstVolumes.Want();
+            if (Munition.ChargeKg >= MushroomCloud.ThresholdKg)
+            {
+                BurstVolumes.Want();
+                if (Munition.BurstDepthMetres > 0f) BurstVolumes.Want(wet: true);
+            }
             if (_roundsAs is { } flown && flown.Name == Munition.Name) Munition = flown;
             profile.ConfigureTurret(Turret);
 
@@ -4088,6 +4092,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         // MissDistance never exceeds the fuse radius and the target's own: a wider pass does not burst.
         string how = round switch
         {
+            Slug { DepthMetres: > 0.0 } sunk => $"{sunk.DepthMetres:F0} m under water",
             Slug { HitGround: true } or Interceptor { HitGround: true } => "on the ground",
             Slug { BurstAtHeight: true } fused => $"at its fuse height, {fused.FuseHeightMetres:F0} m over the ground",
             _ when round.StruckBody is not null => "on contact",
@@ -4191,8 +4196,11 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             ReportBurstPlacement(round, burst);
 
             // EffectBody too: a loose system has no platform and a ground store no target craft.
-            Detonation.Explode(DrawnBurstEcl(round, burst), round.Munition.ChargeKg,
-                               round.TargetRef as Vehicle ?? Platform, EffectBody, round.Munition.BurstEffect);
+            if (_ground.Sea is null)
+            {
+                Detonation.Explode(DrawnBurstEcl(round, burst), round.Munition.ChargeKg,
+                                   round.TargetRef as Vehicle ?? Platform, EffectBody, round.Munition.BurstEffect);
+            }
 
             // A shell's smoke outlasts its flash; a missile's burst is KSA's explosion alone.
             if (RoundLabel.IsGunRound(round.Tube))
@@ -4561,7 +4569,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
         double3 atSample = BlastSweep.GroundAtSample(burst, KsaWorld.GroundVelocityAt(body, burst), elapsed);
         double height = double.IsFinite(_ground.Height) ? Math.Max(_ground.Height, 0.0) : double.PositiveInfinity;
-        return BlastFront.For(chargeKg, KsaWorld.AirAt(body, atSample), KsaWorld.BodyAirOf(body).SoundMetresPerSecond,
+        return BlastFront.For(chargeKg * (_ground.Sea?.AirShare ?? 1.0), KsaWorld.AirAt(body, atSample), KsaWorld.BodyAirOf(body).SoundMetresPerSecond,
                               height);
     }
 
@@ -4590,14 +4598,27 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
     // The ground's reflection multiplies the charge, so the distance by its cube root.
     private double ReflectedGap(Vehicle v, double gap, MunitionProfile munition)
-        => gap / Math.Cbrt(_ground.GainAt(KsaWorld.PositionEcl(v), munition.ChargeKg));
+        => gap / Math.Cbrt(GainAt(Afloat(v), KsaWorld.PositionEcl(v), munition, KsaWorld.MeanRadius(v)).Gain);
 
-    private void Reflect(MunitionProfile munition)
+    // Only what has sea under it takes a shock through the water: a craft on the beach is as low.
+    private bool Afloat(Vehicle v) => _ground.Sea is not null && KsaWorld.IsOverSea(v);
+
+    private (double Gain, bool ThroughWater) GainAt(bool afloat, double3 pointEcl, MunitionProfile munition, double reach)
+        => afloat ? _ground.AfloatGainAt(pointEcl, munition.ChargeKg, reach)
+                  : (_ground.GainAt(pointEcl, munition.ChargeKg), false);
+
+    private readonly HashSet<int> _throughWater = [];
+
+    private void Reflect(Vehicle v, MunitionProfile munition)
     {
+        _throughWater.Clear();
+        bool afloat = Afloat(v);
         for (int i = 0; i < _partScratch.Count; i++)
         {
             DamageablePart p = _partScratch[i];
-            _partScratch[i] = p with { Reflection = _ground.GainAt(p.PositionEcl, munition.ChargeKg) };
+            (double gain, bool water) = GainAt(afloat, p.PositionEcl, munition, p.RadiusMetres);
+            if (water) _throughWater.Add(p.Index);
+            _partScratch[i] = p with { Reflection = gain };
         }
     }
 
@@ -4610,7 +4631,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         if (BlastSweep.Effect(gap, munition) == BlastEffect.Untouched) return;
 
         if (!KsaWorld.TryCollectDamageableParts(v, KsaWorld.PositionEcl(v), _partScratch, _partHandles)) return;
-        Reflect(munition);
+        Reflect(v, munition);
 
         Dent(v, burst, elapsed, munition, failed: null, mayBreak: false);
     }
@@ -4633,10 +4654,12 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         double last = 0.0;
         foreach ((int index, double ratio, double gap) in _dentLoads)
         {
-            double due = air ? _front.ArrivalSeconds(gap) - elapsed : 0.0;
+            bool water = _throughWater.Contains(index);
+            double due = water ? (gap / SeaBurst.ShockMetresPerSecond) - elapsed
+                         : air ? _front.ArrivalSeconds(gap) - elapsed : 0.0;
             BlastArrivals.Queue(v, _partHandles[index], groundAtSample, -elapsed, air ? airRatio : 0.0,
                                 munition.ChargeKg, _partScratch[index].CrashTolerancePascals, mayBreak,
-                                _config.DamageScale, _partScratch[index].Reflection, _ground, _front);
+                                _config.DamageScale, _partScratch[index].Reflection, _ground, _front, water);
 
             first = Math.Min(first, due);
             last = Math.Max(last, due);
@@ -4690,7 +4713,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                 : QueueWholeCraftIfLethal(v, burst, elapsed, munition);
         }
 
-        Reflect(munition);
+        Reflect(v, munition);
 
         _failedParts.Clear();
         _partShares.Clear();

@@ -353,6 +353,11 @@ internal sealed partial class Ui
                 Tip("A radar or barometric fuse: it fires this far over the ground on the way down. "
                     + "Zero bursts on contact. Released lower than this, it bursts on the ground.");
 
+                ImGui.SliderFloat("Burst depth (m)", ref _munition.BurstDepthMetres, 0f, 600f,
+                                  "%.0f m", ImGuiSliderFlags.Logarithmic);
+                Tip("A depth fuse: over the sea it sinks this far before it fires, or to the bottom if that "
+                    + "is nearer. Zero bursts at the waterline. On land it changes nothing. A bomb sinks at about 5 m/s.");
+
                 ImGui.SliderFloat("Parachute", ref _munition.ChuteSinkMetresPerSecond, 0f, 100f,
                                   _munition.HasChute ? "falls at %.0f m/s" : "none");
                 Tip("A retarding parachute, set by how fast the bomb comes down under it at sea level. "

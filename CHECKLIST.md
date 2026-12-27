@@ -1976,6 +1976,27 @@ the stand-off.
 - [x] **Clouds from a simulation** off gives the older cloud, and back on the new one, with a burst standing. Set
       through the bridge; the tick box itself has not been clicked.
 
+### 7.1f3b A nuclear burst under water
+
+`docs/BURST-FILMS.md`, *Under water*. Looked at on 2026.12.16.6121 at 1280 × 720 on an RTX 3060, off 28.4 N, 80 W and in
+the open Atlantic and Indian oceans.
+
+- [x] 23 kt 27 m down: the white disc, the dome of mist, a hollow column, its crown, and the surge it falls into, with
+      the swell running out ahead. 0.3 kt 10 m down is the same shape, smaller and quicker.
+- [x] 9 kt 150 m down: a dome with no column, plumes through it from about 7 s, and a low surge.
+- [x] At night the flash lights the water and the foot of the column. With the sun at 15° under an overcast it is lit
+      from behind.
+- [x] **2.8 ms** a frame for the whole pass, 0.22 of it the sea. A burst on land is as it was.
+- [x] A B61 with **Burst depth** at 27 m and 23 kt, dropped from an F-16 at 1.5 km: it sank and went off 27 m down in
+      48 m of water, about 4 s after going in, and the front dented and shoved the jet as it passed.
+- [x] The chase's observer holds on the water while the bomb sinks, then on the burst for 57 s.
+- [x] A rocket on the seabed 2.5 km from 23 kt lost a part to the shock through the water, 1.7 s after the burst.
+- [ ] **Burst depth (m)** on the Tuning tab, moved by hand. Every drop here set it through the bridge.
+- [ ] A bomb steered onto a place in the sea, and one that reaches the seabed before its depth.
+- [ ] A floating ship, which takes the worse of the shock through the water and the blast over it.
+- [ ] A deep burst dropped rather than set off by the bridge, and a burst off any other body's sea.
+- [ ] How it sounds. The test game is muted.
+
 ### 7.1f4 The cloud drawn by this mod's own shader, and the burst where there is no air
 
 **Flown on 2026.9.10.5438.** The column is no longer walked with smoke pens: `Ksa/CloudPass.cs`

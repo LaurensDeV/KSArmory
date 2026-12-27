@@ -29,6 +29,7 @@
     the speed of sound, which no constant coefficient follows. It gives a Mk 82's terminal velocity, about
     280 m/s. MaxFlightSeconds counts only time in the air; a store that can never arrive is removed by
     RoundReach instead. FuseArmSeconds="4": at 490 m lethal, what has to be cleared is the blast.
+    NeutralDensityRatio="1090" is 320 kg in about 0.24 m3, so with a burst depth set it sinks at about 5 m/s.
 
     MaxFaithfulStepSeconds and PreferredStepSeconds are 30 s because the ground stops this store, not a
     proximity fuse: the default 0.32 s would hold the world near 19x for a fall of minutes. Smaller is not
@@ -42,7 +43,7 @@
             LaunchSpeed="4" BoostSeconds="0" BoostAccel="0"
             MinRange="0" MaxRange="20000" MaxFlightSeconds="300"
             DragK="1.25e-4" FuseRadius="0" FuseArmSeconds="4"
-            ChargeKg="300000" MaxChargeKg="340000000" HitsTerrain="true"
+            ChargeKg="300000" MaxChargeKg="340000000" HitsTerrain="true" NeutralDensityRatio="1090"
             MaxFaithfulStepSeconds="30" PreferredStepSeconds="30" />
 
   <!--

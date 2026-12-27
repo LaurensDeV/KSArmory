@@ -26,6 +26,7 @@ internal static class CloudPass
     private const string ShaderId = "KSArmoryCloudCompute";
     private const string ResolveShaderId = "KSArmoryCloudResolveCompute";
     private const string ShockShaderId = "KSArmoryShockCompute";
+    private const string SeaShaderId = "KSArmorySeaCompute";
     private const string FireLightShaderId = "KSArmoryFireLightCompute";
     private const string RingShaderId = "KSArmoryRingCompute";
     private const string RingMsaaShaderId = "KSArmoryRingMsaaCompute";
@@ -52,6 +53,7 @@ internal static class CloudPass
     private static readonly ProfilerTag MarchTag = new("KSArmory Cloud: march"u8);
     private static readonly ProfilerTag ResolveTag = new("KSArmory Cloud: resolve"u8);
     private static readonly ProfilerTag FrontsTag = new("KSArmory Cloud: fronts"u8);
+    private static readonly ProfilerTag SeaTag = new("KSArmory Cloud: sea"u8);
     private static readonly ProfilerTag FireLightTag = new("KSArmory Cloud: fire light"u8);
     private static readonly ProfilerTag FlashTag = new("KSArmory Cloud: flash"u8);
     private static readonly ProfilerTag GlowTag = new("KSArmory Cloud: glow"u8);
@@ -163,8 +165,12 @@ internal static class CloudPass
             Clouds = [];
 
         // The same for the bursts drawn from a film.
-        public readonly List<(RenderImage? Colour, RenderImage? Distance, object? Shadows, ComputePipelineWrapper Pipeline)>
+        public readonly List<(RenderImage? Colour, RenderImage? Distance, object? Shadows, bool Wet, ComputePipelineWrapper Pipeline)>
             Bursts = [];
+
+        // And for the sea a burst under water disturbs.
+        public readonly List<(RenderImage? Colour, RenderImage? Distance, object? Shadows, ComputePipelineWrapper Pipeline)>
+            Seas = [];
 
         // What reprojects the history: the view it was drawn from and where its reference cloud
         // stood against the camera then. Only good for the frame straight after.
@@ -249,6 +255,7 @@ internal static class CloudPass
         _pipeline = null;
         foreach (View view in _views.Values) Bury(view);
         _views.Clear();
+        BurstVolumes.DropShading(BuryPipeline);
         BuildFailed = false;
         _threw = false;
         LastMarkTile = 1.0;
@@ -270,6 +277,7 @@ internal static class CloudPass
         foreach (var beam in view.Beams) BuryPipeline(beam.Pipeline);
         foreach (var cloud in view.Clouds) BuryPipeline(cloud.Pipeline);
         foreach (var burst in view.Bursts) BuryPipeline(burst.Pipeline);
+        foreach (var sea in view.Seas) BuryPipeline(sea.Pipeline);
     }
 
     private static void BuryPipeline(ComputePipelineWrapper? pipeline)
@@ -578,6 +586,8 @@ internal static class CloudPass
             {
                 // Air too thin for a mushroom leaves a shell of glowing debris, drawn below as light.
                 if (NuclearClouds.IsThin(i)) continue;
+                // Under water there is no other cloud to draw while its films are still coming.
+                if (NuclearClouds.IsUnderwater(i) && !BurstVolumes.Prepare(wet: true)) continue;
                 if (!NuclearClouds.TryAt(i, out double3 at, out _, out _, out _, out _, out _, out _, out _, out _)) continue;
 
                 _order.Add((i, Vec.Len2(at - camera.PositionEcl)));
@@ -586,6 +596,8 @@ internal static class CloudPass
             // THE FIREBALL'S LIGHT on what KSA's pre-pass dropped it from, before anything is drawn
             // over those surfaces.
             FireLight(commandBuffer, viewport, camera, view, depth);
+
+            Seas(commandBuffer, viewport, camera, view, depth, weatherColour, weatherDistance, shadowFixed, shadowFrame, shadows);
 
             // The ground first, since the clouds composite over the image. One dispatch per mark: a
             // scorch-only push leaves the shader before the march, 0.04 ms against the column's 2.
@@ -773,7 +785,15 @@ internal static class CloudPass
 
             _order.Sort(static (a, b) => b.DistanceSq.CompareTo(a.DistanceSq));
 
-            ComputePipelineWrapper? film = FilmFor(view, depth, weatherColour, weatherDistance, shadowFixed, shadowFrame, shadows);
+            ComputePipelineWrapper? film = null;
+            ComputePipelineWrapper? spray = null;
+            foreach ((int index, _) in _order)
+            {
+                bool wet = NuclearClouds.IsUnderwater(index);
+                if ((wet ? spray : film) is not null) continue;
+                ComputePipelineWrapper? found = FilmFor(wet, view, depth, weatherColour, weatherDistance, shadowFixed, shadowFrame, shadows);
+                if (wet) spray = found; else film = found;
+            }
 
             // Written into the layer rather than the scene, so the resolve can blend it with last
             // frame's. The layer's own images go to a storage layout here, every frame, through
@@ -784,12 +804,12 @@ internal static class CloudPass
             toLayer.Add(view.LayerDistance, ImageBarrierInfo.Presets.StorageReadWriteC);
             toLayer.SubmitAndFlush(commandBuffer);
 
-            if (film is not null)
+            if (film is not null || spray is not null)
             {
                 using (commandBuffer.TagRegion(GpuTag))
                 using (commandBuffer.TagRegion(ShadeTag))
                 {
-                    if (BurstVolumes.Shade(commandBuffer, viewport, camera, frameIndex, tint, _order) != _order.Count) film = null;
+                    if (!BurstVolumes.Shade(commandBuffer, viewport, camera, frameIndex, tint, _order)) film = spray = null;
                 }
             }
 
@@ -809,6 +829,10 @@ internal static class CloudPass
                                              out MushroomCloud.Flash flash,
                                              out double heat,
                                              out bool water)) continue;
+
+                    bool wet = NuclearClouds.IsUnderwater(_order[n].Index);
+                    ComputePipelineWrapper? march = wet ? spray : film;
+                    if (wet && march is null) continue;
 
                     // Differenced against the camera in DOUBLE and only then narrowed. The world is
                     // a solar system: a float metre cannot hold an ecliptic position, and Ego is a
@@ -875,9 +899,9 @@ internal static class CloudPass
                     // covers the screen at that grid's size.
                     using (commandBuffer.TagRegion(MarchTag))
                     {
-                        if (film is not null)
+                        if (march is not null)
                         {
-                            BurstVolumes.March(commandBuffer, viewport, camera, film, n, drawn == 0, weather, view.Frames,
+                            BurstVolumes.March(commandBuffer, viewport, camera, march, n, drawn == 0, weather, view.Frames,
                                                width, height);
                             drawn++;
                             reference = NuclearClouds.SerialAt(_order[n].Index);
@@ -1079,6 +1103,8 @@ internal static class CloudPass
                                         out double chargeKg, out double overGround)) continue;
 
             double strength = Math.Clamp(Warhead.LethalRadius(chargeKg) / front, 0.0, 1.0);
+            // The column of a burst under water stands through its own front, which would bend pieces of it into the sky.
+            if (NuclearClouds.IsUnderwater(i)) strength *= UnderwaterBend;
             if (strength <= ShockFaintest) continue;
 
             double3 c = burstEcl - camera.PositionEcl;
@@ -1146,7 +1172,125 @@ internal static class CloudPass
         }
     }
 
+    private const double UnderwaterBend = 0.2;
+
     private static readonly List<ShockPush> _fronts = [];
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    private struct SeaPush
+    {
+        public float4x4 InvViewProj;
+        public float4 Centre;          // where on the sea, camera-relative, and one over the planet's diameter
+        public float4 Wave;            // height times distance, its most, the wave number, how far the first crest is
+        public float4 Train;           // the train's middle and half width, how far risen, the boiled water's radius
+        public float4 Water;           // light in the water, the crack's radius and strength, how white the boil is
+    }
+
+    // THE SEA A BURST UNDER WATER HEAVES UP, under everything else the pass draws: KSArmorySea.comp. The scene
+    // copied, then each pixel of sea written back from where the wave there has moved it. Nothing under water,
+    // where the picture is KSA's own of the sea from below.
+    private static void Seas(CommandBuffer commandBuffer, IViewport viewport, Camera camera, View view, IRenderImage depth,
+                             RenderImage? weatherColour, RenderImage? weatherDistance, VkBuffer shadowFixed,
+                             VkBuffer shadowFrame, object? shadows)
+    {
+        for (int i = 0; i < NuclearClouds.Count; i++)
+        {
+            if (!NuclearClouds.TrySea(i, out SeaBurst sea, out double3 surfaceEcl, out double3 up, out double age,
+                                      out double seaRadius) || age >= sea.WavesLast) continue;
+
+            double3 c = surfaceEcl - camera.PositionEcl;
+            if (!Vec.IsFinite(c) || Vec.Len(c) > SeaSeenRadii * sea.SurgeMetres + sea.TrainAt(age)) continue;
+            if (SeaPipeline(view, depth, weatherColour, weatherDistance, shadowFixed, shadowFrame, shadows) is not { } pipeline) return;
+
+            SeaPush push = new()
+            {
+                InvViewProj = camera.VPInv.viewProjection,
+                Centre = new float4((float)c.X, (float)c.Y, (float)c.Z, (float)(0.5 / seaRadius)),
+                Wave = new float4((float)sea.WaveHeightTimesRange, (float)sea.BreakingHeight, (float)sea.Waviness,
+                                  (float)sea.CrestAt(age)),
+                Train = new float4((float)sea.TrainAt(age), (float)sea.TrainHalfWidth(age), (float)sea.WavesRisen(age),
+                                   (float)sea.BoiledMetres(age)),
+                Water = new float4((float)sea.LightInWater(age), (float)sea.CrackMetres(age), (float)sea.CrackShows(age), -1f),
+            };
+
+            Span<VkDescriptorSet> sets = stackalloc VkDescriptorSet[2];
+            sets[0] = Program.Instance.TextureSystem.DescriptorSet;
+            sets[1] = Program.PlanetAtmosphereRenderer.GetAtmosphereLutsDescriptorSet(viewport.ShaderSlot);
+            Span<ByteSize32> offsets = stackalloc ByteSize32[1];
+            offsets[0] = Program.Instance.ResourceFrameIndex * CloudShadowRenderData.DynamicUboStride;
+            Span<VkImageMemoryBarrier2> one = stackalloc VkImageMemoryBarrier2[1];
+
+            using (commandBuffer.TagRegion(GpuTag))
+            using (commandBuffer.TagRegion(SeaTag))
+            {
+                Hazard(commandBuffer);
+                BarrierBatch copy = new(one);
+                copy.Add(view.SceneCopy, ImageBarrierInfo.Presets.StorageReadWriteC);
+                copy.SubmitAndFlush(commandBuffer);
+
+                pipeline.BindPipeline(commandBuffer, viewport.ShaderSlot, sets, offsets, push);
+                commandBuffer.Dispatch((view.Width + Group - 1) / Group, (view.Height + Group - 1) / Group, 1);
+                Hazard(commandBuffer);
+
+                push.Water.W = (float)sea.BoiledShows(age) + (weatherColour is null ? 0f : 2f);
+                pipeline.BindPipeline(commandBuffer, viewport.ShaderSlot, sets, offsets, push);
+                commandBuffer.Dispatch((view.Width + Group - 1) / Group, (view.Height + Group - 1) / Group, 1);
+                Hazard(commandBuffer);
+            }
+        }
+    }
+
+    // Past this many surges off, a wave is under a pixel high.
+    private const double SeaSeenRadii = 40.0;
+
+    private static ComputePipelineWrapper? SeaPipeline(View view, IRenderImage depth, RenderImage? weatherColour,
+                                                       RenderImage? weatherDistance, VkBuffer shadowFixed,
+                                                       VkBuffer shadowFrame, object? shadows)
+    {
+        foreach ((RenderImage? c, RenderImage? d, object? s, ComputePipelineWrapper p) in view.Seas)
+        {
+            if (ReferenceEquals(c, weatherColour) && ReferenceEquals(d, weatherDistance) && ReferenceEquals(s, shadows)) return p;
+        }
+
+        if (!ModLibrary.TryGet<ShaderReference>(SeaShaderId, out var shader) || shader is null)
+        {
+            Warn($"no shader '{SeaShaderId}'; the sea round a burst under it is not disturbed");
+            return null;
+        }
+
+        Renderer renderer = Program.GetRenderer();
+        IRenderImage[] storage = [view.Target, view.SceneCopy];
+        IRenderImage[] depths = [depth];
+        IRenderImage[] weather =
+        [
+            (IRenderImage?)weatherColour ?? view.LayerDistance,
+            (IRenderImage?)weatherDistance ?? view.LayerDistance,
+        ];
+        VkDescriptorSetLayout[] external =
+        [
+            Program.Instance.TextureSystem.Layout,
+            Program.PlanetAtmosphereRenderer.GetAtmosphereLutsDescriptorSetLayout(),
+        ];
+        VkBuffer[] shadowData = [shadowFixed];
+        VkBuffer[] shadowPerFrame = [shadowFrame];
+        ByteSize[] shadowSlice = [CloudShadowRenderData.DynamicUboStride];
+
+        ComputePipelineWrapper built = new(
+            storage, depths, weather, default, shader, external, PushRanges<SeaPush>(),
+            renderer.MaxFramesInFlight, renderer, "KSArmory.Sea",
+            Program.PointClampedSampler, Program.LinearClampedSampler,
+            uniformBuffers: shadowData,
+            uniformDynamicBuffers: shadowPerFrame,
+            uniformDynamicBufferRanges: shadowSlice);
+
+        if (view.Seas.Count >= MostPipelines)
+        {
+            BuryPipeline(view.Seas[0].Pipeline);
+            view.Seas.RemoveAt(0);
+        }
+        view.Seas.Add((weatherColour, weatherDistance, shadows, built));
+        return built;
+    }
 
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     private struct RingPush
@@ -2679,29 +2823,29 @@ internal static class CloudPass
     }
 
     // The pipeline that marches the baked bursts in this view, or null while the films are not up.
-    private static ComputePipelineWrapper? FilmFor(View view, IRenderImage depth, RenderImage? weatherColour,
+    private static ComputePipelineWrapper? FilmFor(bool wet, View view, IRenderImage depth, RenderImage? weatherColour,
                                                    RenderImage? weatherDistance, VkBuffer shadowFixed,
                                                    VkBuffer shadowFrame, object? shadows)
     {
-        if (!BurstVolumes.Prepare()) return null;
+        if (!BurstVolumes.Prepare(wet)) return null;
 
-        foreach ((RenderImage? c, RenderImage? d, object? s, ComputePipelineWrapper p) in view.Bursts)
+        foreach ((RenderImage? c, RenderImage? d, object? s, bool w, ComputePipelineWrapper p) in view.Bursts)
         {
-            if (ReferenceEquals(c, weatherColour) && ReferenceEquals(d, weatherDistance) && ReferenceEquals(s, shadows)) return p;
+            if (w == wet && ReferenceEquals(c, weatherColour) && ReferenceEquals(d, weatherDistance) && ReferenceEquals(s, shadows)) return p;
         }
 
         using Specialization tuned = new();
-        if (BurstVolumes.BuildMarch(view.LayerColour, view.LayerDistance, depth,
+        if (BurstVolumes.BuildMarch(wet, view.LayerColour, view.LayerDistance, depth,
                                     (IRenderImage?)weatherColour ?? view.LayerDistance,
                                     (IRenderImage?)weatherDistance ?? view.LayerDistance,
                                     shadowFixed, shadowFrame, tuned.Info) is not { } built) return null;
 
-        if (view.Bursts.Count >= MostPipelines)
+        if (view.Bursts.Count >= 2 * MostPipelines)
         {
             BuryPipeline(view.Bursts[0].Pipeline);
             view.Bursts.RemoveAt(0);
         }
-        view.Bursts.Add((weatherColour, weatherDistance, shadows, built));
+        view.Bursts.Add((weatherColour, weatherDistance, shadows, wet, built));
         return built;
     }
 

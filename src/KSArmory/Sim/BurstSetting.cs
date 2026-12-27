@@ -4,9 +4,8 @@ namespace KSArmory;
 /// What a burst went off on or in, which decides what it leaves behind.
 ///
 /// <para>Over land it lifts dirt into a brown column and burns the ground. On the sea it lifts
-/// water — a white column, and nothing burned, because there is no ground to stain. Deep enough
-/// under the water that its fireball never reaches the surface, it raises no mushroom at all:
-/// the column is air rising through air, and there is none down there.</para>
+/// water — a white column, and nothing burned, because there is no ground to stain. Under the water
+/// it raises no mushroom at all but a column or a dome of spray: <see cref="SeaBurst"/>.</para>
 /// </summary>
 public enum BurstSetting
 {
@@ -39,18 +38,17 @@ public static class BurstSettings
     /// height field that will not answer should not be what turns a column white or makes it
     /// vanish.</para>
     ///
-    /// <para>Underwater is judged against the fireball's own radius rather than any depth at all,
-    /// because what decides whether a burst makes a column is whether the ball breaks the surface,
-    /// and a store stopped at the waterline sits exactly on it.</para>
+    /// <para>Underwater is past <paramref name="leastDepth"/> rather than any depth at all: a store
+    /// stopped at the waterline sits exactly on it, and a ball just under breaks through at once.</para>
     /// </summary>
     public static BurstSetting Classify(double burstHeight, double terrainHeight, double seaLevel,
-                                        bool hasSea, double fireballRadius)
+                                        bool hasSea, double leastDepth)
     {
         if (!hasSea || !double.IsFinite(terrainHeight) || !double.IsFinite(seaLevel)) return BurstSetting.Land;
         if (terrainHeight >= seaLevel) return BurstSetting.Land;
         if (!double.IsFinite(burstHeight)) return BurstSetting.Land;
 
-        return burstHeight < seaLevel - Math.Max(fireballRadius, 0.0)
+        return burstHeight < seaLevel - Math.Max(leastDepth, 0.0)
                    ? BurstSetting.Underwater
                    : BurstSetting.WaterSurface;
     }

@@ -50,6 +50,22 @@ internal sealed partial class Ui
 
                 Tip("50 Mt, 4,000 m up.");
 
+                ImGui.SliderFloat("Depth of burst (m)", ref _config.BurstDepthMetres, 0f, 600f, "%.0f m",
+                                  ImGuiSliderFlags.Logarithmic);
+                Tip("On the sea, with no height set: how far under it goes off, or on the bottom if that is nearer. "
+                    + "Shallow throws up a hollow column, deep a dome and plumes, and both a surge of mist and waves. "
+                    + "On land it changes nothing.");
+                if (_config.BurstDepthMetres > 0f && _config.BurstHeightMetres <= 0f)
+                {
+                    BurstVolumes.Want(wet: true);
+                    ImGui.TextDisabled(_config.BurstDepthMetres < SeaBurst.LeastDepth(kt)
+                                           ? $"  under {SeaBurst.LeastDepth(kt):F0} m it breaks straight through, as a surface burst"
+                                           : new SeaBurst(kt, _config.BurstDepthMetres, _config.BurstDepthMetres,
+                                                          Medium.StandardGravity) is { Domes: true } deep
+                                               ? $"  over the sea, a dome and plumes to {deep.TopMetres:F0} m"
+                                               : $"  over the sea, a hollow column to {new SeaBurst(kt, _config.BurstDepthMetres, _config.BurstDepthMetres, Medium.StandardGravity).TopMetres:F0} m");
+                }
+
                 double height = _config.BurstHeightMetres;
                 double coupling = MushroomCloud.GroundCoupling(kt, height);
 

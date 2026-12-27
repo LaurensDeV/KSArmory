@@ -263,6 +263,9 @@ public sealed class Config
     /// </summary>
     public float BurstHeightMetres;
 
+    /// <summary>How far under the sea it goes off (m) where the click lands on one. Nothing on land.</summary>
+    public float BurstDepthMetres;
+
     /// <summary>Pick a craft up with one click and set it down with the next.</summary>
     public bool MoveCraftWithMouse;
 

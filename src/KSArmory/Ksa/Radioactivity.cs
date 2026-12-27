@@ -23,6 +23,9 @@ internal static class Radioactivity
         public required double Kt;
         public required BurstRadiation.Plume Plume;
         public required bool Cloud;
+
+        // Whether the flash itself reached anything: metres of water stop it.
+        public required bool Prompt;
         public double Age;
     }
 
@@ -65,7 +68,7 @@ internal static class Radioactivity
 
     public static void Begin(Celestial body, double3 burstEcl, double3 burstCcf, double3 groundCcf,
                              double3 up, double3 downwind, double chargeKg, double coupling, bool hasAir,
-                             bool thin)
+                             bool thin, bool underWater = false)
     {
         double kt = MushroomCloud.KilotonsFor(chargeKg);
         if (!(kt > 0.0)) return;
@@ -85,12 +88,15 @@ internal static class Radioactivity
             Kt = kt,
             Plume = plume,
             Cloud = hasAir && !thin,
+            Prompt = !underWater,
         });
 
         double density = air.DensityAt(Vec.Len(burstCcf) - air.RadiusMetres);
-        Log.Info($"radiation: {kt:G3} kt, {plume.FissionKt:G3} kt of it fission; prompt dose "
-                 + string.Join(", ", new[] { 1_000.0, 3_000.0, 10_000.0, 100_000.0 }.Select(r =>
-                       $"{BurstRadiation.PromptDoseSv(kt, r, density * r):G2} Sv at {r / 1000.0:F0} km"))
+        Log.Info($"radiation: {kt:G3} kt, {plume.FissionKt:G3} kt of it fission; "
+                 + (underWater
+                        ? "its flash stopped by the water"
+                        : "prompt dose " + string.Join(", ", new[] { 1_000.0, 3_000.0, 10_000.0, 100_000.0 }.Select(r =>
+                              $"{BurstRadiation.PromptDoseSv(kt, r, density * r):G2} Sv at {r / 1000.0:F0} km")))
                  + (plume.Lays
                         ? $"; fallout {plume.Local:P0} local, {plume.UnitRate(0.0, 0.0) * BurstRadiation.SecondsPerHour:G3} Sv/h "
                           + $"at ground zero at H+1, the plume's mean fall {plume.MeanFallSeconds / 60.0:F0} min"
@@ -124,7 +130,7 @@ internal static class Radioactivity
         double3 cce = positionEcl - s.Body.GetPositionEcl();
         double rate = 0.0;
 
-        if (s.Age < 10.0 * BurstRadiation.PromptSeconds(s.Kt))
+        if (s.Prompt && s.Age < 10.0 * BurstRadiation.PromptSeconds(s.Kt))
         {
             double dose = BurstRadiation.PromptDoseSv(s.Kt, Vec.Len(cce - s.BurstCce),
                                                       BurstRadiation.Column(s.Air, s.BurstCce, cce));

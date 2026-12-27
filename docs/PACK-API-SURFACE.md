@@ -11,7 +11,7 @@ ignored.
 
 `docs/WEAPON-PACKS.md` is the same surface written for the author, with the reasons attached.
 
-**Definition schema 1.** 24 elements, 308 attributes, 53 entry-point lines.
+**Definition schema 1.** 24 elements, 309 attributes, 53 entry-point lines.
 
 ## Entry point
 
@@ -140,6 +140,7 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | `FragmentIgnitionChance` | number | `0` |
 | `HitsTerrain` | true or false | `false` |
 | `BurstHeightMetres` | number | `0` |
+| `BurstDepthMetres` | number | `0` |
 | `ChuteSinkMetresPerSecond` | number | `0` |
 | `ChuteOpensSeconds` | number | `1.5` |
 

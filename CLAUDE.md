@@ -1595,6 +1595,10 @@ there are no parts to charge, and a burst in the lethal radius still destroys th
 Sachs), so it is the sea-level share at sea level and nothing in vacuum, where fragments are all a missile
 has. Inside its fireball the detonation products still load a part whatever the air.
 
+**And one under water is split by the sea** (`GroundReflection.Sea`, `Sim/SeaBurst.cs`): what is in the water
+takes the shock through it, what is over it the share of the yield that gets out, and a hull at the waterline the
+worse of the two. Only a nuclear charge; `docs/BURST-FILMS.md`, *Under water*, has it and the films such a burst plays.
+
 **The blast's own reach is the mod's law re-anchored, before the ceiling holds it.** Cube-root scaling says a
 given overpressure is felt at a fixed *scaled* distance and pressure near the burst falls as the
 cube of it, so the radius at which a part's tolerance is reached goes as `(W/P)^(1/3)` — which is

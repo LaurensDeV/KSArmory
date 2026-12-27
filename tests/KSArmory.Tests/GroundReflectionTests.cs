@@ -127,4 +127,53 @@ public class GroundReflectionTests(ITestOutputHelper output)
         Assert.True(BlastWave.PeakOverpressurePascals(Charge, 2000.0, reflection: 1.0)
                     < BlastWave.PeakOverpressurePascals(Charge, 2000.0));
     }
+
+    private const double Yield = 23.0e6;
+    private static readonly SeaBurst Water = new(23.0, 27.0, 60.0, Medium.StandardGravity);
+    private static readonly GroundReflection UnderSea = new(new double3(0, 0, -27), Up, -27.0, 1.0, Water);
+
+    [Theory]
+    [InlineData(300)]
+    [InlineData(1000)]
+    [InlineData(4000)]
+    public void WhatIsInTheWaterTakesTheShockThatRunsThroughIt(double range)
+    {
+        double3 hull = At(range, -10);
+        (double gain, bool water) = UnderSea.AfloatGainAt(hull, Yield);
+
+        const double tolerance = 5.0e6;
+        double gap = Vec.Len(hull - UnderSea.BurstEcl);
+        Assert.True(water);
+        Assert.Equal(SeaBurst.ShockPascals(23.0, gap) / tolerance,
+                     BlastDamage.PressureRatio(Yield * gain, tolerance, gap), 6);
+    }
+
+    [Fact]
+    public void WhatFliesOverTakesOnlyWhatGetsOut()
+    {
+        (double gain, bool water) = UnderSea.AfloatGainAt(At(1000, 800), Yield);
+        Assert.False(water);
+        Assert.Equal(Water.AirShare * GroundReflection.SurfaceGain, gain, 9);
+
+        // And so does what stands on a beach at the sea's own level, which has no water against it.
+        Assert.Equal(gain, UnderSea.GainAt(At(1000, 1), Yield), 9);
+    }
+
+    // Close in the blast over the water is the worse, and further out the shock in it, which falls off slower.
+    [Theory]
+    [InlineData(1500, false)]
+    [InlineData(4000, true)]
+    public void AHullAtTheWaterlineTakesTheWorseOfTheTwo(double range, bool throughWater)
+    {
+        double3 hull = At(range, 2);
+        (double gain, bool water) = UnderSea.AfloatGainAt(hull, Yield);
+        Assert.Equal(Math.Max(UnderSea.GainAt(hull, Yield), Water.ShockGain(Yield, Vec.Len(hull - UnderSea.BurstEcl))), gain, 9);
+        Assert.Equal(throughWater, water);
+    }
+
+    [Fact]
+    public void ItPushesFromWhereItComesOutOfTheSea()
+    {
+        Assert.Equal(0.0, UnderSea.PushFrom(UnderSea.BurstEcl, At(1000, 10)).Z, 6);
+    }
 }

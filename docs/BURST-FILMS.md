@@ -1,7 +1,7 @@
 # Burst films: the nuclear cloud played back from a simulation
 
-A nuclear cloud over a body with air is drawn from one of two simulations the mod ships, rather than from a
-formula. `tools/burstsim/` runs the simulation and bakes it; `Sim/BurstFilm.cs` reads a film and says which
+A nuclear cloud over a body with air is drawn from one of four simulations the mod ships, rather than from a
+formula: a burst on the ground, one clear of it, and two under water. `tools/burstsim/` runs the simulation and bakes it; `Sim/BurstFilm.cs` reads a film and says which
 instant of it a burst is at and how large; `Ksa/BurstVolumes.cs` puts it on the graphics card; and two compute
 shaders draw it. **Settings → Display → Clouds from a simulation** switches between this and the older cloud in
 `Shaders/KSArmoryCloud.comp`, which is also what draws when a film cannot be loaded.
@@ -20,8 +20,8 @@ exact pressure step on the GPU. Lengths are in fireball radii and time in the ro
 run serves every yield. It carries the fumes, the soil the inrush lifts, and the heat; stratification stops the
 climb and flattens the top.
 
-Two films, `BurstSurface` and `BurstAir`: a ball that clears the ground lifts far less of it, which is a cloud of
-its own.
+Two films over dry land and the sea's surface, `BurstSurface` and `BurstAir`: a ball that clears the ground lifts
+far less of it, which is a cloud of its own. Two more under water, [below](#under-water).
 
 **A correction that leaves its range is dropped, not held at the edge.** The transport is second order by
 MacCormack's correction. Held at the limit where it overshoots, it builds stairs along the grid, and a stem then
@@ -37,6 +37,8 @@ To bake again (an NVIDIA card, `warp-lang`, `torch`, `scipy` and `brotli`):
 ```bash
 python tools/burstsim/film.py surface src/KSArmory/Volumes/BurstSurface.ksfilm
 python tools/burstsim/film.py air src/KSArmory/Volumes/BurstAir.ksfilm
+python tools/burstsim/film.py shallow src/KSArmory/Volumes/BurstShallow.ksfilm
+python tools/burstsim/film.py deep src/KSArmory/Volumes/BurstDeep.ksfilm
 python tools/burstsim/film.py noise src/KSArmory/Volumes/BurstDetail.ksfilm
 ```
 
@@ -51,9 +53,10 @@ python tools/burstsim/film.py noise src/KSArmory/Volumes/BurstDetail.ksfilm
 | light | 64 × 64 × 72 | how much of the sky is seen from here, and the fire's light through the cloud |
 | drift | 32 × 32 × 36 | the flow against the growing box, and the distance to the nearest cloud |
 
-The two films and the detail noise are about 26.5 MB in the archive and 124 MB on the card. They are unpacked on a
-background thread the first time a nuclear weapon is crewed or a burst goes off, never at startup, and uploaded as
-soon as that is done: 21 ms, which on the frame of the flash would be a hitch.
+The first two films and the detail noise are about 26.5 MB in the archive and 124 MB on the card, and the two under
+water, which hold no matter, 14 MB and 104. They are unpacked on a background thread the first time a nuclear weapon
+is crewed or a burst goes off, never at startup, and uploaded as soon as that is done: 21 ms, which on the frame of
+the flash would be a hitch. The water pair waits for a store set to go off at a depth, or for such a burst.
 
 **Keyframes are joined along the drift**, not faded into each other: each is looked up where the flow took it from
 or takes it to. Fading makes a cloud pulse between keyframes.
@@ -91,3 +94,45 @@ minute at a megaton, where Glasstone and Dolan (§2.12) give 4.8 and 8. Slower i
 
 Seven numbers through the bridge's `tune` (`docs/VISUAL-TESTING.md`): `BurstSun`, `BurstSky`, `BurstFire`,
 `BurstFireMost`, `BurstShadow`, `BurstWhiteness` and `BurstThickness`. `DebugView` swaps the picture for one term.
+
+## Under water
+
+`Sim/SeaBurst.cs` holds every law here, fitted to what was measured of the two American tests its films are of:
+**Crossroads Baker**, 23 kt 27 m down in 60 m of water, and **Hardtack Wahoo**, 9 kt 150 m down in deep water. The
+depth over the cube root of the yield says which film a burst plays:
+
+| Depth, m/kt^⅓ | What comes up |
+| --- | --- |
+| under 4 | the surface burst: the fireball breaks through at once |
+| 4 to 46 | `BurstShallow`, Baker: a hollow column of water, a crown, and the base surge it falls into |
+| over 46 | `BurstDeep`, Wahoo: a white dome, plumes through it, and a lower surge |
+
+`tools/burstsim/water.py` throws the water as parcels into the same air solver: they drag on the air, spread, fall
+back and leave mist, and the mist is heavier than the air round it, which is what rolls the surge out. Its films are in
+hundreds of metres and in seconds of the test's own yield, and a burst is scaled from them by gravity rather than by the
+air (`SeaBurst.Size`, `Slowness`): everything here is thrown up and falls.
+
+**A film of water has its edge softened once more than a dry one.** A surge's top slopes so little that a cell going
+from solid to nothing is drawn as a flight of steps, and no reading off centre hides it.
+
+**A surge's detail spreads evenly from the middle** (`SurgeSpread`) and not along the baked drift. The drift changes
+sharply across the front, which squeezes the lumps into rings.
+
+`Shaders/KSArmorySea.comp` draws the sea it disturbs, over the ocean KSA has already drawn: each ray is met with the
+heaved surface, and the ocean is read from where that water lay at rest. It adds the white disc the shock lifts, the
+foam where the column stood, and for a few frames the fireball's light in the water. KSA's own ocean is not touched, so
+**nothing floats on the waves**, and a camera window, which draws no ocean, shows none.
+
+- **A wave is shaded steeper than it stands.** Baker's largest at 2 km is 5 m high and 760 m long, a slope of 2%, which
+  no light shows. Ripples gather on the face of a real swell; the shading stands in for that.
+- **At night only the flash shows**: it comes up through the water and lights the foot of what it throws up
+  (`WaterLight`), for a fifth of a second at 23 kt. After that the column is black against the stars.
+- **A swell breaks only where it is steep**, near the column. Further out it runs smooth.
+- **The mist behind the front** is marched with the film (`MistAlong`): a dome, then a shell, then a ring. Baker's hid
+  its column for the first seconds. Only damp air gives any.
+
+**What it does to a craft.** `GroundReflection.Sea` splits the blast. What is in the water takes the shock through it,
+Cole's law, at 1,500 m/s; what is over it takes only the share of the yield that gets out, 41% at Baker's depth and
+about 1% at a dome's; and a hull at the waterline takes the worse of the two. A conventional charge under water is still
+judged as though in air. The flash does not reach out of the water, and a tenth of the fallout comes down with the
+surge.

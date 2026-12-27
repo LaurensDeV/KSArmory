@@ -52,8 +52,16 @@ internal static partial class KsaWorld
                 return GroundReflection.FreeAir;
             }
 
-            double height = BurstHeightOf(body, burstEcl);
             double kt = MushroomCloud.KilotonsFor(chargeKg);
+            if (chargeKg >= MushroomCloud.ThresholdKg && TryDepths(body, burstEcl, out double depth, out double waterDepth)
+                && Math.Min(depth, waterDepth) > SeaBurst.LeastDepth(kt))
+            {
+                return new GroundReflection(burstEcl, Vec.Unit(fromCentre), -depth, 1.0,
+                                            new SeaBurst(kt, Math.Min(depth, waterDepth), waterDepth,
+                                                         Vec.Len(GravityAt(body, burstEcl))));
+            }
+
+            double height = BurstHeightOf(body, burstEcl);
             return new GroundReflection(burstEcl, Vec.Unit(fromCentre), height,
                                         MushroomCloud.GroundCoupling(kt, height));
         }
@@ -96,7 +104,7 @@ internal static partial class KsaWorld
     /// <para>Read accurately: once per burst, and a beach and the water beside it are metres apart.
     /// An unreadable height field is land.</para>
     /// </summary>
-    public static BurstSetting SettingOf(Celestial body, double3 positionEcl, double fireballRadius)
+    public static BurstSetting SettingOf(Celestial body, double3 positionEcl, double leastDepth)
     {
         try
         {
@@ -112,13 +120,40 @@ internal static partial class KsaWorld
             bool hasSea = TrySeaLevel(body, out double seaLevel);
 
             return BurstSettings.Classify(radius - body.MeanRadius, ground, seaLevel, hasSea,
-                                          fireballRadius);
+                                          leastDepth);
         }
         catch
         {
             return BurstSetting.Land;
         }
     }
+
+    /// <summary>How far under the sea a place is and how deep the sea is there (m). False on land.</summary>
+    public static bool TryDepths(Celestial body, double3 positionEcl, out double depth, out double waterDepth)
+    {
+        depth = 0.0;
+        waterDepth = 0.0;
+
+        try
+        {
+            double3 cce = positionEcl - body.GetPositionEcl();
+            double radius = Vec.Len(cce);
+            if (!(radius > 0.0) || !TrySeaLevel(body, out double sea)) return false;
+            if (!new TerrainHeights(body, accurate: true).TryHeight(cce / radius, out double ground)) return false;
+
+            depth = sea - (radius - body.MeanRadius);
+            waterDepth = sea - ground;
+            return waterDepth > 0.0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Whether a craft has the sea under it rather than land, however high over it.</summary>
+    public static bool IsOverSea(Vehicle craft)
+        => Detonation.BodyFor(craft) is { } body && TryDepths(body, PositionEcl(craft), out _, out _);
 
     /// <summary>
     /// How high the star stands over the horizon at a place, in degrees. Negative is below it.

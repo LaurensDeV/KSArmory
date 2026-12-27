@@ -15,9 +15,14 @@ struct Burst
     vec4 Keys;      // the two keyframes, how far between them, and the log time from one to the other
     vec4 Seat;      // where the film is stretched to reach the ground: share of the box, metres; the wind's lean (m)
     vec4 Fire;      // hottest gas (K), gain on its light, extinction (1/m), how far the cap has condensed
+                    // -- under water the mist behind the front: how far out it is (m), how far through its life;
+                    // and last the fireball's light in the water
     vec4 Look;      // the cloud's top (m), its radius (m), how much of it is drawn, how much dust it raised
-    vec4 Drift;     // the film's log time, off water, the box's half width over its height, how worn away it is
+    vec4 Drift;     // the film's log time, on land 0 or on the sea 1 or under it 2, the box's half width over its height, how worn away it is
 };
+
+// Whether this is a burst under water: a film of spray alone, with no soil and no fire in it.
+bool IsSpray(Burst b) { return b.Drift.y > 1.5; }
 
 const float FilmsAcross = 8.0;
 const float FilmsDown = 4.0;
@@ -27,6 +32,9 @@ const float ClearCells = 16.0;
 // Detail lumps across half the box, and how long a lump is carried by the drift before a fresh one takes over.
 const float LumpsAcross = 2.3;
 const float CarriedFor = 0.22;
+
+// How fast a surge's billows go out, as a share of how far out they are for each unit of log time.
+const float SurgeSpread = 0.6;
 
 // A point in the film's own axes, metres from the ground under the burst.
 vec3 ToLocal(Burst b, vec3 world)
@@ -127,7 +135,7 @@ float Carried(vec3 p, vec3 rate, float logTime, float finer, float fine)
 // How much cloud is at a point of the box, from 0 to 1: the film, carved by detail finer than its cells.
 //
 // Large lumps decide where small ones grow, so the skin breaks up unevenly rather than all over alike. Dust
-// lying on the ground is left soft.
+// lying on the ground is left soft, and a surge of mist is not.
 float Body(Burst b, vec3 q, vec3 rate, float fine)
 {
     if (any(lessThan(q, vec3(0.0))) || any(greaterThan(q, vec3(1.0)))) return 0.0;
@@ -143,13 +151,22 @@ float Body(Burst b, vec3 q, vec3 rate, float fine)
     vec3 p = q * metric * LumpsAcross;
     // Held short, or where the drift changes over a few cells it squeezes the lumps into ribs.
     vec3 carry = rate * metric * LumpsAcross;
-    carry /= 1.0 + length(carry) * CarriedFor * 2.5;
+    carry /= 1.0 + length(carry) * CarriedFor * (IsSpray(b) ? 7.0 : 2.5);
 
     float big = Lumps(p * 0.45 + vec3(0.13, 0.57, 0.31));
     p += vec3(big, 0.7 - big, 0.5 * big) * 0.10;
     float n = Carried(p, carry, b.Drift.x, 3.7, fine);
 
-    float low = 1.0 - smoothstep(0.02, 0.10, q.z);
+    // A surge is a tenth as high as it is wide, and its billows are its height's. They spread evenly from the
+    // middle rather than by the drift, whose change across the front squeezes them into rings.
+    if (IsSpray(b) && q.z < 0.24)
+    {
+        vec3 along = vec3(q.xy - 0.5, 0.0) * metric * (LumpsAcross * SurgeSpread);
+        float billow = Carried(p * 2.2 + 0.41, along * 2.2, b.Drift.x, 2.9, 0.6 * fine);
+        n = mix(billow, n, smoothstep(0.12, 0.24, q.z));
+    }
+
+    float low = IsSpray(b) ? 0.0 : 1.0 - smoothstep(0.02, 0.10, q.z);
     d -= (0.62 + 0.5 * b.Drift.w) * (0.45 + 0.9 * big) * n * (1.0 - 0.75 * d) * (1.0 - 0.5 * low);
     return smoothstep(0.10, 0.24 + 0.5 * low, d - 0.25 * b.Drift.w);
 }

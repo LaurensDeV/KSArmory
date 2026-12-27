@@ -620,6 +620,13 @@ public sealed class MunitionProfile
     public float BurstHeightMetres;
 
     /// <summary>
+    /// How far under water the store sinks before it goes off (m), on the bottom where that comes first:
+    /// a hydrostatic fuse, which is what makes a depth bomb. Zero bursts at the waterline, and on land it
+    /// changes nothing. Needs <see cref="HitsTerrain"/>.
+    /// </summary>
+    public float BurstDepthMetres;
+
+    /// <summary>
     /// How fast the store falls under its parachute at sea level once open (m/s), which is the
     /// drag the canopy adds: <c>g / v²</c> per metre. Zero is no chute. A chute is what lets the
     /// aircraft get clear of a large yield -- Tsar Bomba came down on 1,600 m² at about 18 m/s.

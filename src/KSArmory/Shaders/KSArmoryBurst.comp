@@ -74,6 +74,10 @@ const vec3 FumeRed = vec3(0.36, 0.20, 0.13);
 const vec3 FumeGrey = vec3(0.26, 0.20, 0.17);
 const vec3 Condensed = vec3(0.82, 0.80, 0.78);
 const vec3 Earth = vec3(0.34, 0.26, 0.19);
+const vec3 Spray = vec3(0.70, 0.73, 0.75);
+// KSArmorySea.comp's, for the same light where it comes up through open water.
+const vec3 WaterLight = vec3(0.55, 1.0, 0.95);
+const vec3 Sea = vec3(0.05, 0.08, 0.11);
 
 vec3 WorldAt(vec2 uv, float deviceZ)
 {
@@ -81,14 +85,17 @@ vec3 WorldAt(vec2 uv, float deviceZ)
     return p.xyz / p.w;
 }
 
+// Read a cell either way of the point, as the density is, or its own cells rib every lump the light grazes.
 float ShadeAt(Burst b, vec3 q)
 {
-    vec3 c = clamp(q, 0.5 / ShadeCells, 1.0 - 0.5 / ShadeCells);
+    vec3 c = clamp(q + withinCell * 1.2 / ShadeCells, 0.5 / ShadeCells, 1.0 - 0.5 / ShadeCells);
     return textureLod(shade, vec3(c.xy, (c.z + b.Sun.w) / ShadeSlots), 0.0).r;
 }
 
 vec2 Matter(Burst b, vec3 q, vec3 rate)
 {
+    if (IsSpray(b)) return vec2(0.0);
+
     vec3 one = InFilm(q - rate * (b.Keys.z * b.Keys.w), b.Keys.x, FullCells * 0.5);
     vec3 two = InFilm(q + rate * ((1.0 - b.Keys.z) * b.Keys.w), b.Keys.y, FullCells * 0.5);
     return b.Up.w < 0.5
@@ -193,6 +200,58 @@ float OnScene(Burst b, vec3 world, float jitter)
     return exp(-min(tau * b.Fire.z * 0.2, 20.0));
 }
 
+// THE MIST A FRONT LEAVES IN DAMP AIR over a burst under water: a dome at first, then a shell, and last a ring
+// round the column as it lifts off the sea and opens at the top.
+float Mist(Burst b, vec3 p)
+{
+    float out1 = b.Fire.x;
+    float turn = b.Fire.y;
+    float rough = Lumps(normalize(p) * 0.55 + vec3(0.2, 0.5, 0.3 + 0.1 * turn));
+    float r = length(p) / (out1 * (0.80 + 0.26 * rough));
+    float inner = mix(0.05, 0.80, smoothstep(0.10, 0.55, turn));
+    float shell = smoothstep(inner - 0.12, inner + 0.10, r) * (1.0 - smoothstep(0.80, 1.0, r));
+
+    float lifted = 0.14 * smoothstep(0.30, 0.95, turn);
+    float high = p.z / out1;
+    shell *= smoothstep(lifted - 0.03, lifted + 0.05, high);
+    shell *= 1.0 - smoothstep(0.30, 0.70, turn) * smoothstep(0.25, 0.60, high);
+
+    float lumps = Lumps(p / out1 * vec3(0.9, 0.9, 1.6) + 0.37) * 0.7 + Lumps(p / out1 * 3.1 + 0.11) * 0.3;
+    shell *= smoothstep(0.70 * turn - 0.10, 0.70 * turn + 0.45, lumps) * (0.35 + 1.1 * lumps);
+    return shell * smoothstep(0.03, 0.14, turn) * (1.0 - smoothstep(0.60, 1.0, turn));
+}
+
+// One stretch of it along the ray: light gathered in rgb, and how much is let through in a.
+vec4 MistAlong(Burst b, vec3 eye, vec3 ahead, vec2 span, float jitter, vec3 sun, vec3 sky)
+{
+    vec4 got = vec4(0.0, 0.0, 0.0, 1.0);
+    if (span.y <= span.x) return got;
+
+    const int Slices = 14;
+    float each = (span.y - span.x) / float(Slices);
+    for (int i = 0; i < Slices; i++)
+    {
+        vec3 p = eye + ahead * (span.x + (float(i) + jitter) * each);
+        float d = Mist(b, p);
+        if (d <= 0.0) continue;
+
+        float a = 1.0 - exp(-d * each * 7.0 / b.Fire.x);
+        float facing = 0.5 + 0.5 * dot(normalize(p), b.Sun.xyz);
+        vec3 lit = Spray * (sun * (BurstSun * 0.075 * mix(0.30, 1.0, facing * facing)) + sky * BurstSky);
+        got.rgb += lit * (a * got.a);
+        got.a *= 1.0 - a;
+    }
+
+    return got;
+}
+
+vec2 BallSpan(vec3 eye, vec3 ahead, float radius)
+{
+    float half1 = dot(eye, ahead);
+    float inside = half1 * half1 - dot(eye, eye) + radius * radius;
+    return inside <= 0.0 ? vec2(0.0) : vec2(-half1) + vec2(-1.0, 1.0) * sqrt(inside);
+}
+
 void main()
 {
     ivec2 size = imageSize(layerColor);
@@ -252,6 +311,25 @@ void main()
     vec3 sunlight = vec3(0.0);
     int steps = 0;
 
+    // Its near side before the column and its far side after.
+    bool misty = IsSpray(b) && b.Fire.y > 0.0;
+    vec2 mistFar = vec2(0.0);
+    vec3 mistSun = vec3(0.0);
+    vec3 mistSky = vec3(0.0);
+    if (misty)
+    {
+        vec2 ball = clamp(BallSpan(flatEye, ahead, b.Fire.x), 0.0, sceneT);
+        float middle = clamp(-dot(flatEye, ahead), ball.x, ball.y);
+        mistFar = vec2(middle, ball.y);
+        mistSun = SunAt(b, 0.0);
+        mistSky = SkyAt(b, 0.0);
+        vec4 near1 = MistAlong(b, flatEye, ahead, vec2(ball.x, middle), jitter, mistSun, mistSky);
+        light = near1.rgb;
+        depthSum = middle * (1.0 - near1.a);
+        depthWeight = 1.0 - near1.a;
+        lets = near1.a;
+    }
+
     if (span.y > span.x)
     {
         if (pc.Which.z != 0)
@@ -276,11 +354,12 @@ void main()
 
         // An overcast is not dark: what it stops of the sun it passes on downwards, spread over the whole sky.
         float down = max(b.Sun.z, 0.0) * BurstSun / 3.14159265;
-        vec3 bounced = Earth * sunLow * (down * mix(DeckPasses, 1.0, weathers.x) * 0.25);
+        vec3 bounced = (IsSpray(b) ? Sea : Earth) * sunLow * (down * mix(DeckPasses, 1.0, weathers.x) * 0.25);
         float c = dot(ahead, b.Sun.xyz);
 
         // The fire as a lamp over everything it does not shine through: the skirt, the stem and the ground haze.
-        vec3 lamp = Held(Glowing(b.Fire.x * 0.92) * (b.Fire.y * BurstFire));
+        float kelvin = IsSpray(b) ? 0.0 : b.Fire.x;
+        vec3 lamp = Held(Glowing(kelvin * 0.92) * (b.Fire.y * BurstFire));
         float lampReach = 0.8 * b.Look.y;
         vec3 lampAt = vec3(b.Seat.zw * 0.4, b.Look.x - 0.85 * b.Look.y);
 
@@ -289,20 +368,22 @@ void main()
         float least = 0.014 * min(2.0 * b.East.w, b.North.w);
         float fine = 1.0 - smoothstep(0.004, 0.02, pixel * max(span.x, 1.0) / b.East.w);
 
-        float t = span.x + least * jitter;
-        for (; steps < MostSteps && t < span.y && lets > 0.01; steps++)
+        // The last step is cut to what is left, or the foot of the cloud shows the steps as stripes.
+        float start = span.x;
+        for (; steps < MostSteps && start < span.y && lets > 0.01; steps++)
         {
+            float each = min(max(least, start * pixel), span.y - start);
+            float t = start + each * jitter;
             vec3 world = dir * t;
             vec3 p = ToLocal(b, world);
-            float each = max(least, t * pixel);
-            if (p.z < 0.0) { t += each; continue; }
+            if (p.z < 0.0) { start += each; continue; }
 
             vec3 q = ToBox(b, p);
             vec4 drift = DriftAt(b, q);
-            if (drift.w > each) { t += drift.w; continue; }
+            if (drift.w > each) { start += drift.w; continue; }
 
             float e = Body(b, q, drift.xyz, fine);
-            if (e < 0.004) { t += each; continue; }
+            if (e < 0.004) { start += each; continue; }
 
             vec2 matter = Matter(b, q, drift.xyz);
             vec2 baked = Baked(b, q);
@@ -343,7 +424,7 @@ void main()
             damp = smoothstep(0.0, 1.0, damp * 1.25 - 0.5 * (stain - 0.2));
             vec3 tint = mix(mix(FumeRed, FumeGrey, stain), Condensed, damp);
             vec3 raised = mix(Earth * (0.75 + 0.5 * stain), Condensed * 0.9, b.Drift.y);
-            tint = mix(tint, raised, soil);
+            tint = IsSpray(b) ? Spray : mix(tint, raised, soil);
 
             vec3 lit = mix(sunLow, sunHigh, height) * (sun * BurstSun * crease * under);
             lit += mix(skyLow, skyHigh, height) * (BurstSky * baked.x * (0.55 + 0.45 * crease));
@@ -351,9 +432,16 @@ void main()
             lit += bounced * (0.15 + 0.25 * baked.x) * (1.0 - 0.6 * height);
             lit *= tint;
 
-            vec3 own = Glowing(300.0 + (b.Fire.x - 300.0) * pow(hot, 0.8)) * (b.Fire.y * BurstFire);
-            vec3 through = Glowing(b.Fire.x * 0.80) * (b.Fire.y * BurstFire * baked.y * 0.5) * tint;
+            vec3 own = Glowing(300.0 + (kelvin - 300.0) * pow(hot, 0.8)) * (b.Fire.y * BurstFire);
+            vec3 through = Glowing(kelvin * 0.80) * (b.Fire.y * BurstFire * baked.y * 0.5) * tint;
             lit += Held(own + through);
+
+            // The fireball under the water lights the foot of what it throws up.
+            if (IsSpray(b) && b.Fire.w > 0.01)
+            {
+                float reach = max(0.5 * b.Look.y, 1.0);
+                lit += WaterLight * tint * (b.Fire.w * exp(-(dot(p.xy, p.xy) / (2.0 * reach * reach)) - max(p.z, 0.0) / reach));
+            }
 
             if (lamp.r > 0.05)
             {
@@ -372,8 +460,17 @@ void main()
             depthSum += t * a * lets;
             depthWeight += a * lets;
             lets *= 1.0 - a;
-            t += each;
+            start += each;
         }
+    }
+
+    if (misty && lets > 0.01)
+    {
+        vec4 beyond = MistAlong(b, flatEye, ahead, mistFar, jitter, mistSun, mistSky);
+        light += beyond.rgb * lets;
+        depthSum += mistFar.x * (1.0 - beyond.a) * lets;
+        depthWeight += (1.0 - beyond.a) * lets;
+        lets *= beyond.a;
     }
 
     float covered = 1.0 - lets;

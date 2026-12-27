@@ -26,8 +26,8 @@ internal static class NuclearClouds
         public required double3 Up;
         public double ChargeKg;
 
-        // How far over the ground it went off. The cloud stands on the ground under it, which is
-        // where every height in its shape is measured from.
+        // How far over the ground it went off, below zero under water. The cloud stands on the ground or
+        // the sea's surface, which is where every height in its shape is measured from.
         public double Height;
         public double3 GroundCcf => BurstCcf - (Up * Height);
 
@@ -38,11 +38,19 @@ internal static class NuclearClouds
         // The air at the burst and its body's speed of sound, which its blast front runs in.
         public AmbientAir BurstAir = AmbientAir.SeaLevel;
         public double SoundMetresPerSecond = BlastWave.SoundMetresPerSecond;
-        public BlastFront Front => BlastFront.For(ChargeKg, BurstAir, SoundMetresPerSecond, Height);
+        public BlastFront Front => BlastFront.For(AirChargeKg, BurstAir, SoundMetresPerSecond, Math.Max(Height, 0.0));
+
+        // How deep the sea is under a burst below its surface, and the pull there. Zero for any other.
+        public double WaterDepth;
+        public double Gravity = Medium.StandardGravity;
+        public SeaBurst? Sea => WaterDepth > 0.0
+                                    ? new SeaBurst(MushroomCloud.KilotonsFor(ChargeKg), -Height, WaterDepth, Gravity)
+                                    : null;
+        public double AirChargeKg => ChargeKg * (Sea?.AirShare ?? 1.0);
 
         // How dry the air it went off in is for condensation (BurstRegime.Dryness).
         public double Dryness;
-        public MushroomCloud.Shape Shape => MushroomCloud.At(ChargeKg, Age, Height, AirRatio, Front);
+        public MushroomCloud.Shape Shape => MushroomCloud.At(ChargeKg, Age, Math.Max(Height, 0.0), AirRatio, Front);
 
         // Which way this one leans, fixed per cloud so the column does not wander.
         public required double3 Downwind;
@@ -66,6 +74,8 @@ internal static class NuclearClouds
     {
         foreach (Cloud cloud in _clouds)
         {
+            if (cloud.Sea is not null) continue;
+
             double radius = FireballBlackout.Radius(cloud.ChargeKg, cloud.Age);
             if (!(radius > 0.0)) continue;
 
@@ -552,11 +562,36 @@ internal static class NuclearClouds
                ? frame.MiddleMetres
                : MushroomCloud.At(chargeKg, age, burstHeight, airRatio).CapCentre;
 
-    /// <summary>How high over the burst's ground its cloud is drawn now (m), and never under the fireball's own size.</summary>
+    /// <summary>
+    /// How high over the burst's ground its cloud is drawn now (m), and never under the fireball's own size.
+    /// A height below zero is a depth under water.
+    /// </summary>
     public static double HeightNow(double chargeKg, double age, double burstHeight)
-        => BurstVolumes.TryFrame(MushroomCloud.KilotonsFor(chargeKg), age, burstHeight, out BurstFilm.Frame frame)
+        => UnderwaterAt(chargeKg, burstHeight) is { } sea
+           ? Math.Max(BurstVolumes.TryFrame(sea, age, out BurstFilm.Frame spray) ? spray.TopMetres : sea.TopMetres,
+                      0.1 * sea.TopMetres)
+           : BurstVolumes.TryFrame(MushroomCloud.KilotonsFor(chargeKg), age, burstHeight, out BurstFilm.Frame frame)
                ? Math.Max(frame.TopMetres, Math.Max(burstHeight, 0.0) + (2.0 * Warhead.FireballRadius(chargeKg)))
                : ChaseView.CloudHeightNow(chargeKg, age, burstHeight);
+
+    /// <summary>
+    /// Whether a burst goes off under enough water to be a <see cref="SeaBurst"/>, whose fireball nobody sees.
+    /// <paramref name="burstHeight"/> is as <see cref="Begin"/> takes it.
+    /// </summary>
+    public static bool Drowns(double3 burstEcl, Vehicle? near, double chargeKg, Celestial? known, double burstHeight)
+        => UnderwaterAt(chargeKg, burstHeight) is not null
+           && Detonation.BodyFor(near, known) is { } body && KsaWorld.HasAtmosphere(body)
+           && KsaWorld.TryDepths(body, burstEcl, out _, out double water)
+           && UnderwaterAt(chargeKg, -Math.Min(-burstHeight, water)) is not null;
+
+    /// <summary>The burst a height below zero is, or null for one that is not under water at all.</summary>
+    public static SeaBurst? UnderwaterAt(double chargeKg, double burstHeight)
+    {
+        double kt = MushroomCloud.KilotonsFor(chargeKg);
+        return chargeKg >= MushroomCloud.ThresholdKg && -burstHeight > SeaBurst.LeastDepth(kt)
+                   ? new SeaBurst(kt, -burstHeight, -burstHeight, Medium.StandardGravity)
+                   : null;
+    }
 
     /// <summary>
     /// How much of a simulated burst's fire still shows through its own smoke, indexed as <see cref="TryBall"/>
@@ -632,7 +667,7 @@ internal static class NuclearClouds
     public static bool TryFront(int index, out double3 burstEcl, out double3 up, out double frontMetres,
                                 out double chargeKg, out double heightMetres)
     {
-        heightMetres = index >= 0 && index < _clouds.Count ? _clouds[index].Height : 0.0;
+        heightMetres = index >= 0 && index < _clouds.Count ? Math.Max(_clouds[index].Height, 0.0) : 0.0;
 
         // Air too thin for a column is too thin for a front worth seeing: it bends light by the density
         // it piles up, and at 100 km there is a millionth of sea level's to pile. Its reach is the sea-level
@@ -657,9 +692,9 @@ internal static class NuclearClouds
         try
         {
             burstEcl = cloud.Body.GetPositionEcl()
-                       + cloud.BurstCcf.Transform(cloud.Body.GetCce2Ccf().Inverse());
+                       + (cloud.Sea is null ? cloud.BurstCcf : cloud.GroundCcf).Transform(cloud.Body.GetCce2Ccf().Inverse());
             up = cloud.Up.Transform(cloud.Body.GetCce2Ccf().Inverse());
-            chargeKg = cloud.ChargeKg;
+            chargeKg = cloud.AirChargeKg;
             frontMetres = cloud.Front.Radius(cloud.Age);
 
             return Vec.IsFinite(burstEcl) && Vec.IsFinite(up) && frontMetres > 0.0;
@@ -802,10 +837,41 @@ internal static class NuclearClouds
         }
     }
 
+    /// <summary>One burst under water: where on the sea it came up, which way is up and how old it is.</summary>
+    public static bool TrySea(int index, out SeaBurst sea, out double3 surfaceEcl, out double3 upEcl, out double age,
+                              out double seaRadius)
+    {
+        sea = default;
+        surfaceEcl = default;
+        upEcl = default;
+        age = 0.0;
+        seaRadius = 0.0;
+        if (index < 0 || index >= _clouds.Count || _clouds[index].Sea is not { } is_) return false;
+
+        try
+        {
+            Cloud cloud = _clouds[index];
+            doubleQuat toCce = cloud.Body.GetCce2Ccf().Inverse();
+            sea = is_;
+            surfaceEcl = cloud.Body.GetPositionEcl() + cloud.GroundCcf.Transform(toCce);
+            upEcl = cloud.Up.Transform(toCce);
+            age = cloud.Age;
+            seaRadius = Vec.Len(cloud.GroundCcf);
+            return Vec.IsFinite(surfaceEcl) && Vec.IsFinite(upEcl);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Whether a standing burst, by index, went off under water.</summary>
+    public static bool IsUnderwater(int index) => index >= 0 && index < _clouds.Count && _clouds[index].Sea is not null;
+
     /// <summary>One standing cloud as <see cref="BurstVolumes"/> plays it: where, which way, how big and how old.</summary>
     public readonly record struct Standing(double3 GroundEcl, double3 UpEcl, double3 DownwindEcl, double BodyRadius,
                                            double Kilotons, double Age, double Height, double Fade, double StemShare,
-                                           double Dryness, bool Water, int Serial);
+                                           double Dryness, bool Water, int Serial, SeaBurst? Sea);
 
     /// <summary>One standing cloud by index, in the order they were made.</summary>
     public static bool TryBurst(int index, out Standing burst)
@@ -820,8 +886,9 @@ internal static class NuclearClouds
             MushroomCloud.Shape shape = cloud.Shape;
             burst = new Standing(cloud.Body.GetPositionEcl() + cloud.GroundCcf.Transform(toCce),
                                  cloud.Up.Transform(toCce), cloud.Downwind.Transform(toCce), cloud.Body.MeanRadius,
-                                 MushroomCloud.KilotonsFor(cloud.ChargeKg), cloud.Age, cloud.Height, shape.Fade,
-                                 shape.StemShare, cloud.Dryness, cloud.Water, cloud.Serial);
+                                 MushroomCloud.KilotonsFor(cloud.ChargeKg), cloud.Age, cloud.Height,
+                                 cloud.Sea is { } sea ? BurstFilm.FadeAtSea(sea, cloud.Age) : shape.Fade,
+                                 shape.StemShare, cloud.Dryness, cloud.Water, cloud.Serial, cloud.Sea);
             return Vec.IsFinite(burst.GroundEcl) && Vec.IsFinite(burst.UpEcl) && Vec.IsFinite(burst.DownwindEcl);
         }
         catch
@@ -878,7 +945,8 @@ internal static class NuclearClouds
     /// </summary>
     /// <param name="burstHeight">
     /// How far over the ground or the sea it went off, where the caller measured it better than a
-    /// position part-way through a step allows; measured here where it is not given.
+    /// position part-way through a step allows; measured here where it is not given. Below zero is how far
+    /// under the sea.
     /// </param>
     public static void Begin(double3 burstEcl, Vehicle? near, double chargeKg, Celestial? known = null,
                              double? burstHeight = null)
@@ -897,8 +965,13 @@ internal static class NuclearClouds
             // WHAT IT WENT OFF ON OR IN, which decides what it leaves. Only land is burned: on the
             // sea there is nothing to stain, and a mark projected off the depth buffer there lies
             // on the water's surface.
-            BurstSetting setting = KsaWorld.SettingOf(
-                body, burstEcl, MushroomCloud.PeakFireballRadius(MushroomCloud.KilotonsFor(chargeKg)));
+            double leastDepth = SeaBurst.LeastDepth(MushroomCloud.KilotonsFor(chargeKg));
+            BurstSetting setting = KsaWorld.SettingOf(body, burstEcl, leastDepth);
+            if (KsaWorld.TryDepths(body, burstEcl, out double depth, out double waterDepth))
+            {
+                if (burstHeight is { } told && double.IsFinite(told)) depth = -told;
+                setting = depth > leastDepth ? BurstSetting.Underwater : BurstSetting.WaterSurface;
+            }
 
             // How far over the ground or the sea it went off. Only in air: an airless burst has its
             // own answer, and BurstEjecta asks for it below.
@@ -913,6 +986,12 @@ internal static class NuclearClouds
             double dryness = hasAir ? BurstRegime.Dryness(KsaWorld.BodyAirOf(body), Vec.Len(burstCcf) - body.MeanRadius) : 1.0;
             bool thin = hasAir && MushroomCloud.IsThin(airRatio);
             double3 up = Vec.Unit(burstCcf);
+            if (hasAir && setting == BurstSetting.Underwater)
+            {
+                BeginUnderwater(body, up, chargeKg, Math.Min(depth, waterDepth), waterDepth);
+                return;
+            }
+
             double3 groundCcf = burstCcf - (up * height);
             double coupling = MushroomCloud.GroundCoupling(kt, height);
 
@@ -929,7 +1008,7 @@ internal static class NuclearClouds
             if (JoinTheSameBurst(body, burstCcf, chargeKg))
             {
                 if (setting == BurstSetting.Land && coupling > 0.01) Burn(body, groundCcf, chargeKg, !hasAir, coupling);
-                if (hasAir && setting != BurstSetting.Underwater) BurstSound.Begin(body, burstEcl, chargeKg, height);
+                if (hasAir) BurstSound.Begin(body, burstEcl, chargeKg, height);
                 return;
             }
 
@@ -962,7 +1041,7 @@ internal static class NuclearClouds
                 Body = body,
                 BurstCcf = burstCcf,
                 ChargeKg = chargeKg,
-                Rises = hasAir && setting != BurstSetting.Underwater,
+                Rises = hasAir,
                 Height = height,
                 AirRatio = hasAir ? airRatio : 0.0,
                 BurstAir = hasAir ? burstAir : AmbientAir.SeaLevel,
@@ -981,15 +1060,6 @@ internal static class NuclearClouds
                     body, burstCcf, chargeKg, KsaWorld.HeightAboveTerrain(body, burstEcl));
 
                 _watch = (body, burstCcf, Vec.Unit(burstCcf), thrown);
-                return;
-            }
-
-            // Deep enough under the sea that the fireball never breaks the surface, there is no
-            // mushroom. Logged, so it is not mistaken for a cloud that failed to draw.
-            if (setting == BurstSetting.Underwater)
-            {
-                Log.Info($"nuclear burst under the sea on {body.Id}: its fireball never reaches the "
-                         + "surface, so it raises no column and burns nothing");
                 return;
             }
 
@@ -1064,6 +1134,67 @@ internal static class NuclearClouds
         }
     }
 
+    // A burst under water leaves no fireball, no mushroom and no mark: a column of spray, the surge that falls
+    // out of it, the waves, and as much blast as gets out of the water.
+    private static void BeginUnderwater(Celestial body, double3 up, double chargeKg, double depth, double waterDepth)
+    {
+        BurstVolumes.Want(wet: true);
+        double kt = MushroomCloud.KilotonsFor(chargeKg);
+        KsaWorld.TrySeaLevel(body, out double level);
+        double3 surfaceCcf = up * (body.MeanRadius + level);
+        double3 surfaceEcl = body.GetPositionEcl() + surfaceCcf.Transform(body.GetCce2Ccf().Inverse());
+
+        // What the surge carries, as a surface burst of that share of the yield would lay it.
+        double kept = new SeaBurst(kt, depth, waterDepth, Medium.StandardGravity).FalloutShare;
+        Radioactivity.Begin(body, surfaceEcl, surfaceCcf, surfaceCcf, up, DownwindAt(surfaceCcf), chargeKg * kept,
+                            1.0, hasAir: true, thin: false, underWater: true);
+
+        // One going off inside another's bubble is part of it.
+        foreach (Cloud one in _clouds)
+        {
+            if (one.Sea is not { } same || !ReferenceEquals(one.Body, body) || one.Age > 0.5 * same.Slowness) continue;
+            if (Vec.Len(surfaceCcf - one.GroundCcf) > SeaBurst.BubbleMetres(same.Kilotons)) continue;
+
+            one.ChargeKg += chargeKg;
+            Log.Info($"nuclear burst under the sea beside one just gone off -- now {MushroomCloud.KilotonsFor(one.ChargeKg):F2} kt");
+            return;
+        }
+
+        Cloud cloud = new()
+        {
+            Body = body,
+            BurstCcf = surfaceCcf - (up * depth),
+            Up = up,
+            Height = -depth,
+            WaterDepth = waterDepth,
+            Gravity = Vec.Len(KsaWorld.GravityAt(body, surfaceEcl)),
+            AirRatio = KsaWorld.AirDensityRatioAt(body, surfaceEcl),
+            BurstAir = KsaWorld.AirAt(body, surfaceEcl),
+            SoundMetresPerSecond = KsaWorld.BodyAirOf(body).SoundMetresPerSecond,
+            Downwind = DownwindAt(surfaceCcf),
+            ChargeKg = chargeKg,
+            Dryness = BurstRegime.Dryness(KsaWorld.BodyAirOf(body), level),
+            Water = true,
+        };
+        _clouds.Add(cloud);
+
+        SeaBurst sea = cloud.Sea!.Value;
+        if (cloud.AirChargeKg >= MushroomCloud.ThresholdKg * LeastHeardShare)
+        {
+            BurstSound.Begin(body, surfaceEcl, cloud.AirChargeKg);
+        }
+
+        _watch = (body, surfaceCcf, up, new AirlessBurst.Extent(sea.TopMetres * (sea.Domes ? 2.0 : 0.6), sea.TopMetres));
+
+        Log.Info($"nuclear burst under the sea on {body.Id}: {sea.Kilotons:F2} kt {depth:F0} m down in {waterDepth:F0} m of water, "
+                 + (sea.Domes ? "a dome and plumes" : "a hollow column") + $" to {sea.TopMetres:F0} m, a surge to "
+                 + $"{sea.SurgeMetres:F0} m, {sea.AirShare:P0} of it into the air");
+        Log.Info($"  waves {sea.WaveLength:F0} m long at {sea.CrestSpeed:F0} m/s, {sea.WaveHeight(1000.0):F1} m high 1 km out");
+    }
+
+    // A burst's share in the air below this many thresholds is a sound nobody hears.
+    private const double LeastHeardShare = 0.01;
+
     /// <summary>Advances every cloud, fireball, glow, wave and aurora.</summary>
     public static void Update(double dtSim)
     {
@@ -1116,6 +1247,12 @@ internal static class NuclearClouds
         {
             Cloud cloud = _clouds[i];
             cloud.Age += step;
+
+            if (cloud.Sea is { } sea)
+            {
+                if (cloud.Age > Math.Max(BurstFilm.LastsAtSea(sea), sea.WavesLast)) _clouds.RemoveAt(i);
+                continue;
+            }
 
             MushroomCloud.Shape shape = cloud.Shape;
             if (cloud.Age > 0.0 && shape.Spent) { _clouds.RemoveAt(i); continue; }

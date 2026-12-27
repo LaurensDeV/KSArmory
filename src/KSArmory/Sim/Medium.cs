@@ -56,6 +56,9 @@ internal static class Medium
     /// </summary>
     public const double ReferenceDensityKgPerM3 = 1.225;
 
+    /// <summary>Whether a density ratio is a sea's rather than any air's: water is about 840, Venus's air 53.</summary>
+    public static bool IsWater(double densityRatio) => densityRatio > 200.0;
+
     /// <summary>
     /// A round's drag constant from what it is: half the reference air's density, times its drag coefficient,
     /// times its frontal area, over its mass. Zero for anything not given.
@@ -84,7 +87,8 @@ internal static class Medium
                                     double age)
     {
         ArgumentNullException.ThrowIfNull(munition);
-        if (!munition.HasChute || densityRatio <= 0.0) return Vec.Zero;
+        // Cut away at the waterline: it would stop the store there, and it is no canopy in water.
+        if (!munition.HasChute || densityRatio <= 0.0 || IsWater(densityRatio)) return Vec.Zero;
 
         double open = munition.ChuteOpenFraction(age);
         if (open <= 0.0) return Vec.Zero;

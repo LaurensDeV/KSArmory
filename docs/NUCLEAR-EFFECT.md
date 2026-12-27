@@ -290,7 +290,8 @@ round the bottom" actually comes from. A land surface burst does the opposite: i
 **inward** along the ground, because that inflow is what lifts the dirt that becomes the stem. Dust
 the blast threw out is pulled back to the axis and up, so the skirt ends as a collar round the
 column rather than a ring beyond the cap. Shipping the outward version drew three independent "that
-looks like it happened at sea" reports inside a day.
+looks like it happened at sea" reports inside a day. The real one is drawn where it belongs, on a burst under
+water: `docs/BURST-FILMS.md`, *Under water*.
 
 A fifth, cheap and very recognisable: the **Wilson cloud**, an expanding translucent shell *ahead
 of* the fireball at 1–2 s, dome first then ring, gone by 3 s. Needs humid air to be honest. Drawn as one

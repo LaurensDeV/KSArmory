@@ -294,6 +294,7 @@ A motor with more than one stage lists the extra stages as `<Stage>` children. `
 | `TimedFuse` | `true` or `false` | `false` | For flak: also burst at the flight time the gun's aiming solution asked for. The proximity fuse still works. |
 | `HitsTerrain` | `true` or `false` | `false` | A shell, bomb or rocket stops at the ground. Missiles always do. Costs a terrain lookup per round per frame. |
 | `BurstHeightMetres` | number | `0` | Air burst: go off this high above the ground on the way down. `0` bursts on impact. Needs `HitsTerrain`. |
+| `BurstDepthMetres` | number | `0` | Depth charge: over water, sink and go off this far down, or on the bottom if that comes first. `0` bursts at the surface. Needs `HitsTerrain`, and a `NeutralDensityRatio` above about `840` to sink rather than float. |
 | `ChuteSinkMetresPerSecond` | number | `0` | A parachute, given as the sea-level sink speed once it is open. `0` means no parachute. Needs `HitsTerrain`. |
 | `ChuteOpensSeconds` | number | `1.5` | When the parachute opens after release. It takes about a second to fill. |
 

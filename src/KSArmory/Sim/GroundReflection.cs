@@ -13,9 +13,33 @@ namespace KSArmory;
 ///
 /// <para>The damage law goes as the cube of the distance, so a pressure multiple is exactly a charge
 /// multiple, and a caller applies this by scaling the charge.</para>
+///
+/// <para><b>Under water it is the sea</b> (<see cref="SeaBurst"/>): what is in the water takes the shock that runs
+/// through it, and what is over it only the share of the blast that gets out.</para>
 /// </summary>
-internal readonly record struct GroundReflection(double3 BurstEcl, double3 Up, double Height, double Coupling)
+internal readonly record struct GroundReflection(double3 BurstEcl, double3 Up, double Height, double Coupling,
+                                                 SeaBurst? Sea = null)
 {
+    // As far over the sea at rest as a part still has the water against it: a wave and a hull's side (m).
+    private const double WaterlineMetres = 5.0;
+
+    /// <summary>
+    /// The gain on the charge for something with water under it, and whether that is the water's own shock rather
+    /// than the blast over it. Off the water it is <see cref="GainAt"/>.
+    /// </summary>
+    public (double Gain, bool ThroughWater) AfloatGainAt(double3 pointEcl, double chargeKg, double reachMetres = 0.0)
+    {
+        double blast = GainAt(pointEcl, chargeKg);
+        if (Sea is not { } sea || !(chargeKg > 0.0)) return (blast, false);
+
+        double3 offset = pointEcl - BurstEcl;
+        double over = Vec.Dot(offset, Up) + Height;
+        if (over > WaterlineMetres + reachMetres) return (blast, false);
+
+        double water = sea.ShockGain(chargeKg, Vec.Len(offset));
+        return over < -WaterlineMetres || water > blast ? (water, true) : (blast, false);
+    }
+
     /// <summary>A burst with no ground near enough to matter.</summary>
     public static GroundReflection FreeAir => new(Vec.Zero, Vec.Zero, double.PositiveInfinity, 0.0);
 
@@ -45,6 +69,7 @@ internal readonly record struct GroundReflection(double3 BurstEcl, double3 Up, d
     public double GainAt(double3 pointEcl, double chargeKg)
     {
         if (!double.IsFinite(Height) || !(chargeKg > 0.0) || !Vec.IsFinite(pointEcl)) return 1.0;
+        if (Sea is { } sea) return sea.AirShare * SurfaceGain;
 
         double3 offset = pointEcl - BurstEcl;
         double up = Vec.Dot(offset, Up);
@@ -68,6 +93,7 @@ internal readonly record struct GroundReflection(double3 BurstEcl, double3 Up, d
     /// </summary>
     public double3 PushFrom(double3 burstEcl, double3 pointEcl)
     {
+        if (Sea is not null) return burstEcl - (Up * Height);
         if (!double.IsFinite(Height) || !(Height > 0.0) || Coupling >= 0.5) return burstEcl;
 
         double3 offset = pointEcl - burstEcl;

@@ -395,7 +395,8 @@ internal sealed class ChaseCamera : IViewPose
                     _burstSeen = KsaWorld.TryAnchorToGround(burst, out object? burstGround, out _burstAnchor);
                     if (_burstSeen) _observedGround = burstGround;
                     _burstAge = 0.0;
-                    _observedHeight = spent is Slug { BurstAtHeight: true } fused ? fused.FuseHeightMetres : 0.0;
+                    _observedHeight = spent is Slug { BurstAtHeight: true } fused ? fused.FuseHeightMetres
+                                      : spent is Slug sunk ? -sunk.DepthMetres : 0.0;
                     FrameObserved(null, 0.0);
                     fromBurst = Vec.Len(burst - _followed.GetPositionEcl());
                 }
@@ -684,8 +685,13 @@ internal sealed class ChaseCamera : IViewPose
         if (!TryOnTheGround(falls, out double3 landing)
             || !KsaWorld.TryAnchorToGround(landing, out object? ground, out double3 anchor)) return false;
 
-        double distance = ChaseView.ObserverDistanceMetres(charge);
-        double3 column = landing + (_poseUp * ChaseView.CloudAimHeightMetres(charge));
+        SeaBurst? sea = round is Slug { FuseDepthMetres: var fused } && GroundTest.Shared.TrySeabed(landing, out _)
+                            ? NuclearClouds.UnderwaterAt(charge, -fused)
+                            : null;
+        double distance = sea is { } spout
+                              ? ChaseView.ObserverRadii * Math.Max(spout.TopMetres, 0.5 * spout.SurgeMetres)
+                              : ChaseView.ObserverDistanceMetres(charge);
+        double3 column = landing + (_poseUp * (sea is { } raised ? 0.5 * raised.TopMetres : ChaseView.CloudAimHeightMetres(charge)));
         double3 justAbove = landing + (_poseUp * 20.0);
 
         for (double elevation = ChaseView.ObserverElevationDeg;

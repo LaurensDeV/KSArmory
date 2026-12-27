@@ -48,11 +48,14 @@ internal sealed class BurstTool
         double3 burst = groundEcl + (up * height);
         double3 at = groundEcl + (up * Math.Max(Math.Max(radius, 2.0), height));
 
-        Detonation.Explode(at, chargeKg, KsaWorld.ControlledVehicle);
+        double depth = config.BurstNuclear && height <= 0.0 ? config.BurstDepthMetres : 0.0;
+        bool drowned = NuclearClouds.Drowns(burst, KsaWorld.ControlledVehicle, chargeKg, null, -depth);
+
+        if (!drowned) Detonation.Explode(at, chargeKg, KsaWorld.ControlledVehicle);
 
         // The burst point, not the lifted one: the cloud is built as offsets from what it is given, so
         // the lifted point would float it by a fireball radius. NuclearClouds decides whether there is one.
-        NuclearClouds.Begin(burst, KsaWorld.ControlledVehicle, chargeKg);
+        NuclearClouds.Begin(burst, KsaWorld.ControlledVehicle, chargeKg, null, drowned ? -depth : null);
 
         // The marker would hide the burst under the cursor, so it is held back for the flash.
         _markerHiddenUntil = Universe.GetElapsedTime().Seconds()
@@ -60,7 +63,7 @@ internal sealed class BurstTool
 
         Log.Info($"burst tool: {WarheadExplosion.PresetFor(chargeKg) ?? "no explosion"}, "
                  + (config.BurstNuclear
-                        ? $"{config.BurstYieldKt:F2} kt at {height:F0} m"
+                        ? $"{config.BurstYieldKt:F2} kt at {(drowned ? -depth : height):F0} m"
                         : $"{chargeKg:F2} kg")
                  + $", lethal {Warhead.LethalRadius(chargeKg):F0} m");
     }

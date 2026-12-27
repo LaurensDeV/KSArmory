@@ -466,11 +466,12 @@ doubled while it burns, fire across the whole tube, the glare hidden behind the 
   square. Flickering pixels at 0.02x, the scene's own stars included: 20,632 at full resolution,
   26,779 at `MarchScale` 2 before, 20,378 and 23,067 after on two runs. Still off.
 
-### 10. Water bursts — the surface and the deep built; the shallow one is not
+### 10. Water bursts — built
 
 `Sim/BurstSetting.cs` sorts every burst into land, the sea's surface, or under it. On the sea the
-column is spray from the foot up, the surge collar is white, and nothing is burned; deep enough that
-the fireball never breaks the surface, there is no column at all.
+column is spray from the foot up, the surge collar is white, and nothing is burned. Under it a burst is
+Baker's column or Wahoo's dome with the base surge they fall into, the sea heaved up round it:
+`docs/BURST-FILMS.md`, *Under water*. A B61 with `BurstDepthMetres` set sinks to it.
 
 **It was found as a defect rather than built as a feature.** Pointed at the South Atlantic, the drop
 harness set its rocket down on the **seabed** 4,162 m down and the store burst there — and a full
@@ -483,9 +484,8 @@ so there is no dry ground there and a pixel at or under the waterline is water �
 mark's own height over the sea, in small numbers, never a planet radius. Measured against the same
 run with the gate off: sky and beach 0.4 of 255 apart, the water 14.4 by the shore.
 
-**Not built: the shallow underwater burst** — Baker's white dome, its column and the base surge that
-races out kilometres past the cap. A store stops at the waterline, so nothing in the arsenal can make
-one; it is worth building when something can.
+**Not built**: a craft riding the waves, since KSA reads its own ocean's height; the bubble's pulses after the
+first; and a conventional charge's shock through the water.
 
 **Finding a coast is a harness problem of its own.** KSA's shoreline sits east of the real one at
 Palm Beach, the pad has to be on land and the sea within the second burst's kilometre, and a rocket

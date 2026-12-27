@@ -386,6 +386,10 @@ class Cloud:
             wp.launch(correct, self.shape, inputs=[old, a, b, u, v, w, self.wp3(self.f[name]), offset, step, grow,
                                                    self.s.sharp, face])
 
+    def motion(self) -> list[torch.Tensor]:
+        """How what is seen is moving, which here is the air."""
+        return [self.f[k] for k in ("u", "v", "w")]
+
     def extent(self) -> tuple[float, float]:
         """How far out and how high the cloud itself is, in ball radii."""
         # Diluted as it grows, so what counts as cloud is measured against its own thickest part; the sheet of

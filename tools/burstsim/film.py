@@ -2,7 +2,9 @@
 
     film.py surface OUT.ksfilm      a burst on the ground
     film.py air OUT.ksfilm          one clear of it
-    film.py noise OUT.ksfilm        the detail both are carved with
+    film.py shallow OUT.ksfilm      one under water that vents: Crossroads Baker
+    film.py deep OUT.ksfilm         one deep enough to throw up a dome first: Hardtack Wahoo
+    film.py noise OUT.ksfilm        the detail all are carved with
 
 Sim/BurstFilm.cs reads exactly this layout, and Shaders/KSArmoryBurst.comp samples it.
 """
@@ -21,6 +23,7 @@ from scipy.ndimage import distance_transform_edt
 from bake import Key, run, shrink
 from noise import detail
 from solver import Settings
+from water import Water
 
 SIZE = (128, 128, 144)
 ACROSS = 8
@@ -29,6 +32,11 @@ CLEAR_RANGE = 16.0
 
 TIMES = [0, .4, .8, 1.2, 1.6, 2.1, 2.6, 3.1, 3.7, 4.4, 5.1, 5.9, 6.8, 7.8, 9, 10.4, 12, 13.8, 15.8, 18.1, 20.7, 23.7,
          27.1, 31, 35.5, 40.6, 46.5, 53, 61, 73, 89, 110]
+
+SHALLOW = [.05, .15, .27, .42, .6, .85, 1.15, 1.5, 1.9, 2.4, 3, 3.7, 4.5, 5.5, 6.7, 8.1, 9.7, 11.6, 13.8, 16.4, 19.5, 23,
+           27.3, 32.5, 38.6, 46, 55, 66, 80, 98, 122, 155]
+DEEP = [.2, .4, .75, 1.2, 1.8, 2.5, 3.3, 4.2, 5, 5.6, 6.2, 6.8, 7.5, 8.2, 9, 9.8, 10.7, 11.7, 12.8, 14, 15.5, 17.5, 20, 23,
+        27, 32, 39, 48, 60, 78, 105, 140]
 
 
 def bc4(a: np.ndarray) -> np.ndarray:
@@ -114,6 +122,15 @@ KINDS = {
                      ground_heat=0.03, dust_reach=3.2, dust_lift=9.0,
                      box=((0, 2.7), (2.5, 2.9), (5, 3.5), (9, 4.5), (16, 6.0), (30, 7.8), (50, 9.8), (80, 12.6), (110, 15.0))),
             TIMES),
+    "shallow": (Water(flare=0.21, steam_speed=2.5, fingers=0.3, skirt=0.45, skirt_speed=1.6, spread=0.14, resplash=0.5,
+                      air=Settings(n=288, nz=216, confine=0.2, cfl=1.5,
+                                   box=((0, 4.6), (0.8, 5.0), (1.6, 5.9), (3, 7.8), (6, 10.5), (12, 13), (25, 17), (60, 24),
+                                        (120, 33), (155, 37)))),
+                SHALLOW),
+    "deep": (Water(deep=True, tonnes=3.0e5, jets=60, jet_wide=0.45, jet_speed=1.3, spread=0.15, resplash=0.5,
+                   air=Settings(n=288, nz=144, confine=0.2, cfl=1.5,
+                                box=((0, 6.2), (5, 6.8), (12, 8.3), (25, 10.5), (60, 14.5), (120, 20), (140, 22)))),
+             DEEP),
 }
 
 
@@ -130,10 +147,14 @@ def main():
     for a in sys.argv[3:]:
         k, v = a.split("=")
         setattr(s, k, type(getattr(s, k))(float(v)))
-    keys = run(s, times, SIZE)
+    pack(path, run(s, times, SIZE), wet=isinstance(s, Water))
+
+
+def pack(path: str, keys: list[Key], wet: bool):
     half = tuple(q // 2 for q in SIZE)
-    sections = [atlas([bc4(byte(k.density)) for k in keys]),
-                atlas([bc5(byte(shrink(k.soil, half)), byte(shrink(k.heat, half))) for k in keys]),
+    # Water carries no soil and no heat, so a film of it has no section for them.
+    matter = [] if wet else [atlas([bc5(byte(shrink(k.soil, half)), byte(shrink(k.heat, half))) for k in keys])]
+    sections = [atlas([bc4(byte(k.density)) for k in keys]), *matter,
                 atlas([bc5(byte(k.sky), byte(k.glow)) for k in keys]),
                 atlas([drift(k) for k in keys])]
     print("fastest drift a key:", " ".join(f"{k.fastest:.1f}" for k in keys))

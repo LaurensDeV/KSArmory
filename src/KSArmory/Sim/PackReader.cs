@@ -337,6 +337,7 @@ public static class PackReader
             FragmentIgnitionChance = r.Number("FragmentIgnitionChance", 0f),
             HitsTerrain = r.Flag("HitsTerrain", false),
             BurstHeightMetres = r.Number("BurstHeightMetres", 0f),
+            BurstDepthMetres = r.Number("BurstDepthMetres", 0f),
             ChuteSinkMetresPerSecond = r.Number("ChuteSinkMetresPerSecond", 0f),
             ChuteOpensSeconds = r.Number("ChuteOpensSeconds", 1.5f),
 
@@ -360,10 +361,10 @@ public static class PackReader
 
         if (round.CountermeasureResistance is < 0f or > 1f) r.Fault("CountermeasureResistance runs from 0 to 1");
 
-        // Both are measured against the ground under the round, which only a round the ground stops has.
-        if ((round.BurstHeightMetres > 0f || round.HasChute) && !round.HitsTerrain)
+        // All measured against the ground under the round, which only a round the ground stops has.
+        if ((round.BurstHeightMetres > 0f || round.BurstDepthMetres > 0f || round.HasChute) && !round.HitsTerrain)
         {
-            r.Fault("BurstHeightMetres and ChuteSinkMetresPerSecond need HitsTerrain=\"true\"");
+            r.Fault("BurstHeightMetres, BurstDepthMetres and ChuteSinkMetresPerSecond need HitsTerrain=\"true\"");
         }
 
         // The blades are drawn off the chute's open fraction: without one they would never open.

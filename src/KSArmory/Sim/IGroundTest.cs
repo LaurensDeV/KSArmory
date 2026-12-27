@@ -38,6 +38,16 @@ internal interface IGroundTest
     /// <param name="centreEcl">Centre of the body beneath it.</param>
     /// <param name="surfaceRadius">Distance from that centre to the ground under the round.</param>
     bool TryGround(double3 positionEcl, out double3 centreEcl, out double surfaceRadius);
+
+    /// <summary>
+    /// The bottom, where the surface <see cref="TryGround"/> answers with is a sea's. False on land, and
+    /// from anything that knows of no water: a store fused for a depth then stops at the surface.
+    /// </summary>
+    bool TrySeabed(double3 positionEcl, out double seabedRadius)
+    {
+        seabedRadius = double.NaN;
+        return false;
+    }
 }
 
 /// <summary>The surface a falling round actually meets, which over sea is the sea.</summary>

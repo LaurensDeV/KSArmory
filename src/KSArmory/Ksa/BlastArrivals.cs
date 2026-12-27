@@ -33,6 +33,9 @@ internal static class BlastArrivals
 
         // The burst's own front, in the air it went off in.
         public required BlastFront Front;
+
+        // Its shock through the sea instead, which throws no dust and has no wind behind it.
+        public required bool ThroughWater;
         public required bool MayBreak;
 
         // Config.DamageScale when the burst went off.
@@ -98,7 +101,7 @@ internal static class BlastArrivals
     public static void Queue(Vehicle craft, Part part, double3 burstEcl, double sinceBurst, double airRatio,
                              double chargeKg, double crashTolerancePascals, bool mayBreak, double damageScale,
                              double reflection = BlastWave.SurfaceReflection, GroundReflection? ground = null,
-                             BlastFront? front = null)
+                             BlastFront? front = null, bool throughWater = false)
     {
         if (!KsaWorld.TryAnchorToGround(burstEcl, out object? body, out double3 anchor)) return;
 
@@ -114,6 +117,7 @@ internal static class BlastArrivals
             Reflection = reflection,
             Ground = ground ?? GroundReflection.FreeAir,
             Front = front ?? BlastFront.SeaLevel(chargeKg),
+            ThroughWater = throughWater,
             MayBreak = mayBreak,
             DamageScale = damageScale,
             Age = Math.Max(sinceBurst, 0.0),
@@ -201,6 +205,12 @@ internal static class BlastArrivals
         load.Gap = Math.Max(Vec.Len(centreEcl - burstEcl) - Vec.Len(half), LeastGapMetres);
         load.BurstAsmb = KsaWorld.EclToVehicleAsmb(load.Craft, burstEcl);
         load.PushFromAsmb = KsaWorld.EclToVehicleAsmb(load.Craft, load.Ground.PushFrom(burstEcl, centreEcl));
+
+        if (load.ThroughWater)
+        {
+            load.Due = Math.Max((load.Gap / SeaBurst.ShockMetresPerSecond) - load.Age, 0.0);
+            return true;
+        }
 
         if (!(load.AirRatio > 0.0))
         {
@@ -290,7 +300,7 @@ internal static class BlastArrivals
 
             FrontLoad own = Front(load, 0.0);
 
-            if (load.AirRatio > 0.0)
+            if (load.AirRatio > 0.0 && !load.ThroughWater)
             {
                 BlastPuff.Throw(load.Craft, face, push, across, own.Ratio);
                 Push(load, push, centre, facing);

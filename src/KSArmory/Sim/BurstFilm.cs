@@ -63,7 +63,7 @@ public sealed class BurstFilm
 
     /// <summary>
     /// Reads one, with its volumes unpacked into <paramref name="body"/>: density, then soil and heat, sky and
-    /// glow at half the size, then the drift at a quarter. Throws <see cref="InvalidDataException"/> on
+    /// glow at half the size, then the drift at a quarter. A film of water has no soil and heat. Throws <see cref="InvalidDataException"/> on
     /// anything else.
     /// </summary>
     public static BurstFilm Read(ReadOnlySpan<byte> file, out byte[] body)
@@ -179,6 +179,52 @@ public sealed class BurstFilm
                          half * scale * spread, (seat > 0.0 ? seatMetres + ((high - under) * stretch) : high * stretch),
                          topMetres, across * scale * spread, topMetres - (0.5 * stretch * (top - under)), seat, seatMetres);
     }
+
+    /// <summary>
+    /// Which keyframes a burst under water is between and how large they are drawn. A water film's times are
+    /// seconds and its lengths <see cref="SeaBurst.FilmMetres"/>, both its own test's.
+    /// </summary>
+    public Frame At(in SeaBurst sea, double age)
+    {
+        double ends = _keys[^1].T;
+        double t = Math.Max(age, 0.0) / sea.Slowness;
+        double held = Math.Min(t, ends);
+
+        int from = 0;
+        while (from < _keys.Length - 2 && _keys[from + 1].T <= held) from++;
+        Key a = _keys[from];
+        Key b = _keys[from + 1];
+        double share = Math.Clamp((Log(held) - Log(a.T)) / (Log(b.T) - Log(a.T)), 0.0, 1.0);
+
+        // Before the first keyframe the dome is still coming up from the sea.
+        double up = sea.Size * SeaBurst.FilmMetres * Math.Clamp(Math.Pow(t / Math.Max(_keys[0].T, 1.0e-6), 0.6), 0.02, 1.0);
+
+        // Past the last the surge runs on outwards, slowing, and settles.
+        double on = Math.Max(t / ends, 1.0);
+        double across = sea.Size * SeaBurst.FilmMetres * Math.Pow(on, 0.25) * (sea.Domes ? 1.0 : ShallowWidth);
+        up *= Math.Pow(on, -0.15);
+
+        double top = Between(a.Top, b.Top, share) * up;
+        return new Frame(from, from + 1, share, Log(b.T) - Log(a.T), Log(t), t,
+                         Between(a.Half, b.Half, share) * across, Between(a.High, b.High, share) * up,
+                         top, Between(a.Out, b.Out, share) * across, 0.5 * top, 0.0, 0.0);
+    }
+
+    /// <summary>How long a burst under water is drawn for (s): its film, and as long again to thin away.</summary>
+    public static double LastsAtSea(in SeaBurst sea) => 2.0 * SeaFilmSeconds * sea.Slowness;
+
+    /// <summary>How much of one is left, from 1 to 0.</summary>
+    public static double FadeAtSea(in SeaBurst sea, double age)
+    {
+        double left = 2.0 - (Math.Max(age, 0.0) / (SeaFilmSeconds * sea.Slowness));
+        return Math.Clamp(left / 0.9, 0.0, 1.0);
+    }
+
+    private const double SeaFilmSeconds = 150.0;
+
+    // The shallow film's column and surge are both this much too wide against Baker's: 610 m and, at four minutes,
+    // 5.6 km across.
+    private const double ShallowWidth = 0.8;
 
     // How high in the film the ball is born.
     private double BallCentre() => _keys[0].Top - _keys[0].Out;

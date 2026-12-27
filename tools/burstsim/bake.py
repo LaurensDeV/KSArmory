@@ -68,20 +68,48 @@ class Key:
     pass
 
 
+def spray(smoke: torch.Tensor, seen: torch.Tensor, k: Key):
+    """How solid the thrown water looks. Spray a thousandth of the column's weight still hides what is behind it, so
+    it goes by a root of the weight; and it is water all through, neither soil nor hot."""
+    k.smoke_peak, k.dust_peak, k.heat_peak = float(smoke.max()), float(seen.max()), 1.0
+    k.soil, k.heat = torch.zeros_like(seen), torch.zeros_like(seen)
+    return 1.0 - torch.exp(-1.15 * (seen / SPRAY_SHOWS).clamp(min=0.0) ** 0.55 - 1.6 * smoke)
+
+
+def smooth(f: torch.Tensor) -> torch.Tensor:
+    a = torch.tensor([1.0, 4.0, 6.0, 4.0, 1.0], device=f.device) / 16.0
+    f = f[None, None]
+    for shape, pad in (((5, 1, 1), (0, 0, 0, 0, 2, 2)), ((1, 5, 1), (0, 0, 2, 2, 0, 0)), ((1, 1, 5), (2, 2, 0, 0, 0, 0))):
+        f = F.conv3d(F.pad(f, pad, mode="replicate"), a.view(1, 1, *shape))
+    return f[0, 0]
+
+
+# The spray, against the weight of the air it is in, that already looks solid.
+SPRAY_SHOWS = 0.06
+
+
 def key(c: Cloud, size: tuple[int, int, int], thickness: float) -> Key:
     """One frame, cropped to the baked box and reduced to the channels the shader reads."""
     s = c.s
     n = s.n
     w = int(round(n * s.crop / 2)) * 2
     a = (n - w) // 2
-    cut = lambda f: c.f[f][a:a + w, a:a + w, :]
+    cut = lambda f: (c.f[f] if isinstance(f, str) else f)[a:a + w, a:a + w, :]
     k = Key()
     k.t = c.t
     k.half = c.half * w / n
     k.high = s.nz * c.dx
 
+    if hasattr(c, "water"):
+        # Parcels are few enough to a cell in the thin of it to show as grain.
+        c.f["dust"] = smooth(c.f["dust"])
     smoke, dust = shrink(cut("smoke"), size), shrink(cut("dust"), size)
-    heat = shrink(cut("heat"), size)
+    whole = spray(smoke, dust, k) if hasattr(c, "water") else cloud(smoke, dust, shrink(cut("heat"), size), k, size)
+    return finish(k, whole, size, thickness, cut, c)
+
+
+def cloud(smoke: torch.Tensor, dust: torch.Tensor, heat: torch.Tensor, k: Key, size) -> torch.Tensor:
+    """How solid the smoke and the soil in it look."""
     # Each diluted by the same air, so each is measured against its own thick part.
     ps = torch.quantile(smoke[smoke > 0.02 * smoke.max()][:4_000_000], 0.90).clamp(min=1e-6)
     lifted = dust[:, :, max(int(0.9 / k.high * size[2]), 1):]
@@ -94,20 +122,29 @@ def key(c: Cloud, size: tuple[int, int, int], thickness: float) -> Key:
     k.smoke_peak, k.dust_peak = float(ps), float(pd)
     fire = 1.0 - torch.exp(-1.6 * smoke / ps)
     soil = 1.0 - torch.exp(-1.3 * dust / pd)
-    whole = 1.0 - (1.0 - fire) * (1.0 - soil)
+    k.soil = (soil / (fire + soil).clamp(min=1e-3)).clamp(0, 1)
+    k.heat_peak = float(torch.quantile(heat[fire > 0.3][:4_000_000], 0.985).clamp(min=1e-4)) if (fire > 0.3).any() else 1.0
+    k.heat = (heat / k.heat_peak).clamp(0, 1) * torch.clamp((fire - 0.02) * 4.0, 0, 1) * (1.0 - 0.9 * k.soil)
+    return 1.0 - (1.0 - fire) * (1.0 - soil)
+
+
+def finish(k: Key, whole: torch.Tensor, size, thickness: float, cut, c: Cloud) -> Key:
+    """The light in it, the flow and its measurements, once how solid it is has been settled."""
+    s = c.s
 
     # Nothing may touch a face of the box, which would show as a wall; and round, or the skirt is a square.
     x, y = ((torch.arange(q, device=whole.device) + 0.5) / q * 2 - 1 for q in size[:2])
-    whole = whole * torch.clamp((1.0 - torch.hypot(x[:, None], y[None, :])) * 14.0, 0, 1)[:, :, None]
-    whole = whole * torch.clamp((1.0 - torch.linspace(0, 1, size[2], device=whole.device)) * 14.0, 0, 1)
+    clear = torch.clamp((1.0 - torch.hypot(x[:, None], y[None, :])) * 14.0, 0, 1)[:, :, None]
+    clear = clear * torch.clamp((1.0 - torch.linspace(0, 1, size[2], device=whole.device)) * 14.0, 0, 1)
+    whole = whole * clear
 
     # Softened over a few cells, which is the band the shader's detail is carved out of; the edge it draws is
     # as sharp as that detail.
     whole = 0.35 * whole + 0.65 * blur(whole, 0.016 * size[0] * 1.25)
+    # A surge's top slopes so little that one cell from solid to nothing is drawn as a flight of steps.
+    # Smoothing spreads it back onto the box's faces.
+    whole = smooth(whole) * clear if hasattr(c, "water") else whole
     k.density = whole
-    k.soil = (soil / (fire + soil).clamp(min=1e-3)).clamp(0, 1)
-    k.heat_peak = float(torch.quantile(heat[fire > 0.3][:4_000_000], 0.985).clamp(min=1e-4)) if (fire > 0.3).any() else 1.0
-    k.heat = (heat / k.heat_peak).clamp(0, 1) * torch.clamp((fire - 0.02) * 4.0, 0, 1) * (1.0 - 0.9 * k.soil)
 
     # Sky and fire light, the two that do not depend on where the sun is.
     small = tuple(q // 2 for q in size)
@@ -131,7 +168,7 @@ def key(c: Cloud, size: tuple[int, int, int], thickness: float) -> Key:
     k.glow = (glow / k.glow_peak).clamp(0, 1)
 
     lo = tuple(q // 4 for q in size)
-    k.flow = torch.stack([shrink(cut(q), lo) for q in ("u", "v", "w")], -1)
+    k.flow = torch.stack([shrink(cut(q), lo) for q in c.motion()], -1)
     k.growth = c.growth_at(c.t) if s.box else 0.0
     k.top = float((torch.nonzero((whole > 0.25).any(0).any(0)).max() + 1) / size[2] * k.high)
     r = (torch.arange(size[0], device=whole.device) + 0.5 - size[0] / 2) * 2 * k.half / size[0]
@@ -146,8 +183,14 @@ def key(c: Cloud, size: tuple[int, int, int], thickness: float) -> Key:
     return k
 
 
-def run(s: Settings, times: list[float], size: tuple[int, int, int], thickness: float = 0.35, log=print) -> list[Key]:
-    c = Cloud(s)
+def run(s, times: list[float], size: tuple[int, int, int], thickness: float = 0.35, log=print) -> list[Key]:
+    """Of a Settings the smoke of a burst in air, and of a Water the sea thrown up by one under it."""
+    if isinstance(s, Settings):
+        c = Cloud(s)
+    else:
+        from water import Spray
+
+        c = Spray(s)
     keys, t0 = [], time.time()
     for at in times:
         while c.t < at - 1e-6:

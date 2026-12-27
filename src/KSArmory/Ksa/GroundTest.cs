@@ -1,6 +1,5 @@
 using Brutal.Numerics;
 using KSA;
-using KSA.Rendering.Water.Data;
 
 namespace KSArmory;
 
@@ -92,17 +91,9 @@ internal sealed class GroundTest : IGroundTest
             double height = nearest.GetTerrainHeightFromDirCce(dirCce, accurate: true);
             if (!double.IsFinite(height)) return false;
 
-            // The height field answers with terrain, so under an ocean it reports the seabed. A
-            // round would fall through the waterline and burst on the bottom, unseen. Same query
-            // KsaWorld.MediumDensityRatioAt uses to know it is in water.
-            double seaLevel = 0.0;
-            bool hasSea = false;
-            if (nearest.GetOceanReference() is { } sea && sea.Density > 0.0)
-            {
-                hasSea = true;
-                seaLevel = sea.Level;
-            }
-
+            // The height field answers with terrain, so under an ocean it reports the seabed.
+            _seabedRadius = nearest.MeanRadius + height;
+            bool hasSea = KsaWorld.TrySeaLevel(nearest, out double seaLevel);
             height = GroundSurface.Height(height, seaLevel, hasSea);
 
             surfaceRadius = nearest.MeanRadius + height;
@@ -113,4 +104,14 @@ internal sealed class GroundTest : IGroundTest
             return false;
         }
     }
+
+    public bool TrySeabed(double3 positionEcl, out double seabedRadius)
+    {
+        bool read = TryGround(positionEcl, out _, out double surface);
+        seabedRadius = _seabedRadius;
+        return read && seabedRadius < surface;
+    }
+
+    // The terrain alone under the last place asked about.
+    private double _seabedRadius;
 }

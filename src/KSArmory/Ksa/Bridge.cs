@@ -38,13 +38,13 @@ internal sealed class Bridge : IViewPose
     private Vehicle? _poseAnchor;
 
     private static readonly string[] ShaderIds =
-        ["KSArmoryCloudCompute", "KSArmoryCloudResolveCompute", "KSArmoryShockCompute",
+        ["KSArmoryCloudCompute", "KSArmoryCloudResolveCompute", "KSArmoryShockCompute", "KSArmorySeaCompute",
          "KSArmoryFireLightCompute", "KSArmoryRingCompute", "KSArmoryHoleCompute", "KSArmoryLeakCompute",
          "KSArmoryTracerCompute", "KSArmoryBeamCompute", "KSArmoryBurstCompute", "KSArmoryBurstShadeCompute"];
 
     public Bridge(Config config, Func<Vehicle?, WeaponSystem?> systemFor,
                   Func<IEnumerable<WeaponSystems.Entry>> systems, Func<IReadOnlyList<WeaponSystem>> loose,
-                  Countermeasures countermeasures, Action<Vehicle> focus,
+                  Countermeasures countermeasures, Action<Vehicle, int?> focus,
                   Func<IEnumerable<OpticalHeads.Entry>> heads,
                   Func<Vehicle?, IcbmComputer?> computerFor,
                   Func<IEnumerable<SearchSet>> searchSets, Func<Vehicle?, object?> pictureFor,
@@ -71,7 +71,7 @@ internal sealed class Bridge : IViewPose
     private readonly Func<IEnumerable<WeaponSystems.Entry>> _systems;
     private readonly Func<IEnumerable<OpticalHeads.Entry>> _heads;
     private readonly Countermeasures _countermeasures;
-    private readonly Action<Vehicle> _focus;
+    private readonly Action<Vehicle, int?> _focus;
     private readonly Func<IReadOnlyList<WeaponSystem>> _loose;
 
     // The weapons system a burst that damages is judged by: the flown craft's own, so the burst is
@@ -1244,7 +1244,10 @@ internal sealed class Bridge : IViewPose
     {
         if (CraftNamed(command.String("craft")) is not { } craft) return Failed("no such craft");
 
-        if (command.Flag("focus", false)) _focus(craft);
+        if (command.Flag("focus", false))
+        {
+            _focus(craft, command.Has("station") ? (int)command.Number("station", 1) - 1 : null);
+        }
 
         foreach (SearchSet s in _searchSets())
         {
@@ -1285,6 +1288,13 @@ internal sealed class Bridge : IViewPose
             else if (trigger == "beam") e.Weapon.TriggerArmament = ArmamentKind.Beam;
             if (command.Has("gun")) e.Weapon.TriggerGun = (int)command.Number("gun", 0.0);
             if (command.Has("belt")) p.FeedGun(e.Weapon.TriggerGun, (int)command.Number("belt", 0.0));
+
+            // The Tuning tab's two sliders, on the profile every such store shares.
+            if (e.Weapon.Munition is { HitsTerrain: true } store)
+            {
+                if (command.Has("yield_kt")) store.ChargeKg = (float)(command.Number("yield_kt", 0.0) * 1.0e6);
+                if (command.Has("burst_depth_m")) store.BurstDepthMetres = (float)command.Number("burst_depth_m", 0.0);
+            }
 
             string seeker = command.String("seeker");
             if (seeker.Length > 0)
@@ -1713,7 +1723,7 @@ internal sealed class Bridge : IViewPose
 
         double charge = kt * 1.0e6;
 
-        // up_m sets it off that far above the ground; below zero it is under it.
+        // up_m sets it off that far above the ground or the sea; below zero it is under it.
         double up = command.Number("up_m", 0.0);
         ground += frame.Up * up;
 
@@ -1728,7 +1738,7 @@ internal sealed class Bridge : IViewPose
         for (int i = 0; i < count; i++)
         {
             double3 offset = frame.East * (spacing * i);
-            if (command.Flag("explode", true))
+            if (command.Flag("explode", true) && !NuclearClouds.Drowns(ground + offset, craft, charge, body, up))
             {
                 Detonation.Explode(lifted + offset, charge, craft, named: effect.Length > 0 ? effect : null);
             }

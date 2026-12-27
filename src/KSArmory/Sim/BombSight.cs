@@ -87,6 +87,8 @@ internal static class BombSight
         {
             Age = Math.Max(startAge, 0.0),
             Munition = munition,
+            // The sight marks where it meets the sea, not where it goes off under it.
+            FuseDepthMetres = 0.0,
             LaunchFrameVelocityLocal = inheritedOverGround,
             Ground = carried,
             GravityAt = (p, intoStep) => gravityAt(p + frame.Drift(carried.Seconds + intoStep)) - groundAccelerationEcl,

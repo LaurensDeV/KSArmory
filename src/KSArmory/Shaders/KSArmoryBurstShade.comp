@@ -20,7 +20,7 @@ layout (set = 1, binding = 6, std430) readonly buffer Bursts { Burst bursts[]; }
 
 layout (push_constant) uniform PushConstants { ivec4 Which; } pc; // the burst's index, the slices of a slot
 
-const int Steps = 26;
+const int Steps = 34;
 
 void main()
 {
@@ -41,12 +41,15 @@ void main()
     vec3 leaves = max(-q * inv, (1.0 - q) * inv);
     float far = max(min(min(leaves.x, leaves.y), leaves.z), 0.0);
 
+    // Cells at one height are as far from the top as each other, and sampled in step they shade the cloud in ribs.
+    float stagger = fract(52.9829189 * fract(dot(vec3(cell), vec3(0.06711056, 0.00583715, 0.04731397))));
+
     float tau = 0.0;
     float nearer = 0.0;
     for (int i = 0; i < Steps; i++)
     {
         float further = far * pow(float(i + 1) / float(Steps), 1.5);
-        float at = 0.5 * (nearer + further);
+        float at = mix(nearer, further, stagger);
         vec3 there = q + dir * at;
         vec4 drift = DriftAt(b, there);
         if (drift.w <= 0.0) tau += Body(b, there, drift.xyz, 0.0) * (further - nearer);

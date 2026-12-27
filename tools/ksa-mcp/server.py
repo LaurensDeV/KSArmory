@@ -377,7 +377,7 @@ TOOLS = {
     "ksa_burst": ("Set off a nuclear burst on the ground east/north of the craft being flown. No damage unless "
                   "damage=true, which judges every craft as that warhead would -- the flown craft as its "
                   "platform, dented and never broken, unless spare_own=false. up_m sets it off that far "
-                  "above the ground, in_frame_s that long before the step's end as a round reports "
+                  "above the ground or the sea, or below zero that far under it, in_frame_s that long before the step's end as a round reports "
                   "it. explode=false leaves out KSA's own explosion.",
                   {"kt": _num("yield"), "east_m": _num("metres east"), "north_m": _num("metres north"),
                    "explode": {"type": "boolean"}, "damage": {"type": "boolean"},
@@ -442,18 +442,22 @@ TOOLS = {
     "ksa_system": ("One craft's weapons settings, as its panel would set them: auto_engage, protect (never "
                    "target the flown craft), silent. seeker flies its missiles on an infrared, radar, "
                    "radar-gated, semi-active or laser seeker to test decoys and illumination against, resistance 0-1 "
-                   "beside it; stock puts it back. trigger "
+                   "beside it; stock puts it back. yield_kt and burst_depth_m set its store's own, for every store of that kind, "
+                   "as the Tuning tab does. focus turns the panel to the craft, and to its Nth launcher with station, "
+                   "which is what the chase view follows. trigger "
                    "points the trigger at the cannon, the tubes or a beam; gun picks the launcher's Nth cannon and belt what it is fed; beam switches a beam weapon on or off. turret sets the "
                    "turret's mode as the panel does -- track, manual (bearing_deg/elevation_deg), stow or spin. Reads back each "
                    "weapon's hold and turret, whether the ring claims the gun lead, a beam's seconds left and whether it is "
                    "lasing, and for a laser-guided round the code it homes on and whether anybody is marking on it.",
                    {"craft": {"type": "string"}, "auto_engage": {"type": "boolean"},
                     "protect": {"type": "boolean"}, "silent": {"type": "boolean"}, "guns": {"type": "boolean"}, "chase": {"type": "boolean"}, "focus": {"type": "boolean"},
+                    "station": _num("launcher number from 1, with focus"),
                     "seeker": {"type": "string", "enum": ["infrared", "radar", "radar-gated", "semi-active", "laser",
                                                          "stock"]},
                     "trigger": {"type": "string", "enum": ["cannon", "tubes", "beam"]}, "beam": {"type": "boolean"},
                     "gun": _num("cannon index from 0"), "belt": _num("belt index from 0"),
-                    "resistance": _num("0..1"),
+                    "resistance": _num("0..1"), "yield_kt": _num("kt"),
+                    "burst_depth_m": _num("m under the sea it goes off at, 0 for the surface"),
                     "turret": {"type": "string", "enum": ["track", "manual", "stow", "spin"]},
                     "bearing_deg": _num("deg"), "elevation_deg": _num("deg"),
                     "code": _num("1111-1788, the code its laser-guided rounds home on")}, ["craft"],

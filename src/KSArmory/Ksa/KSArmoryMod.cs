@@ -275,7 +275,11 @@ public sealed class KSArmoryMod
             _scenario.Begin(ScenarioRunner.Requested());
             _bridge = new Bridge(_config, craft => _roster?.For(craft)?.Weapon,
                                  () => _roster?.All ?? [], () => _roster?.Loose ?? [],
-                                 _countermeasures, craft => _ui?.Manage(craft),
+                                 _countermeasures, (craft, station) =>
+                                 {
+                                     if (station is { } ordinal) _roster?.Select(craft, ordinal);
+                                     _ui?.Manage(craft);
+                                 },
                                  () => _heads?.All ?? [], craft => _icbms?.For(craft),
                                  () => _searchSets?.All ?? [], _picture.BestFor,
                                  () =>

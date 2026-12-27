@@ -19,19 +19,23 @@ public class BurstFilmTests
     [Theory]
     [InlineData("BurstSurface.ksfilm")]
     [InlineData("BurstAir.ksfilm")]
-    public void AShippedFilmHoldsExactlyWhatItsSizeSays(string name)
+    [InlineData("BurstShallow.ksfilm", true)]
+    [InlineData("BurstDeep.ksfilm", true)]
+    public void AShippedFilmHoldsExactlyWhatItsSizeSays(string name, bool water = false)
     {
         (BurstFilm film, byte[] body) = Load(name);
 
         int cells = film.Width * BurstFilm.Across * (film.Height * film.Keys.Length / BurstFilm.Across) * film.Depth;
         Assert.Equal(0, film.Keys.Length % BurstFilm.Across);
-        Assert.Equal((cells / 2) + (cells / 8) + (cells / 8) + (cells / 16), body.Length);
+        Assert.Equal((cells / 2) + (water ? 0 : cells / 8) + (cells / 8) + (cells / 16), body.Length);
     }
 
     // Cloud cut off by the side of its box is drawn with a flat face: a square skirt, from above.
     [Theory]
     [InlineData("BurstSurface.ksfilm")]
     [InlineData("BurstAir.ksfilm")]
+    [InlineData("BurstShallow.ksfilm")]
+    [InlineData("BurstDeep.ksfilm")]
     public void NoCloudReachesTheSideOfItsBox(string name)
     {
         (BurstFilm film, byte[] body) = Load(name);

@@ -341,6 +341,35 @@ internal sealed class Slug : IProjectile
     public bool BurstAtHeight { get; private set; }
 
     /// <summary>
+    /// How far under water it sinks before its depth fuse fires, unless the bottom comes first: this
+    /// round's own where one was set, otherwise the munition's. Zero stops at the waterline.
+    /// </summary>
+    public double FuseDepthMetres
+    {
+        get => double.IsFinite(_fuseDepthMetres) ? _fuseDepthMetres : Munition.BurstDepthMetres;
+        set => _fuseDepthMetres = double.IsFinite(value) ? Math.Max(0.0, value) : double.NaN;
+    }
+
+    private double _fuseDepthMetres = double.NaN;
+
+    /// <summary>How far under the waterline it stopped, zero anywhere else.</summary>
+    public double DepthMetres { get; private set; }
+
+    // How far under the waterline the crossing is tested: the fuse's depth, or the bottom.
+    private double _stopsUnder;
+
+    // A depth-fused store's ground is that far under the sea, so everything that finds the crossing
+    // finds the fuse's.
+    private double StopRadius(IGroundTest ground, double3 atOwnEpoch, double surface)
+    {
+        double depth = FuseDepthMetres;
+        _stopsUnder = depth > 0.0 && ground.TrySeabed(atOwnEpoch, out double seabed) && seabed < surface
+                          ? Math.Min(depth, surface - seabed)
+                          : 0.0;
+        return surface - _stopsUnder;
+    }
+
+    /// <summary>
     /// The surface radius the crossing was tested against, or NaN. The frame's sample, up to a frame of
     /// ground stale, unless the round <see cref="ResampleGroundNearImpact"/>. <c>docs/MIRV-NEXT.md</c> 8k.
     /// </summary>
@@ -428,6 +457,7 @@ internal sealed class Slug : IProjectile
         _haveGround = munition.HitsTerrain && Ground is not null
                       && Ground.TryGround(atOwnEpoch, out _groundCentre, out _groundRadius)
                       && double.IsFinite(_groundRadius) && _groundRadius > 0.0;
+        if (_haveGround) _groundRadius = StopRadius(Ground!, atOwnEpoch, _groundRadius);
 
         // The frame's own sample is the ground under where its first sub-step begins.
         _radiusBefore = _groundRadius;
@@ -512,7 +542,7 @@ internal sealed class Slug : IProjectile
         // Interceptor does, or half a kilometre a frame leaks into the range vector.
         SteeringCommandEcl = Vec.Zero;
         SteeringLimit = munition.LateralAccelLimit(Vec.Len(localVelocity), mediumDensityRatio);
-        if (munition.SteersItsFall && target is { } aim)
+        if (munition.SteersItsFall && !Medium.IsWater(mediumDensityRatio) && target is { } aim)
         {
             double3 aimPos = InFrame.AtBurst(aim.PositionEcl, aim.VelocityEcl, elapsedInFrame - frameSeconds);
 
@@ -714,6 +744,7 @@ internal sealed class Slug : IProjectile
                 PositionEcl = before + stepEcl * f;
                 MissDistance = 0.0;
                 HitGround = true;
+                DepthMetres = _stopsUnder;
                 DetonationElapsedInFrame = elapsedInFrame + h * f - frameSeconds;
                 State = Age - h + (h * f) >= munition.FuseArmSeconds ? RoundState.Detonated : RoundState.Dud;
 
@@ -742,6 +773,9 @@ internal sealed class Slug : IProjectile
         if (Ground is not { } ground) return false;
 
         double3 atOwnEpoch = GroundQueryAt(positionEcl, secondsIntoFrame);
-        return ground.TryGround(atOwnEpoch, out _, out radius) && double.IsFinite(radius) && radius > 0.0;
+        if (!ground.TryGround(atOwnEpoch, out _, out radius) || !double.IsFinite(radius) || radius <= 0.0) return false;
+
+        radius = StopRadius(ground, atOwnEpoch, radius);
+        return true;
     }
 }
