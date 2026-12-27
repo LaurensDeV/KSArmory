@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Brutal.Numerics;
+using Brutal.GlfwApi;
 using KSA;
 
 namespace KSArmory;
@@ -279,6 +280,7 @@ internal sealed class Bridge : IViewPose
             "aero_dump" => AeroDump(command),
             "fly_aircraft" => FlyAircraft(command),
             "drive_truck" => DriveTruck(command),
+            "fly_f35b" => FlyF35B(command),
             "dogfight" => DogfightCommand(command),
             "orbit" => PutInOrbit(command),
             "attitude" => Attitude(command),
@@ -368,6 +370,9 @@ internal sealed class Bridge : IViewPose
     // Player seconds a gun is given to lay onto a bridge point before the shot is given up.
     private const double LayBudgetSeconds = 30.0;
 
+    // Player seconds a craft's set is given to hold the craft named, and its bay to open.
+    private const double TriggerBudgetSeconds = 10.0;
+
     // The selected weapon, or with station=N the craft's Nth launcher.
     private WeaponSystem? StationOn(Vehicle craft, BridgeCommand command)
     {
@@ -394,8 +399,14 @@ internal sealed class Bridge : IViewPose
             return Failed("no local frame under that craft");
         }
 
-        double3 PointEcl() => KsaWorld.PositionEcl(craft) + (east * command.Number("east_m", 0.0))
-                              + (north * command.Number("north_m", 0.0)) + (up * command.Number("up_m", -agl));
+        double3 PointEcl()
+        {
+            double3 point = KsaWorld.PositionEcl(craft) + (east * command.Number("east_m", 0.0))
+                            + (north * command.Number("north_m", 0.0)) + (up * command.Number("up_m", -agl));
+            // At the height of the ground there, not of the ground under the craft: 60 m under a slope is a 100 m miss.
+            return !command.Has("up_m") && KsaWorld.TrySnapToGround(point, out double3 ground) ? ground : point;
+        }
+
         double3 at = PointEcl();
         int before = weapon.Rounds.Count;
         if (command.Has("gun"))
@@ -464,6 +475,36 @@ internal sealed class Bridge : IViewPose
                                           ["laid_after_s"] = Math.Round(waited, 2),
                                           ["agl_m"] = Math.Round(agl) })
                            : Failed($"refused: {weapon.Hold}");
+            };
+
+            return null;
+        }
+
+        // A named craft is shift-clicked and FIRE pressed, as a player shoots at one: that waits for the set to hold it
+        // and for a shut bay to open.
+        if (!belt && command.Has("at_craft"))
+        {
+            weapon.Designate(Aim(), "a bridge point");
+
+            double held = 0.0, pressedAt = double.NegativeInfinity;
+            _running = (dtPlayer, _) =>
+            {
+                held += dtPlayer;
+                if (weapon.Rounds.Count > before)
+                {
+                    return Done(new() { ["fired"] = weapon.Rounds.Count - before, ["weapon"] = weapon.Profile.DisplayName,
+                                        ["after_s"] = Math.Round(held, 2), ["agl_m"] = Math.Round(agl) });
+                }
+
+                if (held > TriggerBudgetSeconds) return Failed($"refused: {weapon.TriggerHold?.Reason ?? "no round left"}");
+
+                if (held - pressedAt > 2.0 && weapon.TriggerHold is null)
+                {
+                    pressedAt = held;
+                    weapon.FireAtLock();
+                }
+
+                return null;
             };
 
             return null;
@@ -674,7 +715,7 @@ internal sealed class Bridge : IViewPose
     }
 
     // A stock or library craft parked on the ground at lat/lon, or given alt_m, flying level that high at
-    // speed_ms on heading_deg.
+    // speed_ms on heading_deg with a fuel share of its tanks full.
     private static Reply Spawn(BridgeCommand command)
     {
         if (KsaWorld.ControlledVehicle is not { } flown) return Failed("no craft is being flown");
@@ -690,7 +731,7 @@ internal sealed class Bridge : IViewPose
         if (alt > 0.0)
         {
             return TestTarget.SpawnFlying(flown, stock, name, body, lat, lon, alt, command.Number("speed_ms", 0.0),
-                                          command.Number("heading_deg", 90.0)) is { }
+                                          command.Number("heading_deg", 90.0), command.Number("fuel", 1.0)) is { }
                 ? Done(new() { ["name"] = name })
                 : Failed($"could not fly a {stock}");
         }
@@ -919,6 +960,83 @@ internal sealed class Bridge : IViewPose
         return Done(reply);
     }
 
+    // An F-35B worked by numbers for a test: its gear, its conversion, its bays and its throttle, and what it is doing.
+    private static Reply FlyF35B(BridgeCommand command)
+    {
+        string name = command.String("craft");
+        Vehicle? craft = name.Length > 0 ? CraftNamed(name) : KsaWorld.ControlledVehicle;
+        if (craft is null || !F35B.Command(craft, command.Has("gear") ? command.String("gear") == "down" : null,
+                                           command.Has("hover") ? command.Flag("hover", false) : null, command.Flag("bays", false), command.Has("throttle")))
+        {
+            return Failed("no such F-35B");
+        }
+        if (command.Has("ignite")) VehicleCommand.SetEngine(craft, running: command.Flag("ignite", true));
+        // Through KSA's own input buffer: a flight computer written from here is copied over by the worker's.
+        if (command.Flag("hold_key", false))
+        {
+            InputEvents.VehicleInputBuffer.Add(new InputEvents.VehicleInputData
+            {
+                Vehicle = craft, Action = InputAction.ToggleStabilization, KeyAction = GlfwKeyAction.Press,
+            });
+        }
+        if (command.Has("view"))
+            Program.MainViewport?.SetCameraMode(command.String("view") == "cockpit" ? CameraMode.IVA : CameraMode.Orbit);
+        if (command.Has("pitch")) HoldKeys(craft, command.Number("pitch", 0.0), InputAction.Backward, InputAction.Forward);
+        if (command.Has("roll")) HoldKeys(craft, command.Number("roll", 0.0), InputAction.RollRight, InputAction.RollLeft);
+        if (command.Has("yaw")) HoldKeys(craft, command.Number("yaw", 0.0), InputAction.Right, InputAction.Left);
+        if (command.Has("ahead")) HoldKeys(craft, command.Number("ahead", 0.0), InputAction.MainEngineThrottleUp, InputAction.MainEngineThrottleDown);
+        if (command.Has("hard")) F35B.HardPullForTest = command.Flag("hard", false);
+        if (command.Has("throttle") && KsaWorld.TryReadThrottle(craft, out double now))
+            KsaWorld.TryNudgeThrottle(craft, Math.Clamp(command.Number("throttle", now), 0, 1) - now);
+
+        F35B.State s = F35B.StateOf(craft)!;
+        var reply = new Dictionary<string, object?>
+        {
+            ["craft"] = KsaWorld.DisplayName(craft),
+            ["gear_down"] = Math.Round(s.GearDown, 2),
+            ["hover"] = Math.Round(s.Hover, 2),
+            ["lift_lit"] = s.LiftLit,
+            ["burning"] = s.Burning,
+            ["flight_hold"] = s.Hold,
+            ["load_g"] = Math.Round(s.Load, 2),
+            ["sim_s"] = Math.Round(Universe.GetElapsedTime().Seconds(), 3),
+            ["fan_share"] = Math.Round(s.FanShare, 2),
+            ["bays"] = new[] { Math.Round(s.BayLeft, 2), Math.Round(s.BayRight, 2) },
+            ["on_ground"] = KsaWorld.RestsOnSurface(craft),
+            ["mass_kg"] = Math.Round(craft.TotalMass),
+            ["fuel_kg"] = double.IsFinite(s.FuelKg) ? Math.Round(s.FuelKg, 1) : null,
+            ["agl_m"] = Math.Round(craft.GetRadarAltitude(), 1),
+            ["engine_share"] = Math.Round(s.Lapse, 2),
+            ["hold"] = $"{craft.FlightComputer.AttitudeMode}/{craft.FlightComputer.AttitudeTrackTarget}",
+        };
+        if (KsaWorld.TryReadThrottle(craft, out double throttle)) reply["throttle"] = Math.Round(throttle, 2);
+        if (F35B.Switching(craft) is { } shown) reply["readout"] = $"{shown.Line} | {shown.Wants} | {shown.Key}";
+        if (craft.Parent is Celestial body && DropScenario.TryLocalFrame(craft, body, out double3 above, out double3 eastward, out double3 northward, out _))
+        {
+            double3 nose = Vec.Unit(KsaWorld.VehicleAsmbDirectionToEcl(craft, new double3(0, 1, 0)));
+            double3 left = Vec.Unit(KsaWorld.VehicleAsmbDirectionToEcl(craft, new double3(0, 0, 1)));
+            double3 moving = KsaWorld.VelocityEcl(craft) - KsaWorld.GroundVelocityAt(craft, KsaWorld.PositionEcl(craft));
+            reply["pitch_deg"] = Math.Round(Math.Asin(Math.Clamp(Vec.Dot(nose, above), -1, 1)) * 180.0 / Math.PI, 1);
+            reply["left_wing_up_deg"] = Math.Round(Math.Asin(Math.Clamp(Vec.Dot(left, above), -1, 1)) * 180.0 / Math.PI, 1);
+            reply["inverted"] = Vec.Dot(KsaWorld.VehicleAsmbDirectionToEcl(craft, new double3(1, 0, 0)), above) < 0.0;
+            reply["speed_ms"] = Math.Round(Vec.Len(moving), 1);
+            if (craft.PhysicsEnvironment.SpeedOfSound is > 0f and var sound) reply["mach"] = Math.Round(Vec.Len(moving) / sound, 3);
+            reply["climb_ms"] = Math.Round(Vec.Dot(moving, above), 1);
+            reply["forward_ms"] = Math.Round(Vec.Dot(moving, nose), 1);
+            reply["right_ms"] = Math.Round(-Vec.Dot(moving, left), 1);
+            reply["incidence_deg"] = Math.Round(FlightHold.To(nose, Vec.Unit(KsaWorld.VehicleAsmbDirectionToEcl(craft, new double3(1, 0, 0))), moving).Incidence, 1);
+            (double east, double north) = (Vec.Dot(nose, eastward), Vec.Dot(nose, northward));
+            reply["heading_deg"] = Math.Round((Math.Atan2(east, north) * 180.0 / Math.PI + 360.0) % 360.0, 1);
+        }
+        return Done(reply);
+    }
+
+    private static void HoldKeys(Vehicle craft, double way, InputAction plus, InputAction minus)
+    {
+        craft.ProcessInput(plus, way > 0 ? GlfwKeyAction.Press : GlfwKeyAction.Release, default);
+        craft.ProcessInput(minus, way < 0 ? GlfwKeyAction.Press : GlfwKeyAction.Release, default);
+    }
+
     // A Pantsir driven by numbers for a test: throttle and steer (-1 to 1) and brake (0 to 1) held until release=true
     // hands them back to the keys, legs up or down, and what it is doing read back.
     private static Reply DriveTruck(BridgeCommand command)
@@ -1127,6 +1245,11 @@ internal sealed class Bridge : IViewPose
         if (CraftNamed(command.String("craft")) is not { } craft) return Failed("no such craft");
 
         if (command.Flag("focus", false)) _focus(craft);
+
+        foreach (SearchSet s in _searchSets())
+        {
+            if (command.Has("silent") && ReferenceEquals(s.Craft, craft)) s.SensorPolicy.RadarSilent = command.Flag("silent", false);
+        }
 
         List<object?> changed = [];
         foreach (WeaponSystems.Entry e in _systems())
@@ -1920,6 +2043,7 @@ internal sealed class Bridge : IViewPose
         int frames = Math.Clamp((int)command.Number("frames", 1.0), 1, 120);
         double everySim = Math.Max(command.Number("every_s", 0.0), 0.0);
         int everyFrames = Math.Max((int)command.Number("every_frames", 1.0), 1);
+        string flags = command.Flag("ui", false) ? "ui" : $"warm={WarmFrames}";
 
         string folder = Path.Combine(Outbox, command.Id);
         Directory.CreateDirectory(folder);
@@ -1974,7 +2098,7 @@ internal sealed class Bridge : IViewPose
 
                 // The UI hidden for WarmFrames first: the cloud's history holds no cloud under the
                 // game's windows, so a one-frame hide shows each as a dark rectangle on it.
-                if (!KsaWorld.TryRequestScreenshot(flags: $"warm={WarmFrames}"))
+                if (!KsaWorld.TryRequestScreenshot(flags: flags))
                 {
                     return Failed("KSA would not take a screenshot");
                 }

@@ -676,6 +676,7 @@ launcher declares it with `<Provides Role="Camera">`, as the Pantsir does.
 | `StowTuckDeg` | number | `0` | How far a parked `RollNod` ball nods past its rest once settled, so its windows face into the nose. It untucks before it slews. |
 | `CarriageMarker` | text | none | A pod that brings its own ejector, as a `<Launcher>`'s `CarriageMarker`: every subpart whose `Key` contains this shows only while the part is attached. Declare those subparts at full size; KSArmory parks them at load. |
 | `MaxMagnification` | number | `16` | Maximum zoom against KSA's 50° default view. Zoom steps ×1, ×2, ×4 and so on, ending at this value. `53` gives a 1° field. The limit for any optic is `1024`. |
+| `LevelHorizon` | `true` or `false` | `false` | Whether **Level the horizon** starts on. Without it a `RollNod` head keeps the host's nose at the top of the picture, so a target above the nose is upside down and one abeam is on its side. |
 | `HasLaser` | `true` or `false` | `false` | A laser rangefinder and designator, fired with the LASER button in the camera window. Another director with Spot on can lock onto its spot by code. |
 | `LaserRangeMetres` | number | `20000` | Maximum laser range, m. |
 

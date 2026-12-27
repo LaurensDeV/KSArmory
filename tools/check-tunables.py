@@ -69,6 +69,9 @@ EXEMPT = {
     "SensorProfile.Emits":
         "whether a set transmits at all is what kind of set it is; the operator's switch for "
         "whether it is transmitting *now* is SystemConfig.RadarSilent, which has a control",
+    "SystemConfig.CraftSilent":
+        "the craft's own radar's Radar silent, copied to its seekers each step; the switch is on that "
+        "radar's row",
     "SensorProfile.CuedOnly":
         "whether a set can find anything by itself is what kind of instrument it is -- a telescope "
         "does not become a search set because somebody ticked a box",

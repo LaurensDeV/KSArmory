@@ -12,6 +12,8 @@ internal sealed class SearchSet
         public IffPolicy Iff { get; } = new();
 
         public bool ProtectControlledVehicle => false;
+
+        public bool RadarSilent { get; set; }
     }
 
     public SearchSet(Config config, Part part, SearchSetProfile profile)
@@ -251,6 +253,37 @@ internal sealed class SearchSets(Config config)
     public void Update(double dt, IReadOnlyList<IContact>? airborne)
     {
         foreach (SearchSet s in _sets.Values) s.Update(dt, airborne);
+    }
+
+    /// <summary>Whether a set aboard is transmitting, which an anti-radiation round homes on.</summary>
+    public bool IsEmitting(Vehicle craft)
+    {
+        foreach (SearchSet s in _sets.Values)
+        {
+            if (ReferenceEquals(s.Craft, craft) && s.Sensor.Emits && !s.SensorPolicy.RadarSilent) return true;
+        }
+
+        return false;
+    }
+
+    // Whether the craft has a transmitting set of its own and every one of them is switched off.
+    private bool Silenced(Vehicle craft)
+    {
+        bool any = false;
+        foreach (SearchSet s in _sets.Values)
+        {
+            if (!ReferenceEquals(s.Craft, craft) || !s.Sensor.Emits) continue;
+            if (!s.SensorPolicy.RadarSilent) return false;
+            any = true;
+        }
+
+        return any;
+    }
+
+    /// <summary>Quiets the seekers a craft carries while its own radar is switched off.</summary>
+    public void QuietSeekers(IEnumerable<WeaponSystems.Entry> weapons)
+    {
+        foreach (WeaponSystems.Entry e in weapons) e.Policy.CraftSilent = Silenced(e.Craft);
     }
 
     public void Clear() => _sets.Clear();

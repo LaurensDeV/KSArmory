@@ -104,7 +104,7 @@ internal partial class Ui
 
         DrawScopeFace(draw, centre, radius);
         // A silent set is not scanning, so it paints no sweep.
-        if (!policy.RadarSilent) DrawScopeSweep(draw, centre, radius, system, local);
+        if (!policy.IsSilent) DrawScopeSweep(draw, centre, radius, system, local);
         DrawScopeContacts(draw, centre, radius, system, policy, local, range);
 
         ImGui.Dummy(new float2(side, side));

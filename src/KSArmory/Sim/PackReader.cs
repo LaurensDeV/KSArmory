@@ -175,7 +175,24 @@ public static class PackReader
             });
         }
 
-        components.AddRange(partRows);
+        // The survey stops at a part's first row, so a nose with a director and a radar in it is one row with both.
+        foreach (ComponentProfile row in partRows)
+        {
+            int at = components.FindIndex(c => c.PartId == row.PartId && c.Role == WeaponRole.Camera);
+            if (at < 0)
+            {
+                components.Add(row);
+                continue;
+            }
+
+            components[at] = new ComponentProfile
+            {
+                PartId = row.PartId,
+                Role = WeaponRole.Camera,
+                DisplayName = components[at].DisplayName,
+                Provides = [.. components[at].Provides, new BuiltInComponent(row.Role, row.DisplayName)],
+            };
+        }
 
         return new PackContents
         {
@@ -433,6 +450,7 @@ public static class PackReader
             StowTuckDeg = r.Number("StowTuckDeg", 0f),
             CarriageMarker = r.Text("CarriageMarker"),
             MaxMagnification = r.Number("MaxMagnification", 16f),
+            LevelHorizon = r.Flag("LevelHorizon", false),
             HasLaser = r.Flag("HasLaser", false),
             LaserRangeMetres = r.Number("LaserRangeMetres", 20000f),
             Beam = r.Beam(),

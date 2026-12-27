@@ -1797,4 +1797,770 @@
       <EVADoor SeatId="KSArmory_F16_SeatPilot" />
     </Components>
   </SubPart>
+  <!--
+    F-35B Lightning II, flown by KSA itself: two groups of rockets, one lit at a time by Ksa/F35B.cs, KSA's
+    aerodynamics off the hulls, and jets for attitude. This block is written by to_mod.py beside the .blend.
+
+    Cruise is 178 kN at sea level, the F135-PW-600 in reheat. The lift is 251 kN against the real jet's
+    186: the real jet comes back to hover with its tanks nearly empty, and this one weighs 205 kN full. The
+    fan has 100 of it, the nozzle 129 and each roll post 11, split so that the four neither pitch nor push it.
+  -->
+  <SubPart Id="KSArmory_F35BHelm_SubPart" Modify="Patch">
+    <Components Modify="Extend">
+      <Control />
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BCruise_SubPart" Modify="Patch">
+    <Rockets Modify="Extend">
+      <Rocket Key="Engine">
+        <Core KeyRef="ThrustChamber" />
+        <Nozzles>
+          <Nozzle KeyRef="Nozzle" />
+        </Nozzles>
+        <MinimumThrottle Value="0.05" />
+      </Rocket>
+    </Rockets>
+    <RocketCores Modify="Extend">
+      <Combustor Key="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom FromParent="true" />
+        </FeedsFroms>
+        <Reaction Ref="KSArmory_F135Burn" />
+        <MaxPressure Bar="70" />
+        <ThermalEfficiency Value="0.95" />
+      </Combustor>
+    </RocketCores>
+    <RocketNozzles Modify="Extend">
+      <DeLavalNozzle Key="Nozzle">
+        <ExitDiameter M="0.4097" />
+        <FxExitDiameter M="0.90" />
+        <AreaRatio Value="8" />
+        <FlowEfficiency Value="1" />
+        <ExpansionEfficiency Value="1" />
+        <ExhaustLocation X="0.0" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1" Y="0" Z="0" />
+        <ReactionPlumes>
+          <ReactionPlume Default="true">
+            <VolumetricExhaust Ref="KSArmory_F135Dry" />
+          </ReactionPlume>
+          <!-- No reaction, so KSA never picks it: Ksa/F35B.cs does, past dry thrust. -->
+          <ReactionPlume>
+            <VolumetricExhaust Ref="KSArmory_F135Reheat" />
+          </ReactionPlume>
+        </ReactionPlumes>
+        <SoundEvent Ref="DefaultEngineSoundBehavior" Action="On" />
+      </DeLavalNozzle>
+    </RocketNozzles>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BLiftNozzle_SubPart" Modify="Patch">
+    <Rockets Modify="Extend">
+      <Rocket Key="Engine">
+        <Core KeyRef="ThrustChamber" />
+        <Nozzles>
+          <Nozzle KeyRef="Nozzle" />
+        </Nozzles>
+        <MinimumThrottle Value="0.05" />
+      </Rocket>
+    </Rockets>
+    <RocketCores Modify="Extend">
+      <Combustor Key="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom FromParent="true" />
+        </FeedsFroms>
+        <Reaction Ref="KSArmory_F135Lift" />
+        <MaxPressure Bar="70" />
+        <ThermalEfficiency Value="0.95" />
+      </Combustor>
+    </RocketCores>
+    <RocketNozzles Modify="Extend">
+      <DeLavalNozzle Key="Nozzle">
+        <ExitDiameter M="0.3484" />
+        <FxExitDiameter M="0.90" />
+        <AreaRatio Value="8" />
+        <FlowEfficiency Value="1" />
+        <ExpansionEfficiency Value="1" />
+        <ExhaustLocation X="0.0" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1" Y="0" Z="0" />
+        <ReactionPlumes>
+          <ReactionPlume Default="true">
+            <VolumetricExhaust Ref="KSArmory_F135Dry" />
+          </ReactionPlume>
+        </ReactionPlumes>
+        <SoundEvent Ref="DefaultEngineSoundBehavior" Action="On" />
+      </DeLavalNozzle>
+    </RocketNozzles>
+  </SubPart>
+  <!-- The fan and the roll posts blow cold air: no flame, no light, and the nozzle's sound is theirs. -->
+  <SubPart Id="KSArmory_F35BLiftFan_SubPart" Modify="Patch">
+    <Rockets Modify="Extend">
+      <Rocket Key="Engine">
+        <Core KeyRef="ThrustChamber" />
+        <Nozzles>
+          <Nozzle KeyRef="Nozzle" />
+        </Nozzles>
+        <MinimumThrottle Value="0.05" />
+      </Rocket>
+    </Rockets>
+    <RocketCores Modify="Extend">
+      <Combustor Key="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom FromParent="true" />
+        </FeedsFroms>
+        <Reaction Ref="KSArmory_F135Lift" />
+        <MaxPressure Bar="70" />
+        <ThermalEfficiency Value="0.95" />
+      </Combustor>
+    </RocketCores>
+    <RocketNozzles Modify="Extend">
+      <DeLavalNozzle Key="Nozzle">
+        <ExitDiameter M="0.3077" />
+        <AreaRatio Value="8" />
+        <FlowEfficiency Value="1" />
+        <ExpansionEfficiency Value="1" />
+        <ExhaustLocation X="0.0" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1" Y="0" Z="0" />
+        <ExhaustLight Value="false" />
+      </DeLavalNozzle>
+    </RocketNozzles>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BRollPost_SubPart" Modify="Patch">
+    <Rockets Modify="Extend">
+      <Rocket Key="Engine">
+        <Core KeyRef="ThrustChamber" />
+        <Nozzles>
+          <Nozzle KeyRef="Nozzle" />
+        </Nozzles>
+        <MinimumThrottle Value="0.05" />
+      </Rocket>
+    </Rockets>
+    <RocketCores Modify="Extend">
+      <Combustor Key="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom FromParent="true" />
+        </FeedsFroms>
+        <Reaction Ref="KSArmory_F135Lift" />
+        <MaxPressure Bar="70" />
+        <ThermalEfficiency Value="0.95" />
+      </Combustor>
+    </RocketCores>
+    <RocketNozzles Modify="Extend">
+      <DeLavalNozzle Key="Nozzle">
+        <ExitDiameter M="0.1019" />
+        <AreaRatio Value="8" />
+        <FlowEfficiency Value="1" />
+        <ExpansionEfficiency Value="1" />
+        <ExhaustLocation X="0.0" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1" Y="0" Z="0" />
+        <ExhaustLight Value="false" />
+      </DeLavalNozzle>
+    </RocketNozzles>
+  </SubPart>
+  <!-- 40 kN each at sea level, standing in for the tail: 30 bar at an area ratio of 5, since a vacuum jet's
+       bell gives nothing there. Neither seen nor heard: the real jet has none, and holds its attitude in the hover
+       by its fan, its roll posts and its nozzle. -->
+  <SubPart Id="KSArmory_F35BJet_SubPart" Modify="Patch">
+    <RocketThrusterControllers Modify="Extend">
+      <RocketThrusterController Key="F35BJet">
+        <Rockets>
+          <Rocket KeyRef="Thruster" />
+        </Rockets>
+      </RocketThrusterController>
+    </RocketThrusterControllers>
+    <Rockets Modify="Extend">
+      <Rocket Key="Thruster">
+        <Core KeyRef="ThrustChamber" />
+        <Nozzles>
+          <Nozzle KeyRef="Nozzle" />
+        </Nozzles>
+        <MinimumPulseTime Seconds="0.001" />
+      </Rocket>
+    </Rockets>
+    <RocketCores Modify="Extend">
+      <Combustor Key="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom FromParent="true" />
+        </FeedsFroms>
+        <Plumbing>Service</Plumbing>
+        <Reaction Ref="KSArmory_F135Lift" />
+        <MaxPressure Bar="30" />
+        <ThermalEfficiency Value="0.95" />
+      </Combustor>
+    </RocketCores>
+    <RocketNozzles Modify="Extend">
+      <DeLavalNozzle Key="Nozzle">
+        <ExitDiameter M="0.2476" />
+        <AreaRatio Value="5" />
+        <FlowEfficiency Value="1" />
+        <ExpansionEfficiency Value="1" />
+        <ExhaustLocation X="0.0" Y="0.0" Z="0.0" />
+        <ExhaustDirection X="-1.0" Y="0.0" Z="0.0" />
+        <ExhaustLight Value="false" />
+      </DeLavalNozzle>
+    </RocketNozzles>
+  </SubPart>
+  <Part Id="KSArmory_Prefab_F35B" Modify="Patch" DisplayName="F-35B Lightning II">
+    <EditorTags Modify="Extend">
+      <EditorTag Ref="Aircraft" />
+      <EditorTag Ref="NoFaceSnapping" />
+    </EditorTags>
+    <!-- The stations' size, the Weapon Mount's: what a store's own node is. -->
+    <Diameters Modify="Extend">
+      <Diameter M="0.4" />
+    </Diameters>
+    <Connectors Modify="Extend">
+      <Connector Key="_f35bConnectorCentreline" Modify="Patch" />
+      <Connector Key="_f35bStationBayMissileL" Modify="Patch" />
+      <Connector Key="_f35bStationBayMissileR" Modify="Patch" />
+      <Connector Key="_f35bStationBayBombL" Modify="Patch" />
+      <Connector Key="_f35bStationBayBombR" Modify="Patch" />
+      <Connector Key="_f35bStationPylon1L" Modify="Patch" />
+      <Connector Key="_f35bStationPylon1R" Modify="Patch" />
+      <Connector Key="_f35bStationPylon2L" Modify="Patch" />
+      <Connector Key="_f35bStationPylon2R" Modify="Patch" />
+      <Connector Key="_f35bStationTipL" Modify="Patch" />
+      <Connector Key="_f35bStationTipR" Modify="Patch" />
+    </Connectors>
+    <ConsumerFeedWirings Modify="Extend">
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_EngineCruise" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_EngineLiftNozzle" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_EngineLiftFan" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_EngineRollPostL" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_EngineRollPostR" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetNoseTopL" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetNoseTopR" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetNoseBottomL" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetNoseBottomR" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetNoseSideL" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetNoseSideR" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetTailTopL" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetTailTopR" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetTailBottomL" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetTailBottomR" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetTailSideL" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetTailSideR" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetWingTopL" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetWingTopR" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetWingBottomL" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+      <ConsumerFeedWiring SubPart="KSArmory_F35B_JetWingBottomR" KeyRef="ThrustChamber">
+        <FeedsFroms>
+          <FeedsFrom>
+            <Container KeyRef="F35BFuel" />
+          </FeedsFrom>
+        </FeedsFroms>
+      </ConsumerFeedWiring>
+    </ConsumerFeedWirings>
+    <RocketEngineControllers Modify="Extend">
+      <RocketEngineController Key="F35BCruise">
+        <Rockets>
+          <Rocket SubPart="KSArmory_F35B_EngineCruise" KeyRef="Engine" />
+        </Rockets>
+      </RocketEngineController>
+      <RocketEngineController Key="F35BLift">
+        <Rockets>
+          <Rocket SubPart="KSArmory_F35B_EngineLiftNozzle" KeyRef="Engine" />
+          <Rocket SubPart="KSArmory_F35B_EngineLiftFan" KeyRef="Engine" />
+          <Rocket SubPart="KSArmory_F35B_EngineRollPostL" KeyRef="Engine" />
+          <Rocket SubPart="KSArmory_F35B_EngineRollPostR" KeyRef="Engine" />
+        </Rockets>
+      </RocketEngineController>
+    </RocketEngineControllers>
+    <!-- No gimbal: KSA then steers on that alone, however little it can do, and leaves the jets out of it. -->
+    <InertMasses Modify="Extend">
+      <!-- 14,651 kg empty, on the tank's centre so burning fuel moves nothing: ahead of the main wheels, and
+           a little ahead of where KSA's aerodynamics puts the lift. -->
+      <SolidCuboidMass>
+        <Mass Kg="14651" />
+        <LocationAsmb X="1.93" Y="-1.5" />
+        <LengthX M="2.0" />
+        <LengthY M="13.0" />
+        <LengthZ M="4.5" />
+      </SolidCuboidMass>
+    </InertMasses>
+    <Components Modify="Extend">
+      <Control />
+      <Battery>
+        <MaximumCapacity J="20000" />
+      </Battery>
+      <Habitat Key="Cockpit">
+        <HabitableVolume M3="1.5" />
+        <StorageVolume M3="0.042" />
+        <LocationAsmb X="2.15" Y="4.40" />
+      </Habitat>
+      <Tank Key="OxygenBottle">
+        <SphericalTank>
+          <LocationAsmb X="1.75" Y="3.75" />
+          <Material Ref="Aluminum.2014" Phase="Solid" />
+          <OuterRadius M="0.1750" />
+          <WallThickness Mm="8.3" />
+          <RoleAffinity>Air</RoleAffinity>
+        </SphericalTank>
+      </Tank>
+      <Tank Key="WaterTank">
+        <SphericalTank>
+          <LocationAsmb X="1.75" Y="3.35" />
+          <Material Ref="Aluminum.2014" Phase="Solid" />
+          <OuterRadius M="0.1672" />
+          <WallThickness Mm="1" />
+          <RoleAffinity>Water</RoleAffinity>
+        </SphericalTank>
+      </Tank>
+      <!-- Not drawn: 7.3 m3 of kerosene, the F-35B's 5,942 kg of internal fuel. Both roles, or the engines
+           draw nothing; the engines stop at Ksa/F35B.cs's reserve, which leaves the jets the last of it. -->
+      <Tank Key="F35BFuel">
+        <SphericalTank>
+          <LocationAsmb X="1.93" Y="-1.5" Z="0.00" />
+          <Material Ref="Aluminum.2014" Phase="Solid" />
+          <OuterRadius M="1.207" />
+          <WallThickness Mm="3.2" />
+          <RoleAffinity>Engine Thruster</RoleAffinity>
+        </SphericalTank>
+      </Tank>
+      <!-- Position is the camera at the seated kitten's eyes. An ear clears the canopy by 7.5 cm. -->
+      <IVASeat Key="KSArmory_F35B_SeatPilot">
+        <Position X="2.55" Y="4.40" Z="0" />
+        <ForwardAxis Y="1" />
+        <UpAxis X="1" />
+      </IVASeat>
+      <!-- The displays' light on the cockpit, from between them and the pilot's eyes. -->
+      <Light Key="KSArmory_F35B_DisplayLight">
+        <Type>Point</Type>
+        <Transform>
+          <Position X="2.60" Y="4.55" Z="0" />
+        </Transform>
+        <Range Value="1.2" />
+        <Intensity Value="1.0" />
+        <Color R="0.85" G="0.93" B="1.0" />
+      </Light>
+      <!-- KSA builds the aerodynamics from these: the airframe's own surface in convex pieces, and a pad
+           under each tyre, wide because KSA judges a landing by the area that takes it. The mod stows the
+           pads with the gear. -->
+      <Collider Key="KSArmory_F35BCollider">
+        <Colliders>
+          <ConvexHull Key="KSArmory_F35BFuselage1Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BFuselage1" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BFuselage2Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BFuselage2" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BFuselage3Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BFuselage3" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BFuselage4Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BFuselage4" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BFuselage5Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BFuselage5" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BFuselage6Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BFuselage6" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BFuselage7Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BFuselage7" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BFuselage8Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BFuselage8" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BFuselage9Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BFuselage9" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BFuselage10Hull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BFuselage10" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BStrakeLHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BStrakeL" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BStrakeRHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BStrakeR" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BWingLHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BWingL" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BWingRHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BWingR" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BStabLHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BStabL" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BStabRHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BStabR" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BFinLHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BFinL" />
+          </ConvexHull>
+          <ConvexHull Key="KSArmory_F35BFinRHull">
+            <LocationAsmb X="0" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <Mesh Ref="_ColMesh_F35BFinR" />
+          </ConvexHull>
+          <Box Key="KSArmory_F35BNosePad">
+            <LocationAsmb X="0.1" Y="4.16" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="0.2" />
+            <LengthY M="0.5" />
+            <LengthZ M="0.7" />
+          </Box>
+          <Box Key="KSArmory_F35BMainPadL">
+            <LocationAsmb X="0.1" Y="-1.86" Z="2.135" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="0.2" />
+            <LengthY M="0.5" />
+            <LengthZ M="0.7" />
+          </Box>
+          <Box Key="KSArmory_F35BMainPadR">
+            <LocationAsmb X="0.1" Y="-1.86" Z="-2.135" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="0.2" />
+            <LengthY M="0.5" />
+            <LengthZ M="0.7" />
+          </Box>
+        </Colliders>
+      </Collider>
+    </Components>
+    <!-- The boarding ladder's line up the left side to the sill, ending within a metre of the canopy hinge,
+         which is the hatch. -->
+    <Grabs Modify="Extend">
+      <Grab Key="ladder1">
+        <Position X="1.40" Y="5.40" Z="0.454" />
+        <Normal X="0" Y="0" Z="1" />
+      </Grab>
+      <Grab Key="ladder2">
+        <Position X="1.60" Y="5.40" Z="0.592" />
+        <Normal X="0" Y="0" Z="1" />
+      </Grab>
+      <Grab Key="ladder3">
+        <Position X="1.80" Y="5.40" Z="0.655" />
+        <Normal X="0" Y="0" Z="1" />
+      </Grab>
+      <Grab Key="ladder4">
+        <Position X="2.00" Y="5.40" Z="0.671" />
+        <Normal X="0" Y="0" Z="1" />
+      </Grab>
+      <Grab Key="ladder5">
+        <Position X="2.20" Y="5.40" Z="0.601" />
+        <Normal X="0" Y="0" Z="1" />
+      </Grab>
+      <Grab Key="ladder6">
+        <Position X="2.40" Y="5.40" Z="0.295" />
+        <Normal X="0.80" Y="0" Z="0.60" />
+      </Grab>
+    </Grabs>
+  </Part>
+  <SubPart Id="KSArmory_F35BCanopy_SubPart" Modify="Patch">
+    <Components Modify="Extend">
+      <EVADoor SeatId="KSArmory_F35B_SeatPilot" />
+    </Components>
+  </SubPart>
+  <Part Id="KSArmory_Prefab_Gbu32" Modify="Patch" DisplayName="GBU-32 JDAM">
+    <EditorTags Modify="Extend">
+      <EditorTag Ref="Weapons" />
+      <EditorTag Ref="Radial" />
+      <EditorTag Ref="NoFaceSnapping" />
+    </EditorTags>
+    <Diameters Modify="Extend">
+      <Diameter M="0.4" />
+    </Diameters>
+    <Connectors Modify="Extend">
+      <Connector Key="_gbu32ConnectorBase" Modify="Patch">
+        <Flags>ToSurface</Flags>
+      </Connector>
+      <Connector Key="_gbu32ConnectorPylon" Modify="Patch" />
+    </Connectors>
+    <InertMasses Modify="Extend">
+      <!-- The GBU-32 at 460.5 kg on the ejector, whose 45 kg is an estimate. -->
+      <SolidSphereMass>
+        <Mass Kg="505.5" />
+        <Radius M="1.0" />
+      </SolidSphereMass>
+    </InertMasses>
+    <Components Modify="Extend">
+      <Collider Key="KSArmory_Gbu32Collider">
+        <Colliders>
+          <Capsule Key="KSArmory_Gbu32CarriageCollider">
+            <LocationAsmb X="0.095" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthY M="2" />
+            <Radius M="0.07" />
+          </Capsule>
+          <Capsule Key="KSArmory_Gbu32RoundCollider">
+            <LocationAsmb X="0.17" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthY M="2.82" />
+            <Radius M="0.07" />
+          </Capsule>
+        </Colliders>
+      </Collider>
+    </Components>
+  </Part>
+  <Part Id="KSArmory_Prefab_Aim9X" Modify="Patch" DisplayName="AIM-9X Sidewinder">
+    <EditorTags Modify="Extend">
+      <EditorTag Ref="Weapons" />
+      <EditorTag Ref="Radial" />
+      <EditorTag Ref="NoFaceSnapping" />
+    </EditorTags>
+    <Diameters Modify="Extend">
+      <Diameter M="0.4" />
+    </Diameters>
+    <Connectors Modify="Extend">
+      <Connector Key="_a9xConnectorBase" Modify="Patch">
+        <Flags>ToSurface</Flags>
+      </Connector>
+      <Connector Key="_a9xConnectorPylon" Modify="Patch" />
+    </Connectors>
+    <InertMasses Modify="Extend">
+      <!-- The AIM-9X at 85 kg on the rail, whose 45 kg is an estimate. -->
+      <SolidSphereMass>
+        <Mass Kg="130" />
+        <Radius M="1.0" />
+      </SolidSphereMass>
+    </InertMasses>
+    <Components Modify="Extend">
+      <Collider Key="KSArmory_Aim9XCollider">
+        <Colliders>
+          <Capsule Key="KSArmory_Aim9XCarriageCollider">
+            <LocationAsmb X="0.095" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthY M="2" />
+            <Radius M="0.07" />
+          </Capsule>
+          <Capsule Key="KSArmory_Aim9XRoundCollider">
+            <LocationAsmb X="0.15" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthY M="2.9" />
+            <Radius M="0.05" />
+          </Capsule>
+        </Colliders>
+      </Collider>
+    </Components>
+  </Part>
+  <Part Id="KSArmory_Prefab_Aim120CEjected" Modify="Patch" DisplayName="AIM-120C AMRAAM (ejector)">
+    <EditorTags Modify="Extend">
+      <EditorTag Ref="Weapons" />
+      <EditorTag Ref="Radial" />
+      <EditorTag Ref="NoFaceSnapping" />
+    </EditorTags>
+    <Diameters Modify="Extend">
+      <Diameter M="0.4" />
+    </Diameters>
+    <Connectors Modify="Extend">
+      <Connector Key="_a120eConnectorBase" Modify="Patch">
+        <Flags>ToSurface</Flags>
+      </Connector>
+      <Connector Key="_a120eConnectorPylon" Modify="Patch" />
+    </Connectors>
+    <InertMasses Modify="Extend">
+      <!-- AIM-120C-7 at 161.5 kg on the ejector, whose 45 kg is an estimate. -->
+      <SolidSphereMass>
+        <Mass Kg="206.5" />
+        <Radius M="1.0" />
+      </SolidSphereMass>
+    </InertMasses>
+    <Components Modify="Extend">
+      <Collider Key="KSArmory_Aim120CEjectedCollider">
+        <Colliders>
+          <Capsule Key="KSArmory_Aim120CEjectedCarriageCollider">
+            <LocationAsmb X="0.095" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthY M="2" />
+            <Radius M="0.07" />
+          </Capsule>
+          <Capsule Key="KSArmory_Aim120CEjectedRoundCollider">
+            <LocationAsmb X="0.16" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthY M="3.43" />
+            <Radius M="0.055" />
+          </Capsule>
+        </Colliders>
+      </Collider>
+    </Components>
+  </Part>
+  <Part Id="KSArmory_Prefab_GunPod" Modify="Patch" DisplayName="GPU-9/A Gun Pod">
+    <EditorTags Modify="Extend">
+      <EditorTag Ref="Weapons" />
+      <EditorTag Ref="Radial" />
+      <EditorTag Ref="NoFaceSnapping" />
+    </EditorTags>
+    <Diameters Modify="Extend">
+      <Diameter M="0.4" />
+    </Diameters>
+    <Connectors Modify="Extend">
+      <Connector Key="_gpodConnectorBase" Modify="Patch">
+        <Flags>ToSurface</Flags>
+      </Connector>
+      <Connector Key="_gpodConnectorPylon" Modify="Patch" />
+    </Connectors>
+    <InertMasses Modify="Extend">
+      <!-- An estimate, loaded: a 104 kg GAU-22/A, 220 rounds at 0.5 kg, and the pod. -->
+      <SolidSphereMass>
+        <Mass Kg="400" />
+        <Radius M="1.0" />
+      </SolidSphereMass>
+    </InertMasses>
+    <Components Modify="Extend">
+      <Collider Key="KSArmory_GunPodCollider">
+        <Colliders>
+          <Box Key="KSArmory_GunPodBodyCollider">
+            <LocationAsmb X="0.2175" Y="0" Z="0" />
+            <Collider2Asmb X="0" Y="0" Z="0" />
+            <LengthX M="0.425" />
+            <LengthY M="4.03" />
+            <LengthZ M="0.47" />
+          </Box>
+        </Colliders>
+      </Collider>
+    </Components>
+  </Part>
 </Assets>

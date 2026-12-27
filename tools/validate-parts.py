@@ -892,6 +892,10 @@ LAUNCHER_GEOMETRY = {
     "Agm88": (None, "AGM-88 on the ejector"),
     "B61": (None, "B61 on the ejector"),
     "Mk82": (None, "Mk 82 on the ejector"),
+    "Aim9X": (None, "AIM-9X on its rail"),
+    "Aim120CEjected": (None, "AIM-120C on an ejector"),
+    "Gbu32": (None, "GBU-32 on the ejector"),
+    "GunPod": (None, "GPU-9/A gun pod"),      # authored gun -- AUTHORED_GUNS below
 }
 
 # Launchers whose art was authored AND whose weapon is a gun, so there is no tube and no seat to
@@ -915,6 +919,10 @@ AUTHORED_GUNS = {
     "M197": ("KSArmory_Prefab_M197", "KSArmory_M197_Gun", None,
              "KSArmory_Subpart_M197Barrels", "Cannon20Mm", None, "M197 chin turret",
              "GunRotorPivotFromTurret"),
+    # The cannon is an empty subpart inside the pod, so the pod's mesh is measured from its own origin.
+    "GunPod": ("KSArmory_Prefab_GunPod", "KSArmory_GunPod_Cannon", None,
+               "KSArmory_Subpart_F35BGunPod", "Cannon25Mm", None, "GPU-9/A gun pod",
+               "TurretPivot"),
 }
 
 # Launchers whose art was authored rather than generated, and whose geometry is therefore checked
@@ -942,6 +950,12 @@ AUTHORED_LAUNCHERS = {
             "KSArmory_Subpart_B61", "NukeB61", "B61 on the ejector"),
     "Mk82": ("KSArmory_Prefab_Mk82", "KSArmory_Snakeye_Body00",
              ("KSArmory_Subpart_Mk82", "KSArmory_Subpart_Mk82Vane"), "BombMk82", "Mk 82 on the ejector"),
+    "Aim9X": ("KSArmory_Prefab_Aim9X", "KSArmory_Aim9X_Round00",
+              "KSArmory_Subpart_F35BAIM9X", "Missile9X", "AIM-9X on its rail"),
+    "Aim120CEjected": ("KSArmory_Prefab_Aim120CEjected", "KSArmory_AmraamEjected_Amraam_Round00",
+                       "KSArmory_Subpart_Amraam", "Missile120C", "AIM-120C on an ejector"),
+    "Gbu32": ("KSArmory_Prefab_Gbu32", "KSArmory_Gbu32_Jdam_Body00",
+              "KSArmory_Subpart_F35BGBU32", "BombGbu32", "GBU-32 on the ejector"),
     # Its beam is generated and its round is not, so only the round is checked here. The beam
     # carries no geometry its definition names -- the seat and the tube both come off the round.
     "NukeRack": ("KSArmory_Prefab_NukeRack", "KSArmory_NukeRack_B6100",
@@ -1711,6 +1725,7 @@ _XML_FIELD = {"GunReferenceElevationDeg": ("GunReferenceElevationRad", "rad"),
 _CSHARP_NAME = {
     ("Munition", "AIM9J"): "Missile9J", ("Munition", "AIM120C"): "Missile120C",
     ("Munition", "AGM88"): "MissileAgm88", ("Munition", "20MM"): "Cannon20Mm",
+    ("Munition", "AIM9X"): "Missile9X", ("Munition", "25MM"): "Cannon25Mm", ("Munition", "GBU32"): "BombGbu32",
     ("Munition", "MK244"): "CannonMk244",
     ("Munition", "5IN54"): "Shell5In54", ("Munition", "B61"): "NukeB61", ("Munition", "MK82"): "BombMk82",
     ("Munition", "MK21"): "ReentryVehicleMk21", ("Munition", "ZUNI"): "RocketZuni",
@@ -1721,6 +1736,8 @@ _CSHARP_NAME = {
     ("Sensor", "TSU"): "TurretSight", ("Sensor", "BOMBSIGHT"): "BombSight",
     ("Sensor", "EO"): "EoSensor", ("Sensor", "Litening"): "PodSensor",
     ("Sensor", "Yal1BeamDirector"): "BeamDirectorSensor", ("Sensor", "Irst"): "InfraredSearchSet",
+    ("Sensor", "AIM9XSEEK"): "SeekerHeadAim9X", ("Sensor", "GUNPODSIGHT"): "GunPodSight",
+    ("Sensor", "Eots"): "EotsSensor", ("Sensor", "APG81"): "SearchRadarApg81",
     ("Sensor", "1RS1"): "SearchRadar1Rs1", ("Sensor", "ZUNISIGHT"): "RocketSight", ("Sensor", "MK82SIGHT"): "Mk82Sight",
     ("Launcher", "KSArmory_Prefab_Launcher6"): "PantsirS1",
     ("Launcher", "KSArmory_Prefab_MirvBus"): "MirvBus",
@@ -1740,11 +1757,17 @@ _CSHARP_NAME = {
     ("Launcher", "KSArmory_Prefab_M197"): "M197",
     ("Launcher", "KSArmory_Prefab_Yal1Turret"): "Yal1Beam",
     ("Launcher", "KSArmory_Prefab_F16"): "F16Gun",
+    ("Launcher", "KSArmory_Prefab_Aim9X"): "Aim9X",
+    ("Launcher", "KSArmory_Prefab_Aim120CEjected"): "Aim120CEjected",
+    ("Launcher", "KSArmory_Prefab_Gbu32"): "Gbu32",
+    ("Launcher", "KSArmory_Prefab_GunPod"): "GunPod",
     ("Optic", "KSArmory_Prefab_Optic"): "EoDirector",
     ("Optic", "KSArmory_Prefab_Launcher6"): "PantsirDirector",
     ("Optic", "KSArmory_Prefab_Litening"): "Litening",
     ("Optic", "KSArmory_Prefab_Yal1Turret"): "Yal1Turret",
+    ("Optic", "KSArmory_Prefab_F35B"): "Eots",
     ("SearchSet", "KSArmory_Prefab_Irst"): "Irst",
+    ("SearchSet", "KSArmory_Prefab_F35B"): "Apg81",
 }
 
 # The registry name each kind is listed under.
@@ -1906,6 +1929,7 @@ OPTIC_GEOMETRY = {
     "PantsirDirector": "pantsir",
     "Litening": "litening",
     "Yal1Turret": "yal1",
+    "Eots": "eots",
 }
 
 # Geometry for heads whose art is authored rather than generated. Its own file because build.sh

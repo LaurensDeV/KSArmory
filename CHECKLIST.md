@@ -618,6 +618,72 @@ Flown on 2026.12.7.6067 off a save made with the old art: six bearings and eleva
 
 Flown on 2026.12.7.6067.
 
+### 0.3 The F-35B
+
+`docs/F35B-MODEL.md` says how each is meant to work. The ticked ones were flown on 2026-12-26 and 27 from the bridge. The
+editor ones were driven through the editor's own code, without a mouse and without seeing its screen.
+
+- [x] It loads: no `unresolved ref` and no `failed to load` in KSA's log.
+- [x] It starts a craft in the editor, and that craft launches.
+- [x] It draws right: skin and glass, with no shimmer at 0.02x from three sides, and the kitten sits clear of the canopy.
+- [x] The cockpit displays, seen from the seat, by day and at night.
+- [x] It stands on its gear on open ground, and does not creep or sink.
+- [x] ...and on a pad, with every station loaded.
+- [x] In the editor each of the eleven stations takes a store, held as it is picked up, and hangs it nose forward.
+- [x] In the editor both bays stand open, 95° and 80°, and each of the four pylons and two tip rails is drawn only with a
+      store on it: read from the editor's own parts, since KSA takes no screenshot there.
+- [ ] ...and a player has seen it on the screen.
+- [x] **V** on the ground, then throttle up: the doors open, the nozzle goes down, and it lifts off within 8° of level.
+- [x] It hovers full and down to 35 kg of fuel within 0.1° of level, without stores.
+- [x] ...and with all eleven stations loaded.
+- [x] Hover to forward flight and back, without a pitch over 16° or a tumble: about 32 s out, and 75 s back to a stop from 130 m/s.
+- [x] In forward flight, hands off, it keeps its height within 1.5 m/s, and a climb or a dive it was put in, without stores.
+- [x] Banked and let go it turns level: 57° within 2 m/s, and rolled past what it can hold it opens out instead of falling.
+- [x] A yaw key held turns it level and lets go of the turn with the key, with **T** on or off.
+- [x] That turn keeps its speed at 15,000 ft and Mach 0.8: 4.5 g clean on half its fuel, 4.1 g on full tanks, 1.9 g with eleven stores.
+- [x] A pull held for eight seconds eases from 7 g to about 3; with Shift it does not.
+- [x] With **T** off, every stick key and Shift held for nine seconds does not take it past 50° of incidence or spin it, clean or loaded.
+- [x] With **T** off, banked and let go, it drops away gently instead of falling.
+- [x] What it says when it is first flown names the keys as the keyboard prints them: Q, D, A, E and S on a Belgian one. Read off the log.
+- [x] **T** in the hover lets it drift, and starts it braking again. One of KSA's own holds replaces the jet's, until **T**.
+- [x] It glides with its engine off, turns level doing so, and relights.
+- [x] ...and with all eleven stations loaded, except **T** in the hover, the glide and KSA's own holds.
+- [x] Flown by hand on the keys, by a player, on 2026-12-27 without stores: it flies well.
+- [x] With all eleven stations loaded it converts over a 3,700 m plain in about 55 s, sinking at 2.9 m/s at worst, and near the sea in 54 s without sinking.
+- [x] A pull reaches its limit in under a second.
+- [x] Its engine cut in the hover, with a stick key held or not, it stays upright, and it stops falling once relit.
+- [x] Its tanks down to the last 60 kg, the engine stops and it still answers the stick.
+- [x] At full throttle on half its fuel it gains speed at 15.2 km and loses it at 16, and zoomed to 14.7 km it comes back down under control.
+- [x] Mach 0.8 to 1.2 at 30,000 ft takes 51 s, and without its afterburner it settles at Mach 1.13.
+- [x] In the hover, pulling climbs and pushing sinks, the throttle keys lean it forward and back, and let go it keeps its height and its place.
+- [x] ...and with **T** off the throttle is the player's again, and it leans and drifts.
+- [x] It lands in the hover on the push alone, at 1.5 m/s, sits with its engine at idle and deaf to every key but a pull, and lifts off on one.
+- [x] **V** begun at 200 m/s, 250 m up: it slows itself within 1.8 m/s of level, then converts, and ends standing still.
+- [x] A pitch key held as **V** finishes does nothing until it is let go.
+- [x] A pull out of a 45° dive keeps more than 6 g for as long as it is held.
+- [x] With **Shift** a pull at 140 m/s passes 40° of incidence, and it recovers when let go.
+- [x] It rolls at about 120° a second at 1 g and slowly, 10 to 25, above 6.
+- [x] Ten stores dropped give their drag back: 5.0 m² to 3.95, gliding at 220 m/s.
+- [x] What it warns of is seen on the screen: fuel low and out, thin air, too heavy to hover, too long in afterburner.
+- [x] Level at full throttle it stops at 630 knots or Mach 1.6: 330 m/s near the sea, 380 at 4 km, 477 at 11.5 km.
+- [x] ...and the message saying its engine eases off is seen on the screen.
+- [x] It burns about 10 kg/s in reheat and 3.2 kg/s hovering, of 5,942 kg.
+- [x] The hover's exhaust is a faint grey haze over pale ground and over forest, with no red by day or in the dark.
+- [x] While **V** switches it, the readout is seen on the screen, under KSA's own messages.
+- [x] The gear doors are fully open before a leg moves, and no leg passes through one.
+- [x] **G** moves the gear, and is refused on the ground.
+- [x] It lands after a gear-up flight, with **G** put down again in the hover.
+- [x] A store released from a bay clears the doors, and they shut again.
+- [x] One press of the trigger at a shut bay opens it and releases by itself, 1.2 s later.
+- [x] A bomb and a missile from each kind of station clear the airframe, and the gun pod's shells leave its muzzle.
+- [x] The radar's row lists contacts, **Radar silent** empties it, and an AGM-88 homes on it only when it transmits.
+- [x] The EOTS follows the radar's best contact under **Track**, level with the horizon, and its picture shows no skin.
+- [x] Saved hovering with the gear up, it loads hovering, level and at the same height, with the gear down.
+- [x] Saved with a bay open, it loads shut.
+- [x] Hit in the hover until its engine is dead, it stays within 2° of level while the engine weakens (61% health is 68%
+      of its thrust), sinks, says why on screen, and once dead the engine stays out. The jet is one part, so no engine
+      is lost alone.
+
 ---
 
 The order below is deliberate: **riskiest unknowns first**. If something fails, the *If it

@@ -33,7 +33,7 @@ The design note is that a weapon system is *data plus art*. Read against the cod
 the **content** and false only of the **delivery**:
 
 - No fire-control, guidance or drive code names a part Id. What does is code for one craft of this mod's
-  own: the Pantsir's truck (`Sim/PantsirRig.cs`) and the F-16 (`Sim/F16Rig.cs`).
+  own: the Pantsir's truck (`Sim/PantsirRig.cs`), the F-16 (`Sim/F16Rig.cs`) and the F-35B (`Sim/F35BRig.cs`).
   Every occurrence of "Pantsir", "Phalanx", "Sidewinder", "HARM", "B61" or "Litening" in `Sim/` and
   `Ksa/` is inside a comment. Nothing in fire control, guidance, the drives, the sight or the panel
   names a weapon.

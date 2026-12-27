@@ -179,7 +179,7 @@ def quit_game() -> str:
 
 def capture(label: str = "shot", frames: int = 1, every_s: float | None = None,
             every_frames: int | None = None, variants: list[dict] | None = None,
-            crop: bool = True, width: int = 960) -> list[dict]:
+            crop: bool = True, width: int = 960, ui: bool = False) -> list[dict]:
     """Pictures and what they show. Variants are taken in the same paused instant as the base, so a
     diff between them is the change and nothing else."""
     content: list[dict] = []
@@ -216,7 +216,7 @@ def capture(label: str = "shot", frames: int = 1, every_s: float | None = None,
         return content
 
     data = send("capture", timeout=60 + frames * 10, label=label, frames=frames,
-                every_s=every_s, every_frames=every_frames)
+                every_s=every_s, every_frames=every_frames, ui=ui)
     shots = data["frames"]
     imgs = [vis.load(wsl(s["file"])) for s in shots]
 
@@ -404,10 +404,11 @@ TOOLS = {
     "ksa_capture": ("Screenshot the game. frames>1 takes a series (every_s simulated seconds, or every_frames "
                     "rendered frames when paused) and returns a sheet, an animation path and a temporal-noise "
                     "map. variants=[{setting: value}] photographs each in the same paused instant as the base "
-                    "and returns the diffs. Crops round the cloud from the manifest unless crop=false.",
+                    "and returns the diffs. Crops round the cloud from the manifest unless crop=false. ui=true "
+                    "leaves the game's panels and messages in.",
                     {"label": {"type": "string"}, "frames": _num("count"), "every_s": _num("sim s"),
                      "every_frames": _num("frames"), "variants": {"type": "array", "items": {"type": "object"}},
-                     "crop": {"type": "boolean"}, "width": _num("px")}, [],
+                     "crop": {"type": "boolean"}, "width": _num("px"), "ui": {"type": "boolean"}}, [],
                     lambda a: capture(**a)),
     "ksa_set": ("Set a Config field by name, as the panel would.", {"name": {"type": "string"}, "value": {}},
                 ["name", "value"], lambda a: [_text(json.dumps(send("set", name=a["name"], value=a["value"])))]),
@@ -505,7 +506,7 @@ TOOLS = {
                  "fires once it is laid, answering when the shot is away; lay=false fires it wherever it "
                  "points now. rounds sets how many a gun fires in place of its burst. station=N fires the "
                  "craft's Nth launcher instead of the selected one. gun=N fires that launcher's Nth cannon "
-                 "(from 0). at_craft designates that named craft instead of the point, as a shift-click does.",
+                 "(from 0). at_craft shoots at that named craft instead of the point, as a player does: a shift-click, then FIRE once the set holds it.",
                  {"craft": {"type": "string"}, "east_m": _num("m"), "north_m": _num("m"), "up_m": _num("m"),
                   "lay": {"type": "boolean"}, "rounds": _num("rounds"), "station": _num("launcher number"),
                   "gun": _num("cannon index from 0"), "at_craft": {"type": "string"}}, [],
@@ -542,10 +543,11 @@ TOOLS = {
                    {}, [], lambda a: [_text(json.dumps(send("reseat", **a)))]),
     "ksa_spawn": ("Park a craft (craft, default Rocket) on the ground at lat/lon, named name: one of KSA's stock "
                   "designs, or one from the player's own design library. Given alt_m it flies level that high over "
-                  "the ground or sea instead, at speed_ms on heading_deg (default 90, east), nose along the heading.",
+                  "the ground or sea instead, at speed_ms on heading_deg (default 90, east), nose along the heading, "
+                  "with a fuel share of its tanks full (default 1).",
                   {"craft": {"type": "string"}, "name": {"type": "string"}, "lat": _num("deg"), "lon": _num("deg"),
                    "alt_m": _num("m above the ground"), "speed_ms": _num("m/s over the ground"),
-                   "heading_deg": _num("deg, 0 north 90 east")},
+                   "heading_deg": _num("deg, 0 north 90 east"), "fuel": _num("0 to 1")},
                   ["lat", "lon"], lambda a: [_text(json.dumps(send("spawn", **a)))]),
     "ksa_aero_dump": ("Write a craft's aero shapes and the mesh KSA built from them (craft, default the one flown) to "
                       "<user dir>/exports/aero, as KSA's console dumpaero does: <name>_<time>.shapes.json and .obj.",
@@ -572,6 +574,17 @@ TOOLS = {
                          "brake": _num("brake"), "legs": {"type": "string", "enum": ["up", "down"]},
                          "release": {"type": "boolean"}},
                         [], lambda a: [_text(json.dumps(send("drive_truck", **a)))]),
+    "ksa_fly_f35b": ("Work an F-35B by numbers for a test: gear up or down, hover true converts it to its lift engines and "
+                     "false back to forward flight, bays=true holds both weapon bays open for two seconds, ignite starts or "
+                     "stops the engine, pitch/roll/yaw hold the player's keys (nose up, right, right; 0 lets go), hold_key "
+                     "presses T, hard holds Shift with a pull, throttle (0-1) sets it, ahead holds the throttle keys (1 up, -1 down), "
+                     "which lean it in the hover, and view looks from the seat or from outside; reads back how far through each it is, the share of thrust its "
+                     "lift fan has, mass, pitch, bank, climb and speed along the nose. Craft defaults to the one flown.",
+                     {"craft": {"type": "string"}, "gear": {"type": "string", "enum": ["up", "down"]},
+                      "hover": {"type": "boolean"}, "bays": {"type": "boolean"}, "ignite": {"type": "boolean"},
+                      "hold_key": {"type": "boolean"}, "hard": {"type": "boolean"}, "pitch": _num("-1..1"), "roll": _num("-1..1"), "yaw": _num("-1..1"),
+                      "ahead": _num("-1..1"), "throttle": _num("throttle"), "view": {"type": "string", "enum": ["cockpit", "orbit"]}},
+                     [], lambda a: [_text(json.dumps(send("fly_f35b", **a)))]),
     "ksa_dogfight": ("Two F-16s flown against each other by the mod's pilot, gun and rail missiles, under paintball, hits "
                      "counted per jet. action=start spawns Blue and Red (setup merge, offensive or abreast; seconds, "
                      "alt_m, speed_ms, and lat and lon, which default to late morning under the sun); status reads the score, modes and flight state, and the last "

@@ -27,6 +27,10 @@ the stores face-snap onto, an M61A1 in its wing root that is aimed by pointing t
 because the mod replaces its thrust and fuel flow, and wheels that are the mod's springs. Its whole airframe is flown by the mod inside KSA's integrator, as Rhen's
 Procedural Aeronautics flies its wings, and like the real jet it is unstable in pitch: its fly-by-wire
 commands g with the gear up and a pitch rate with it down, short of a 25° angle of attack.
+And an **F-35B**, the second craft and the opposite way round: KSA flies it, on two groups of its own rockets
+that the mod keeps one of lit and an attitude hold the mod aims, so it hovers, converts to forward flight on **V** and stands on fixed pads. It brings
+bays whose doors open for the store being released, a radar, a sight, and four stores: a **GBU-32**, an **AIM-9X**,
+an **AIM-120C** on an ejector and a **GPU-9/A** gun pod.
 
 ## Read this first
 
@@ -1550,7 +1554,8 @@ says whether it is transmitting *now*, which is the operator's. Of the rounds, o
 flies as it would without the field.
 
 Silence is a trade rather than a free defence: a silent set cannot be homed on **and cannot see**,
-so `Radar.Scan` returns early. And it only saves a site that also *moves* — a round already in the
+so `Radar.Scan` returns early. It reads `SystemConfig.IsSilent`, which is also true for a seeker on a craft whose own
+search set has been silenced (`SearchSets.QuietSeekers`). And it only saves a site that also *moves* — a round already in the
 air carries on to where the emission last came from.
 
 **That memory is a position *and the velocity it was seen with*, replayed on the round's own
@@ -1945,7 +1950,7 @@ range table's 23.69 km at 47°, and one constant cannot also give the ceiling �
 14.8 — because real drag peaks near Mach 1. `DragK` stays for what no constant coefficient describes: a
 bomb's drag rises through the speed of sound, and a missile's changes as it burns and drops its
 booster. The Mk 21's drag is its shape's: 270 kg on a 55 cm base at a Cd of 0.1.
-`ArsenalTests.EveryRoundsDragComesFromWhatItIsUnlessNamedHere` names the six whose drag is still typed by hand, so a
+`ArsenalTests.EveryRoundsDragComesFromWhatItIsUnlessNamedHere` names the eight whose drag is still typed by hand, so a
 new round cannot join them by accident.
 
 **And the air is the air that is there.** A density ratio is a multiple of `Medium.ReferenceDensityKgPerM3`,

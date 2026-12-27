@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The parts that look rather than shoot: the EO director on a mast, the Rafael LITENING pod, and the
-  IRST. A director finds nothing by itself; it looks at what it is handed. The IRST searches, and
-  what it finds goes into its craft's picture for the directors to take. Part definitions are in
-  ../KSArmory*.xml, which KSA reads and this does not.
+  The parts that look rather than shoot: the EO director on a mast, the Rafael LITENING pod, the IRST,
+  and the F-35B's EOTS and AN/APG-81. A director finds nothing by itself; it looks at what it is handed.
+  The IRST and the radar search, and what they find goes into their craft's picture for the directors to
+  take. Part definitions are in ../KSArmory*.xml, which KSA reads and this does not.
 -->
 <WeaponPack Schema="1" Family="Sensors">
 
@@ -85,5 +85,32 @@
   <SearchSet PartId="KSArmory_Prefab_Irst" DisplayName="IRST" Sensor="Irst"
              PanelName="Infrared Search and Track Sensor"
              HeadMarker="Irst_Head" HeadPivot="0.09000, 0.16650, 0.00000" />
+
+  <!--
+    The F-35B's own two. The EOTS looks out of the faceted window under the nose: BaseMarker is an empty
+    body facing down, so its boresight is below the aircraft and its centreline the nose, and the head
+    sits just under the glass, where no skin can hide the picture. MaxOffBoresightDeg="120" is an
+    estimate of what the window lets it see aft. Its zoom is the LITENING's. LevelHorizon: it follows
+    aircraft, which are above the nose as often as below it.
+  -->
+  <Sensor Name="Eots" DisplayName="EOTS"
+          Range="20000" CuedOnly="true" ConeDeg="100" BoresightSource="MountNormal"
+          ThreatRadius="6000" ThreatHorizonSeconds="30" LockSeconds="0.6"
+          MinTargetSpeed="0" />
+  <Optic PartId="KSArmory_Prefab_F35B" DisplayName="EOTS" Sensor="Eots" Gimbal="RollNod"
+         BaseMarker="F35B_EotsBase" RollMarker="F35B_EotsRoll" HeadMarker="F35B_EotsHead"
+         HeadPivot="0.00000, 0.00000, 0.00000" EyeForward="0.050"
+         SlewRateDeg="140" MaxOffBoresightDeg="120" KeyholeDeg="4"
+         MaxMagnification="53" LevelHorizon="true" HasLaser="true" />
+
+  <!--
+    The AN/APG-81, looking 60 degrees either side of the nose. It feeds the craft's picture, which the EOTS
+    follows. Range is an estimate for a fighter-sized target, ReferenceCrossSectionM2="5".
+  -->
+  <Sensor Name="APG81" DisplayName="APG-81 radar" Scope="Search"
+          Range="150000" ConeDeg="60" BoresightSource="PartForward"
+          ThreatRadius="30000" ThreatHorizonSeconds="60" LockSeconds="1.0"
+          ReferenceCrossSectionM2="5" MinTargetSpeed="0" Emits="true" />
+  <SearchSet PartId="KSArmory_Prefab_F35B" DisplayName="APG-81" Sensor="APG81" PanelName="AN/APG-81 radar" />
 
 </WeaponPack>

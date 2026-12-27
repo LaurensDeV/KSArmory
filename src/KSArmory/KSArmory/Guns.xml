@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The guns: a Mk 15 Phalanx on a 3 m stack node, a 5"/54 Mk 42 mount and an M197 chin turret. None
-  carries a missile, so each declares no <Tube> and fires through its GunMunition alone. Part
-  definitions are in ../KSArmory*.xml, which KSA reads and this does not.
+  The guns: a Mk 15 Phalanx on a 3 m stack node, a 5"/54 Mk 42 mount and an M197 chin turret, and two an
+  aircraft aims by pointing itself, the F-16's M61A1 and a GPU-9/A pod. None carries a missile, so each
+  declares no <Tube> and fires through its GunMunition alone. Part definitions are in ../KSArmory*.xml,
+  which KSA reads and this does not.
 -->
 <WeaponPack Schema="1" Family="Guns">
 
@@ -230,6 +231,45 @@
             GunSoundId="KSArmoryM197"
             ReloadSeconds="0">
     <Muzzle At="0.00000, 1.00000, 0.00000" />
+  </Launcher>
+
+  <!--
+    The 25 x 137 mm high-explosive round of the GAU-22/A. LaunchSpeed is inside the 1,000 to 1,085 m/s
+    published for the calibre; the 184 g, the 30 g of filler and the fragments are estimates. The rest is
+    the 20 mm round's, for its reasons.
+  -->
+  <Munition Name="25MM" DisplayName="25 mm HEI"
+            MinRange="100" MaxRange="2000"
+            LaunchSpeed="1040" BoostSeconds="0" BoostAccel="0" MaxFlightSeconds="3.5"
+            MassKg="0.184" CalibreMm="25" DragCoefficient="0.3"
+            FuseRadius="2.5" FuseArmSeconds="0.03" ChargeKg="0.030"
+            FragmentCount="100" FragmentMassGrams="0.6" FragmentSpeed="1000"
+            SprayAngleDeg="90" SprayHalfWidthDeg="60"
+            IgnitionChance="0.35"
+            TracerEvery="4" TracerBurnSeconds="3.2" />
+
+  <!-- What the pod's pilot sees down its bore, not a radar: the F-35B's own is on the aircraft. -->
+  <Sensor Name="GUNPODSIGHT" DisplayName="Gun pod sight"
+          Range="8000" ConeDeg="30" BoresightSource="PartForward"
+          ThreatRadius="3000" ThreatHorizonSeconds="15" LockSeconds="0.5"
+          MinTargetSpeed="0" />
+
+  <!--
+    The F-35B's GPU-9/A pod: a four-barrel GAU-22/A at 3,300 a minute with 220 rounds, four seconds of
+    trigger. Nothing trains, as on the F-16's M61A1, so it is aimed by pointing the craft.
+  -->
+  <Launcher PartId="KSArmory_Prefab_GunPod" DisplayName="GPU-9/A gun pod"
+            FireControlLabel="GPU-9/A gun director"
+            Munition="25MM" Sensor="GUNPODSIGHT"
+            GunsMarker="GunPod_Cannon" GunMunition="25MM"
+            TurretPivot="0.00000, 0.00000, 0.00000" GunPivotFromTurret="0.20500, 1.00000, 0.00000"
+            SettleSeconds="0" SearchRadarFaces="0"
+            MinElevationDeg="0" MaxElevationDeg="0" ForwardMinElevationDeg="0" ForwardArcDeg="0" RestElevationDeg="0"
+            GunAmmo="220" GunRoundMassKg="0.5" GunRoundsPerMinute="3300"
+            GunBurstRounds="40" GunBurstGapSeconds="0" GunReloadSeconds="0"
+            GunSoundId="KSArmoryM197"
+            ReloadSeconds="0">
+    <Muzzle At="0.00000, 1.01500, 0.00000" />
   </Launcher>
 
 </WeaponPack>

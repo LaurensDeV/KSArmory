@@ -465,6 +465,9 @@ rather than break.
 `ImGui.GetMainViewport().WorkPos/WorkSize`. To stay clear of KSA's menu bar, look the bar up with
 `ImGui.Internal.FindWindowByName("Menu Bar"u8)` and read its `Pos`, `Size` and `WasActive`.
 
+**A message's colour is not yours to pick.** `TimedAlert.Create` takes one and keeps only whether it is cyan, which it draws
+dimmed. Yellow is `TimedAlert.CreateWarning`. They stack from 150 px down the main viewport.
+
 **Custom fonts load at runtime.** KSA's own fonts carry basic Latin only, but a mod can ship a
 `.ttf` and add it: `ImGui.GetIO().Fonts.AddFontFromFileTTF(path, sizePixels, &config, default)`,
 then `ImGui.PushFont(font, sizePixels)` / `PopFont()`. That mod loads its fonts lazily from its
@@ -1264,6 +1267,10 @@ close it.
   collider boxes that touch. Four 0.17 m² pads broke a 30 t truck set down at 0.5 m/s; one plate the size of
   their footprint stands it on 13° hillsides. Raising `CrashTolerance` instead would also armour the part
   against every warhead, since the blast law reads the same number.
+
+- **`Situation.HasAnyContact()` comes early.** A craft coming down reads as touching from 0.8 m above where it ends up
+  standing at 1.5 m/s, and from about 6 m at 6 m/s, and the word comes and goes as it settles. An engine cut on it drops
+  the craft the rest of the way: wait until it has stopped (`HeightHold.Rests`).
 
 ## Dents are the engine's, and a mod can make one
 

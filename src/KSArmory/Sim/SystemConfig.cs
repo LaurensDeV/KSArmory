@@ -15,8 +15,9 @@ public interface ISensorPolicy
 
     /// <summary>
     /// The set has been told to stop transmitting, so it sees nothing. A passive sensor answers false.
+    /// No default, which a class with a field of this name would silently fall back to.
     /// </summary>
-    bool RadarSilent => false;
+    bool RadarSilent { get; }
 }
 
 /// <summary>
@@ -42,6 +43,8 @@ public sealed class SystemConfig : ISensorPolicy
 
     // A field because a tick box binds to it by reference, which a property cannot offer.
     bool ISensorPolicy.ProtectControlledVehicle => ProtectControlledVehicle;
+
+    bool ISensorPolicy.RadarSilent => IsSilent;
 
     /// <summary>
     /// Draw the bomb sight: where a store released now would land, and the arc it would take.
@@ -132,6 +135,15 @@ public sealed class SystemConfig : ISensorPolicy
     /// emission last came from, so it only helps a site that then moves.
     /// </summary>
     public bool RadarSilent;
+
+    /// <summary>
+    /// The craft's own radar was told to stop transmitting, which quiets every seeker aboard with it.
+    /// That radar's switch, read each step, so it is neither this system's setting nor saved with it.
+    /// </summary>
+    public bool CraftSilent { get; set; }
+
+    /// <summary>Not transmitting, by this system's own switch or by its craft's.</summary>
+    public bool IsSilent => RadarSilent || CraftSilent;
 
     /// <summary>
     /// The code this installation's laser-guided rounds home on, which is a weapon setting rather

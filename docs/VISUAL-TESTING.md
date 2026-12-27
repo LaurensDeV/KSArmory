@@ -20,6 +20,7 @@ python3 tools/ksa-mcp/server.py cli burst '{"kt":0.3,"east_m":2400}'
 python3 tools/ksa-mcp/server.py cli camera '{"distance_m":2400,"elevation_deg":8}'
 python3 tools/ksa-mcp/server.py cli capture '{"label":"flash","frames":6,"every_s":0.25}'
 python3 tools/ksa-mcp/server.py cli capture '{"label":"ab","variants":[{"ShaderPass":0}]}'
+python3 tools/ksa-mcp/server.py cli capture '{"label":"words","ui":true}'   # with the game's panels and messages
 python3 tools/ksa-mcp/server.py cli reload_shaders
 ```
 

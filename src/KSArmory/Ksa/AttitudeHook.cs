@@ -387,6 +387,7 @@ internal static class AttitudeHook
             {
                 KsaWorld.TryRestoreJets(__instance, jets);
             }
+            F35B.AfterPhysics(__instance);
         }
         catch (Exception e)
         {
@@ -450,6 +451,9 @@ internal static class AttitudeHook
             // And an aircraft's or a truck's wheels, the ground's push on it.
             Airframes.Physics(__instance, simStep.DeltaTime);
             Trucks.Physics(__instance, simStep.DeltaTime);
+
+            // And an F-35B's engines, one group lit; after the damage, which writes the same pressures.
+            F35B.Physics(__instance, simStep.DeltaTime);
 
             if (Shoves.Count > 0 && Shoves.Remove(__instance, out (double3 Linear, double3 Angular, double Wind, double3 AwayEcl) shove))
             {

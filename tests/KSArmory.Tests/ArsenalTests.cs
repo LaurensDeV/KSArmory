@@ -230,7 +230,7 @@ public class ArsenalTests
     [Fact]
     public void EveryRoundsDragComesFromWhatItIsUnlessNamedHere()
     {
-        string[] byHand = ["AIM9J", "AIM120C", "AGM88", "57E6", "B61", "MK82"];
+        string[] byHand = ["AIM9J", "AIM120C", "AGM88", "57E6", "B61", "MK82", "GBU32", "AIM9X"];
 
         // The shipped rounds only: a pack's name is qualified, and a pack may type its drag by hand.
         foreach (MunitionProfile round in Catalogue.Munitions.Where(m => !m.Name.Contains(':')))
@@ -416,7 +416,9 @@ public class ArsenalTests
         // The shipped sets: a test pack's may search with anything.
         foreach (SearchSetProfile set in Catalogue.SearchSets.Where(s => s.PartId.StartsWith("KSArmory_")))
         {
-            Assert.Contains(Catalogue.Components, c => c.PartId == set.PartId && c.Role == WeaponRole.Sensor);
+            ComponentProfile row = Assert.Single(Catalogue.Components, c => c.PartId == set.PartId);
+            Assert.True(row.Role == WeaponRole.Sensor || row.Provides.Any(p => p.Role == WeaponRole.Sensor),
+                        $"{set.DisplayName} has no row of its own in the panel");
 
             SensorProfile? sensor = Catalogue.TrySensorNamed(set.Sensor);
             Assert.NotNull(sensor);
@@ -772,4 +774,21 @@ public class ArsenalTests
             Assert.True(pantsir == (launcher.GunReloadSeconds > 0f), $"{launcher.DisplayName} belt");
         }
     }
+
+    [Theory]
+    [InlineData("AIM9XSEEK")]
+    [InlineData("AIM120SEEK")]
+    public void AFightersMissileHoldsACraftChasedAtItsOwnSpeedAndNotAParkedOne(string sensor)
+    {
+        SensorProfile seeker = Catalogue.SensorNamed(sensor);
+        Brutal.Numerics.double3 ahead = new(0, 5000, 0), nose = new(0, 1, 0);
+        ThreatModel.ContactSignature fighter = new(8.0, 3000.0);
+
+        Assert.True(ThreatModel.TryAssess(ahead, new(0, 5, 0), nose, seeker, fighter, out _));
+        Assert.False(ThreatModel.TryAssess(ahead, new(0, 0, 0), nose, seeker, fighter, out _));
+    }
+
+    [Fact]
+    public void OnlyTheF35BsCameraStartsWithALevelHorizon()
+        => Assert.Equal([F35BRig.PartId], Catalogue.Optics.Where(o => o.LevelHorizon).Select(o => o.PartId));
 }

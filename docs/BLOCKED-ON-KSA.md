@@ -29,6 +29,8 @@ happen rather than a member that moved.
   (`KSA/KSA/Camera.cs:166`) resolves one for any camera, and the planet and atmosphere passes read that
 - [x] Wheel, suspension or steering module exists — no, still none in `ModuleList.CreateModules` in 6121 (6067 added `Antenna`)
 - [x] Custom part modules can be registered without patching — no
+- [x] An exhaust bends the light behind it — no: `VolumetricExhaustRenderer._hasRefractionInstances` is only ever set
+  false in 6121, so no engine shimmers
 - [x] Public accessor for the volumetric trail renderer — no, still `Program._volumetricTrailRenderer`
 - [x] **A hook that hands a mod the frame's command buffer** — none; the day it exists, `Ksa/CloudPassHook.cs`'s
   prefix on `SunbloomRenderer.Render` can go
@@ -392,6 +394,20 @@ already writes each frame.
 renderer, of the shape `Program.VolumetricExhaustRenderer` already has.
 
 **Outstanding with RocketWerkz.** blackrack (KSA graphics programmer) suggested the XML tag.
+
+## An exhaust that shimmers
+
+**Wanted for** the F-35B in the hover, whose real exhaust is mostly heat shimmer.
+
+KSA has the whole of it: `<RefractionIntensity>` on every exhaust template, `ExhaustRefraction.frag`, and a step in
+`Compose.comp` that bends and blurs what is behind the plume. The pass runs only while
+`VolumetricExhaustRenderer._hasRefractionInstances` is true, and in 2026.12.16.6121 the one write to that field sets it
+false, once a frame (`KSA/KSA/VolumetricExhaustRenderer.cs:780`; read in the shipped `KSA.dll` too). So no engine in the game
+shimmers, whatever its template asks for. Setting the field from a mod would turn it on for every engine, with
+RocketWerkz having left it off for a reason nobody here knows.
+
+**What would unblock it.** That field being set when an exhaust with a `RefractionIntensity` is submitted. The F-35B's templates already
+ask for it, so nothing here has to change.
 
 ## A thermal picture that knows what is hot
 

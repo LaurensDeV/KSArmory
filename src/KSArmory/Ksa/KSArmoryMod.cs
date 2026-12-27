@@ -254,6 +254,7 @@ public sealed class KSArmoryMod
         _heads = new OpticalHeads(_config);
         _roster.DirectorFor = part => _heads.OnPart(part);
         _searchSets = new SearchSets(_config);
+        _roster.SearchSetEmits = _searchSets.IsEmitting;
         _roster.PictureFor = _picture.BestFor;
         _requests = new ModRequests(_roster);
         ModFeed.WeaponsOn = _requests.WeaponsOn;
@@ -406,6 +407,7 @@ public sealed class KSArmoryMod
             using (_budget.Measure("dogfight")) Dogfight.Current?.Update(_lastSimStep);
             using (_budget.Measure("airframes")) Airframes.Step(_lastSimStep);
             using (_budget.Measure("trucks")) Trucks.Step(_lastSimStep);
+            using (_budget.Measure("f-35b")) F35B.Step(_lastSimStep);
         }
 
         // Not in the GUI hook, which F2 skips: a borrowed view left unrestated freezes. Outside the
@@ -465,6 +467,7 @@ public sealed class KSArmoryMod
         StageModel.Clear();
         Airframes.Clear();
         Trucks.Clear();
+        F35B.Clear();
 
         // Keyed on craft DeserializeSave has destroyed; CollectTeams rebuilds it, but not while paused.
         KsaWorld.TeamRoster.Clear();
@@ -660,6 +663,9 @@ public sealed class KSArmoryMod
             if (KsaWorld.InFlight && _roster.For(_ui.Focused) is { } mouseAimed)
                 MouseAimOverlay.Draw(mouseAimed.Weapon, mouseAimed.Policy);
 
+            if (KsaWorld.InFlight)
+                using (_budget.Measure("f-35b switch")) SwitchOverlay.Draw();
+
             // Only the brackets; the cameras were driven from StepOnce.
             if (KsaWorld.InFlight) ChaseHud.Draw(_chase);
 
@@ -794,6 +800,7 @@ public sealed class KSArmoryMod
                 {
                     CollectTeams();
                     _searchSets?.AdoptTeams();
+                    if (_roster is not null) _searchSets?.QuietSeekers(_roster.All);
                 }
 
                 // Once, not per system, which would be quadratic in systems.
@@ -1217,6 +1224,7 @@ public sealed class KSArmoryMod
             }
 
             StoreMass.Want(craft, part, shed);
+            if (w.MagazineFull > 0) StoreDrag.Want(craft, part, w.Ammo > 0);
         }
 
         _countermeasures?.WantStoreMass();

@@ -132,14 +132,26 @@ internal sealed partial class Ui
             return;
         }
 
+        bool radar = set.Sensor.Emits;
+        if (radar)
+        {
+            bool silent = set.SensorPolicy.RadarSilent;
+            if (ImGui.Checkbox("Radar silent", ref silent)) set.SensorPolicy.RadarSilent = silent;
+            Tip("On: the set stops transmitting, so an anti-radiation round has nothing to home on, "
+                + "and the set sees nothing either. Every radar seeker aboard goes quiet with it.");
+        }
+
         List<Track> tracks = set.Radar.Tracks;
         if (tracks.Count == 0)
         {
-            ImGui.TextDisabled(set.Radar.TooFaint > 0
-                                   ? $"holding nothing - {set.Radar.TooFaint} too faint to see"
-                                   : "holding nothing");
-            Tip("It sees heat: a craft with its engines lit. One coasting, parked or slower than "
-                + $"{set.Sensor.MinTargetSpeed:F0} m/s is not held.");
+            ImGui.TextDisabled(radar && set.SensorPolicy.RadarSilent ? "not transmitting, so it sees nothing"
+                               : set.Radar.TooFaint > 0 ? $"holding nothing - {set.Radar.TooFaint} too faint to see"
+                               : "holding nothing");
+            if (!radar)
+            {
+                Tip("It sees heat: a craft with its engines lit. One coasting, parked or slower than "
+                    + $"{set.Sensor.MinTargetSpeed:F0} m/s is not held.");
+            }
         }
         else
         {
@@ -147,12 +159,20 @@ internal sealed partial class Ui
             for (int i = 0; i < Math.Min(tracks.Count, SearchRowsShown); i++)
             {
                 Track t = tracks[i];
-                string line = $"  {t.Contact.DisplayName}  {Distance.Say(t.Range)}  {t.Contact.HeatKwPerSr:F0} kW/sr";
+                string line = $"  {t.Contact.DisplayName}  {Distance.Say(t.Range)}"
+                              + (radar ? "" : $"  {t.Contact.HeatKwPerSr:F0} kW/sr");
                 if (t.IsThreat) ImGui.TextColored(Amber, line + "  threat");
                 else ImGui.Text(line);
             }
 
             if (tracks.Count > SearchRowsShown) ImGui.TextDisabled($"  and {tracks.Count - SearchRowsShown} more");
+        }
+
+        if (radar)
+        {
+            ImGui.TextDisabled(LooksToward(craft, set.Boresight));
+            Tip($"It sees {set.Sensor.ConeDeg:F0} deg either side of the way it looks, and what it holds feeds the craft's picture.");
+            return;
         }
 
         ImGui.TextDisabled($"{LooksToward(craft, set.Boresight)}, head {(set.Radar.Watched is { } w ? $"on {w.Contact.DisplayName}" : "sweeping")}");
@@ -498,7 +518,9 @@ internal sealed partial class Ui
             Tip("On: the set stops transmitting, so an anti-radiation round has nothing to home on, "
                 + "and the set sees nothing either. Off: it transmits, and an anti-radiation round "
                 + "can home on it.");
-            if (_policy.RadarSilent)
+            if (_policy.CraftSilent)
+                ImGui.TextDisabled("  not transmitting: the craft's own radar is set to Radar silent");
+            else if (_policy.RadarSilent)
                 ImGui.TextDisabled("  not transmitting: nothing to home on, and nothing seen either");
         }
 

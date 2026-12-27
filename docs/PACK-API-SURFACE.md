@@ -11,7 +11,7 @@ ignored.
 
 `docs/WEAPON-PACKS.md` is the same surface written for the author, with the reasons attached.
 
-**Definition schema 1.** 24 elements, 307 attributes, 53 entry-point lines.
+**Definition schema 1.** 24 elements, 308 attributes, 53 entry-point lines.
 
 ## Entry point
 
@@ -284,6 +284,7 @@ from: its `PartId` where the element has one, its `Name` otherwise.
 | `StowTuckDeg` | number | `0` |
 | `CarriageMarker` | text | *none* |
 | `MaxMagnification` | number | `16` |
+| `LevelHorizon` | true or false | `false` |
 | `HasLaser` | true or false | `false` |
 | `LaserRangeMetres` | number | `20000` |
 

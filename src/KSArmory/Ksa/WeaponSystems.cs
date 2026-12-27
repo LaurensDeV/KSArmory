@@ -182,6 +182,9 @@ internal sealed class WeaponSystems(Config config)
     /// <summary>The contact a craft's picture hands out, for a beam with nothing designated.</summary>
     public Func<Vehicle?, object?>? PictureFor { get; set; }
 
+    /// <summary>Whether a search set of the craft's own, on no weapon, is transmitting.</summary>
+    public Func<Vehicle, bool>? SearchSetEmits { get; set; }
+
     /// <summary>
     /// What an anti-radiation round homes on: any set aboard that emits and is not silent.
     /// </summary>
@@ -190,10 +193,10 @@ internal sealed class WeaponSystems(Config config)
         foreach (Entry entry in _entries.Values)
         {
             if (!ReferenceEquals(entry.Craft, craft)) continue;
-            if (entry.Weapon.Sensor.Emits && !entry.Policy.RadarSilent) return true;
+            if (entry.Weapon.Sensor.Emits && !entry.Policy.IsSilent) return true;
         }
 
-        return false;
+        return SearchSetEmits?.Invoke(craft) ?? false;
     }
 
     /// <summary>

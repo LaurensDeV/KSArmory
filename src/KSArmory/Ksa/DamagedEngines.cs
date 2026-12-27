@@ -100,8 +100,14 @@ internal static class DamagedEngines
     /// <summary>Forgets every queued write, for a world being taken away.</summary>
     public static void Clear() => _owed.Clear();
 
-    // The pressure a throttle of one reaches, so thrust is capped as a lower throttle would cap it.
-    private static void Throttle(RocketCore core, double share)
+    /// <summary>What damage last left of a part's chamber pressure, for anything else that writes it.</summary>
+    public static double ShareOf(Part part) => _applied.TryGetValue(part, out Applied? applied) ? applied.Share : 1.0;
+
+    /// <summary>
+    /// The pressure a throttle of one reaches, so thrust is capped as a lower throttle would cap it. Only from
+    /// <see cref="AttitudeHook"/>'s prefix, with <see cref="Refresh"/> after the last of them.
+    /// </summary>
+    public static void Throttle(RocketCore core, double share)
     {
         switch (core)
         {
@@ -137,8 +143,8 @@ internal static class DamagedEngines
         gimbal.AxisZ.MaxAngle = lost ? 0f : z;
     }
 
-    // What PartTree re-derives on a structural change, which a capped core or a held gimbal is not.
-    private static void Refresh(Vehicle craft)
+    /// <summary>What PartTree re-derives on a structural change, which a capped core or a held gimbal is not.</summary>
+    public static void Refresh(Vehicle craft)
     {
         PartTree tree = craft.Parts;
         foreach (EngineController engine in tree.Modules.Get<EngineController>())

@@ -20,10 +20,10 @@ public readonly record struct GearPose(double X, double Y, double Z, double W, d
     public doubleQuat Rotation => new(Qx, Qy, Qz, W);
 }
 
-/// <summary>One body's travel through the gear's sequence, sampled evenly from down to up.</summary>
+/// <summary>One body's travel through a sequence, sampled evenly from its first pose to its last.</summary>
 public sealed record GearTrack(string Key, GearPose[] Poses)
 {
-    /// <summary>The pose at <paramref name="phase"/>: 0 down and locked, 1 up with the doors shut.</summary>
+    /// <summary>The pose at <paramref name="phase"/>: 0 the first sample, 1 the last.</summary>
     public (double3 Position, doubleQuat Rotation) At(double phase)
     {
         double f = Math.Clamp(phase, 0.0, 1.0) * (Poses.Length - 1);

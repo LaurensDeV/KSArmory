@@ -161,6 +161,9 @@ public sealed class OpticProfile
     /// </summary>
     public float MaxMagnification = 16f;
 
+    /// <summary>Whether <see cref="OpticConfig.StabiliseHorizon"/> starts on, for a head that follows aircraft.</summary>
+    public bool LevelHorizon;
+
     /// <summary>
     /// A laser on the line of sight: a rangefinder and a designator, its spot on whatever the
     /// beam first meets. Off for an optic that is a camera and nothing else.

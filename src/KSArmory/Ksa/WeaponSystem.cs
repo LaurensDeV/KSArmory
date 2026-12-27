@@ -684,6 +684,11 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
     private bool Travelling => Launcher is { } part && Trucks.Travelling(part);
 
+    // Asking opens the doors, so only what is about to release may ask.
+    private bool BayClear => Launcher is not { } part || F35B.ClearToRelease(part);
+
+    private bool _pressedAtShutBay;
+
     // Mouse aim and mouse fire count, so the drives settle before a round leaves along the tube.
     private bool Aiming => (_policy.TurretTracking || _policy.MouseAim || _policy.MouseFire)
                            && !_policy.TurretManual && !_policy.TurretSpin;
@@ -1057,6 +1062,12 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                               Designation.Kind == AimpointKind.Vehicle ? DesignationName : null);
         if (_salvoTimer > 0.0) _salvoTimer = Math.Max(0.0, _salvoTimer - dt);
 
+        if (_pressedAtShutBay && BayClear)
+        {
+            _pressedAtShutBay = false;
+            FireAtLock();
+        }
+
         // TubeCount too: a launcher with no tubes is always empty and would reload forever.
         if (Profile.TubeCount > 0 && _magazine.IsEmpty && Profile.ReloadSeconds > 0f)
         {
@@ -1087,7 +1098,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         // A store, tail kit or not, only falls onto a fixed point and cannot chase a track.
         if (!Munition.Powered) return;
 
-        Fire(target);
+        if (BayClear) Fire(target);
     }
 
     /// <summary>The director on a part, from the roster, which knows which heads are crewed.</summary>
@@ -2719,6 +2730,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
             return false;
         }
         if (Travelling) { Announce($"refused: {FireLadder.OnItsWheels}"); return false; }
+        if (!BayClear) { Announce("the bay doors are opening - fire again"); return false; }
         if (!IsLaid) { Announce("refused: launcher still slewing"); return false; }
 
         // Nothing between here and AddRound can fail without returning the tube.
@@ -3065,6 +3077,14 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         // A gun is aimed, not locked on.
         if (TriggerArmament == ArmamentKind.Belt) return FireBurst();
         if (TriggerArmament == ArmamentKind.Beam) return PressBeam();
+
+        // One press is one release: held until the doors are open, then made again.
+        if (Ammo > 0 && !BayClear)
+        {
+            if (!_pressedAtShutBay) Announce("opening the bay doors");
+            _pressedAtShutBay = true;
+            return false;
+        }
 
         // A store is released with no lock. Powered, not guidance: a tail kit is still released.
         if (!Munition.Powered) return Release();
@@ -3964,7 +3984,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
     // does not transmit at all cannot illuminate, whatever the operator's switch says.
     private bool Illuminating(double3 positionEcl, double radius, object handle)
     {
-        if (Platform is null || !Sensor.Emits || _policy.RadarSilent) return false;
+        if (Platform is null || !Sensor.Emits || _policy.IsSilent) return false;
 
         var signature = new ThreatModel.ContactSignature(radius, double.PositiveInfinity);
 

@@ -259,6 +259,22 @@ internal static class TestTarget
         }
     }
 
+    // The crew's air and water, a few kilograms, stay.
+    private static void DrainTo(Vehicle craft, double share)
+    {
+        PartTree parts = craft.Parts;
+        foreach (Tank tank in parts.Modules.Get<Tank>())
+        {
+            foreach (Mole mole in tank.Moles)
+            {
+                var held = parts.Moles.GetModuleAndAllMutableStatesForInitialization(mole);
+                if (held.State.Mass > 50f) held.Module.ConsumeStored(ref held.State, (float)(held.State.Mass * (1.0 - Math.Clamp(share, 0.0, 1.0))));
+            }
+        }
+        parts.RecomputeTotalFillFraction();
+        craft.RecomputeMassAfterSupplyChange();
+    }
+
     /// <summary>
     /// A stock or library craft flying level at <paramref name="altitudeMetres"/> over the ground (or the
     /// sea) at a latitude and longitude, at <paramref name="speedMs"/> over the ground on a compass heading,
@@ -268,7 +284,7 @@ internal static class TestTarget
     /// </summary>
     public static Vehicle? SpawnFlying(Vehicle platform, string craftName, string id, Celestial body,
                                        double latitudeDeg, double longitudeDeg, double altitudeMetres,
-                                       double speedMs, double headingDeg)
+                                       double speedMs, double headingDeg, double fuel = 1.0)
     {
         try
         {
@@ -307,6 +323,7 @@ internal static class TestTarget
             // cannot fill: their contents are chosen from their roles first, as the editor does.
             craft.Parts.ResourceGroupList.CalculateStages(reconfigureTankContents: true);
             craft.RefillConsumables();
+            if (fuel < 1.0) DrainTo(craft, fuel);
             Crew(craft);
 
             Log.Info($"flying '{id}' ({craftName}) at {latitudeDeg:F4}, {longitudeDeg:F4}, {altitudeMetres:F0} m up, "

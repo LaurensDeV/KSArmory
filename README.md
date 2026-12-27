@@ -78,9 +78,21 @@ Two parts protect a craft from missiles:
 
 **AN/ALE-47 flare and chaff dispensers.** Two dispenser parts on the same 30-cell body. The flare dispenser holds fifteen MJU-7 flares, and the chaff dispenser holds thirty RR-170 chaff cartridges. Each attaches to any surface and fires out of its face, so you choose the loadout by which dispensers you fit. Flares decoy heat-seeking missiles. Chaff decoys radar-guided missiles, but a Doppler-radar seeker such as the AMRAAM's is only fooled while the target flies across its line of sight. Fire them by hand from the craft's countermeasures row, or let them fire automatically when a missile comes for the craft. See [Countermeasures](#countermeasures).
 
-And one aircraft to carry them:
+And two aircraft to carry them:
 
 **F-16 Fighting Falcon.** A flyable F-16, started as a craft of its own: a cockpit and seat, landing gear on **G** with wheel brakes on **B**, and the stores above snap onto its wings and belly. Its engine burns as an afterburning turbofan, with the real jet's thrust and fuel use. Its wings and tail are flown by the mod, and like the real aircraft it is unstable in pitch and kept flying by its fly-by-wire: with the gear up the stick asks for a g load, nine at full back stick, and the computer will not let the nose pass 25° angle of attack. It carries the real jet's M61A1 20 mm cannon in its wing root, 511 rounds at 6,000 a minute, aimed by pointing the aircraft.
+
+**F-35B Lightning II.** A jump jet with its cockpit sized for a kitten, started as a craft of its own. It takes off and lands vertically: **V** converts between hover and forward flight, turning the nozzle down and opening the lift fan, with a line on screen saying how far it is and what it is waiting for, and **G** works the gear. In forward flight the yaw keys turn it level for as long as they are held, the roll keys bank it, and Shift with a pull turns it hardest, at the cost of speed. Let go, it keeps its climb and its bank, and **T** switches that off and on. It converts back to hover below 130 m/s. It carries stores in two bays and on six wing stations and the centreline. Fire a store from a shut bay and the doors open, the store leaves, and they close behind it. Its own radar finds targets, and a sight under the nose follows them. Its fuel lasts about half an hour in the hover or cruising, and ten minutes with the afterburner lit, above 65% throttle. It does not roll on its wheels.
+
+Four stores come with it, and fit any craft:
+
+**GBU-32 JDAM.** A 1,000 lb bomb with a guided tail: designate a point on the ground and it steers onto it as it falls. Without a designation it falls like an ordinary bomb.
+
+**AIM-9X Sidewinder.** An infrared-guided air-to-air missile that can lock and turn onto a target up to 90° off the nose. It is harder to decoy than the AIM-9J.
+
+**AIM-120C AMRAAM (ejector).** The AIM-120C AMRAAM on an ejector, which pushes it clear of the aircraft before its motor lights, for a bay or a station under a body.
+
+**GPU-9/A gun pod.** A four-barrel 25 mm cannon with 220 rounds at 3,300 a minute, aimed by pointing the craft.
 
 To add a weapon of your own, see [Adding a weapon system](CONTRIBUTING.md#adding-a-weapon-system).
 

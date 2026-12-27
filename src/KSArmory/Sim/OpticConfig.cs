@@ -28,6 +28,8 @@ public sealed class OpticConfig : ISensorPolicy
 
     bool ISensorPolicy.ProtectControlledVehicle => ProtectControlledVehicle;
 
+    bool ISensorPolicy.RadarSilent => false;
+
     /// <summary>
     /// Slew the head onto what it is holding. Off parks it looking along its own mount, which is
     /// also the fallback when the engine refuses the transform write.

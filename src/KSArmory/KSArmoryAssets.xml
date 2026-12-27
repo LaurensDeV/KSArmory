@@ -3658,4 +3658,1527 @@
       </Connector>
     </Connectors>
   </Part>
+  <!--
+    F-35B Lightning II: one atlas for the airframe and its stores, with the canopy glass and the displays on
+    materials of their own. Authored by script in Blender, and this block is written by to_mod.py beside
+    the .blend, neither of them in this repository. docs/F35B-MODEL.md.
+  -->
+  <MeshAtlas Id="KSArmory_F35B_Atlas" Path="Meshes/KSArmory_F35B.glb" />
+  <MeshAtlas Id="KSArmory_F35B_CollisionAtlas" Path="Meshes/KSArmory_F35B.glb" HostOnly="true">
+    <Meshes>
+      <Mesh>_ColMesh_F35BFinL</Mesh>
+      <Mesh>_ColMesh_F35BFinR</Mesh>
+      <Mesh>_ColMesh_F35BFuselage1</Mesh>
+      <Mesh>_ColMesh_F35BFuselage10</Mesh>
+      <Mesh>_ColMesh_F35BFuselage2</Mesh>
+      <Mesh>_ColMesh_F35BFuselage3</Mesh>
+      <Mesh>_ColMesh_F35BFuselage4</Mesh>
+      <Mesh>_ColMesh_F35BFuselage5</Mesh>
+      <Mesh>_ColMesh_F35BFuselage6</Mesh>
+      <Mesh>_ColMesh_F35BFuselage7</Mesh>
+      <Mesh>_ColMesh_F35BFuselage8</Mesh>
+      <Mesh>_ColMesh_F35BFuselage9</Mesh>
+      <Mesh>_ColMesh_F35BStabL</Mesh>
+      <Mesh>_ColMesh_F35BStabR</Mesh>
+      <Mesh>_ColMesh_F35BStrakeL</Mesh>
+      <Mesh>_ColMesh_F35BStrakeR</Mesh>
+      <Mesh>_ColMesh_F35BWingL</Mesh>
+      <Mesh>_ColMesh_F35BWingR</Mesh>
+    </Meshes>
+  </MeshAtlas>
+  <Texture Id="KSArmory_F35B_Diffuse" Path="Textures/KSArmory_F35B_Diffuse.png" Category="Vessel" />
+  <Texture Id="KSArmory_F35B_Normal" Path="Textures/KSArmory_F35B_Normal.png" Category="Vessel" />
+  <Texture Id="KSArmory_F35B_PBR" Path="Textures/KSArmory_F35B_PBR.png" Category="Vessel" />
+  <PbrMaterial Id="KSArmory_F35B_Material">
+    <Diffuse Ref="KSArmory_F35B_Diffuse" />
+    <Normal Ref="KSArmory_F35B_Normal" />
+    <AoRoughMetal Ref="KSArmory_F35B_PBR" />
+  </PbrMaterial>
+  <Texture Id="KSArmory_F35BScreen_Diffuse" Path="Textures/KSArmory_F35BScreen_Diffuse.png" Category="Vessel" />
+  <!-- KSA adds the glow as grey, off the red channel alone: the lamp in the cockpit is what lights the colours. -->
+  <Texture Id="KSArmory_F35BScreen_Glow" Path="Textures/KSArmory_F35BScreen_Glow.png" Category="Vessel" />
+  <Texture Id="KSArmory_F35BScreen_PBR" Path="Textures/KSArmory_F35BScreen_PBR.png" Category="Vessel" />
+  <PbrMaterial Id="KSArmory_F35BScreen_Material">
+    <Diffuse Ref="KSArmory_F35BScreen_Diffuse" />
+    <Normal Ref="KSArmory_F16Trim_Normal" />
+    <AoRoughMetal Ref="KSArmory_F35BScreen_PBR" />
+    <Emissive Ref="KSArmory_F35BScreen_Glow" />
+  </PbrMaterial>
+  <!-- Molar mass sets the flow: 0.886 lb/lbf/h without the afterburner. -->
+  <FixedReaction Id="KSArmory_F135Burn" Category="Monopropellant">
+    <Name Value="Jet fuel" />
+    <Description Value="Kerosene burned in air, for a jet engine flown as a rocket. The air is not carried and not counted." />
+    <Reactants>
+      <Reactant Ref="Kerosene" Phase="Liquid" MassShare="1.0" />
+    </Reactants>
+    <PressureConditions>
+      <PressureCondition>
+        <LnPressure Value="11.512925" />
+        <Temperature K="3275" />
+        <Gamma Value="1.223" />
+        <MolarMass GPerMol="0.08763" />
+      </PressureCondition>
+      <PressureCondition>
+        <LnPressure Value="16.811243" />
+        <Temperature K="3275" />
+        <Gamma Value="1.223" />
+        <MolarMass GPerMol="0.08763" />
+      </PressureCondition>
+    </PressureConditions>
+  </FixedReaction>
+  <!-- About 1.95 lb/lbf/h. Ksa/F35B.cs burns this one while the afterburner is lit. -->
+  <FixedReaction Id="KSArmory_F135ReheatBurn" Category="Monopropellant">
+    <Name Value="Jet fuel (afterburner)" />
+    <Description Value="Kerosene burned in air, for a jet engine flown as a rocket. The air is not carried and not counted." />
+    <Reactants>
+      <Reactant Ref="Kerosene" Phase="Liquid" MassShare="1.0" />
+    </Reactants>
+    <PressureConditions>
+      <PressureCondition>
+        <LnPressure Value="11.512925" />
+        <Temperature K="3275" />
+        <Gamma Value="1.223" />
+        <MolarMass GPerMol="0.46218" />
+      </PressureCondition>
+      <PressureCondition>
+        <LnPressure Value="16.811243" />
+        <Temperature K="3275" />
+        <Gamma Value="1.223" />
+        <MolarMass GPerMol="0.46218" />
+      </PressureCondition>
+    </PressureConditions>
+  </FixedReaction>
+  <!-- The hover: 4 kg/s at full lift, a little over the engine's dry flow. -->
+  <FixedReaction Id="KSArmory_F135Lift" Category="Monopropellant">
+    <Name Value="Jet fuel (lift)" />
+    <Description Value="Kerosene burned in air, for a jet engine flown as a rocket. The air is not carried and not counted." />
+    <Reactants>
+      <Reactant Ref="Kerosene" Phase="Liquid" MassShare="1.0" />
+    </Reactants>
+    <PressureConditions>
+      <PressureCondition>
+        <LnPressure Value="11.512925" />
+        <Temperature K="3275" />
+        <Gamma Value="1.223" />
+        <MolarMass GPerMol="0.03977" />
+      </PressureCondition>
+      <PressureCondition>
+        <LnPressure Value="16.811243" />
+        <Temperature K="3275" />
+        <Gamma Value="1.223" />
+        <MolarMass GPerMol="0.03977" />
+      </PressureCondition>
+    </PressureConditions>
+  </FixedReaction>
+  <!-- The engine without its afterburner, hovering or not: a faint clear haze. -->
+  <VolumetricExhaustTemplate Id="KSArmory_F135Dry">
+    <LengthWeights>
+      <RadiusWeight Value="0.065" />
+      <NozzlePressureWeight Value="25.0" />
+      <JetExpansionWeight Value="150.0" />
+      <ExitMachNumberWeight Value="1.0" />
+    </LengthWeights>
+    <Absorption>
+      <Density Value="1500" />
+      <ScatteringBrightness Value="0.35" />
+      <ScatteringPhaseEccentricity Value="0.2" />
+      <RefractionIntensity Value="1.0" />
+    </Absorption>
+    <Emission>
+      <Brightness Value="49" />
+      <ColorGradient>
+        <Color0 R="0.02" G="0.02" B="0.022" />
+        <Color1 R="0.02" G="0.02" B="0.022" />
+        <Color2 R="0.02" G="0.02" B="0.022" />
+        <Color3 R="0.02" G="0.02" B="0.022" />
+      </ColorGradient>
+      <Flow>
+        <MachDiamonds>
+          <Brightness Value="5" />
+          <Color R="1" G="1" B="1" />
+          <LeadIn Value="0.23" />
+          <LeadOut Value="0.65" />
+          <MiddleRadius Value="1.0" />
+          <IncidentShockHeight Value="0.45" />
+          <IncidentShockCurve Value="1.0" />
+        </MachDiamonds>
+      </Flow>
+    </Emission>
+    <Noise>
+      <DensityNoise>
+        <Size Value="20" />
+        <Intensity Value="0.3" />
+      </DensityNoise>
+      <ShapeNoise>
+        <Size Value="10" />
+        <Intensity Value="0.05" />
+      </ShapeNoise>
+      <RadialShapeNoise>
+        <Size Value="0.1" />
+        <Speed Value="20" />
+        <Intensity Value="0.2" />
+      </RadialShapeNoise>
+    </Noise>
+    <Quality VolumetricVesselShadows="false">
+      <SampleCount Value="13" />
+      <SelfShadowSampleCount Value="0" />
+    </Quality>
+  </VolumetricExhaustTemplate>
+  <!-- The afterburner. Bright because KSA multiplies it by the gas's density, and this gas has almost none. -->
+  <VolumetricExhaustTemplate Id="KSArmory_F135Reheat">
+    <LengthWeights>
+      <RadiusWeight Value="0.065" />
+      <NozzlePressureWeight Value="25.0" />
+      <JetExpansionWeight Value="150.0" />
+      <ExitMachNumberWeight Value="1.0" />
+    </LengthWeights>
+    <Absorption>
+      <Density Value="0" />
+      <ScatteringBrightness Value="0.02" />
+      <ScatteringPhaseEccentricity Value="0.2" />
+      <RefractionIntensity Value="1.0" />
+    </Absorption>
+    <Emission>
+      <Brightness Value="925" />
+      <ColorGradient>
+        <Color0 R="1.0" G="0.88" B="0.7" />
+        <Color1 R="1.0" G="0.68" B="0.42" />
+        <Color2 R="0.8" G="0.46" B="0.42" />
+        <Color3 R="0.3" G="0.34" B="0.75" />
+      </ColorGradient>
+      <Flow>
+        <MachDiamonds>
+          <Brightness Value="5" />
+          <Color R="1" G="1" B="1" />
+          <LeadIn Value="0.23" />
+          <LeadOut Value="0.65" />
+          <MiddleRadius Value="1.0" />
+          <IncidentShockHeight Value="0.45" />
+          <IncidentShockCurve Value="1.0" />
+        </MachDiamonds>
+      </Flow>
+    </Emission>
+    <Noise>
+      <DensityNoise>
+        <Size Value="20" />
+        <Intensity Value="0.3" />
+      </DensityNoise>
+      <ShapeNoise>
+        <Size Value="10" />
+        <Intensity Value="0.05" />
+      </ShapeNoise>
+      <RadialShapeNoise>
+        <Size Value="0.1" />
+        <Speed Value="20" />
+        <Intensity Value="0.2" />
+      </RadialShapeNoise>
+    </Noise>
+    <Quality VolumetricVesselShadows="false">
+      <SampleCount Value="13" />
+      <SelfShadowSampleCount Value="0" />
+    </Quality>
+  </VolumetricExhaustTemplate>
+  <SubPart Id="KSArmory_F35BBody_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BBody_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BBody" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BBody_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BFlaperonL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BFlaperonL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BFlaperonL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BFlaperonL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BLEFlapL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BLEFlapL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BLEFlapL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BLEFlapL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BFlaperonR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BFlaperonR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BFlaperonR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BFlaperonR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BLEFlapR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BLEFlapR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BLEFlapR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BLEFlapR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BRudderL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BRudderL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BRudderL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BRudderL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BRudderR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BRudderR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BRudderR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BRudderR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BStabilatorL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BStabilatorL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BStabilatorL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BStabilatorL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BStabilatorR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BStabilatorR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BStabilatorR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BStabilatorR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BLiftFanDoor_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BLiftFanDoor_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BLiftFanDoor" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BLiftFanDoor_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BLiftFanExitDoorL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BLiftFanExitDoorL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BLiftFanExitDoorL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BLiftFanExitDoorL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BLiftFanExitDoorR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BLiftFanExitDoorR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BLiftFanExitDoorR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BLiftFanExitDoorR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BAuxInletDoorL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BAuxInletDoorL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BAuxInletDoorL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BAuxInletDoorL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BAuxInletDoorR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BAuxInletDoorR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BAuxInletDoorR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BAuxInletDoorR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BSwivelDoorL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BSwivelDoorL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BSwivelDoorL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BSwivelDoorL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BSwivelDoorR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BSwivelDoorR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BSwivelDoorR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BSwivelDoorR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BBayDoorInnerL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BBayDoorInnerL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BBayDoorInnerL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BBayDoorInnerL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BBayDoorInnerR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BBayDoorInnerR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BBayDoorInnerR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BBayDoorInnerR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BBayDoorOuterL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BBayDoorOuterL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BBayDoorOuterL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BBayDoorOuterL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BBayDoorOuterR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BBayDoorOuterR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BBayDoorOuterR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BBayDoorOuterR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BRollDoorInL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BRollDoorInL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BRollDoorInL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BRollDoorInL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BRollDoorOutL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BRollDoorOutL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BRollDoorOutL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BRollDoorOutL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BRollDoorInR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BRollDoorInR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BRollDoorInR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BRollDoorInR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BRollDoorOutR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BRollDoorOutR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BRollDoorOutR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BRollDoorOutR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BLiftFanRotor1_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BLiftFanRotor1_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BLiftFanRotor1" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BLiftFanRotor1_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BLiftFanRotor2_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BLiftFanRotor2_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BLiftFanRotor2" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BLiftFanRotor2_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BSwivel1_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BSwivel1_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BSwivel1" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BSwivel1_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BSwivel2_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BSwivel2_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BSwivel2" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BSwivel2_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BSwivelNozzle_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BSwivelNozzle_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BSwivelNozzle" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BSwivelNozzle_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BNoseGearDoorL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BNoseGearDoorL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BNoseGearDoorL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BNoseGearDoorL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BNoseGearDoorR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BNoseGearDoorR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BNoseGearDoorR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BNoseGearDoorR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BMainWheelDoorL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BMainWheelDoorL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BMainWheelDoorL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BMainWheelDoorL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BMainWheelDoorR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BMainWheelDoorR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BMainWheelDoorR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BMainWheelDoorR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BMainLegDoorL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BMainLegDoorL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BMainLegDoorL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BMainLegDoorL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BMainLegDoorR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BMainLegDoorR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BMainLegDoorR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BMainLegDoorR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BNoseLeg_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BNoseLeg_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BNoseLeg" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BNoseLeg_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BNoseWheel_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BNoseWheel_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BNoseWheel" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BNoseWheel_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BMainLegL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BMainLegL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BMainLegL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BMainLegL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BMainWheelL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BMainWheelL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BMainWheelL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BMainWheelL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BMainLegR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BMainLegR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BMainLegR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BMainLegR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BMainWheelR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BMainWheelR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BMainWheelR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BMainWheelR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BCanopy_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BCanopy_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BCanopy" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BCanopy_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BStick_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BStick_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BStick" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BStick_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BThrottle_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BThrottle_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BThrottle" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BThrottle_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BPylon1L_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BPylon1L_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BPylon1L" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BPylon1L_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BPylon2L_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BPylon2L_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BPylon2L" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BPylon2L_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BAAMRailL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BAAMRailL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BAAMRailL" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BAAMRailL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BPylon1R_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BPylon1R_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BPylon1R" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BPylon1R_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BPylon2R_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BPylon2R_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BPylon2R" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BPylon2R_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BAAMRailR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BAAMRailR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BAAMRailR" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BAAMRailR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BCanopyGlass_SubPart">
+    <Components>
+      <PartModelGlass Key="KSArmory_Subpart_F35BCanopyGlass_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BCanopyGlass" />
+        <Material Ref="KSArmory_F16Glass_Material" />
+      </PartModelGlass>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BScreenL_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BScreenL_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BScreenL" />
+        <Material Ref="KSArmory_F35BScreen_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BScreenL_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BScreenR_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BScreenR_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BScreenR" />
+        <Material Ref="KSArmory_F35BScreen_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BScreenR_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BScreenStandby_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BScreenStandby_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BScreenStandby" />
+        <Material Ref="KSArmory_F35BScreen_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BScreenStandby_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BGBU32_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BGBU32_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BGBU32" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BGBU32_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BAIM9X_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BAIM9X_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BAIM9X" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BAIM9X_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BGunPod_SubPart">
+    <Components>
+      <PartModel Key="KSArmory_Subpart_F35BGunPod_Model">
+        <Mesh Ref="KSArmory_Subpart_F35BGunPod" />
+        <Material Ref="KSArmory_F35B_Material" />
+      </PartModel>
+      <MeshView>
+        <Mesh Ref="KSArmory_Subpart_F35BGunPod_VM" />
+      </MeshView>
+    </Components>
+  </SubPart>
+  <SubPart Id="KSArmory_F35BHelm_SubPart">
+    <Components />
+  </SubPart>
+  <SubPart Id="KSArmory_F35BCruise_SubPart">
+    <Components />
+  </SubPart>
+  <SubPart Id="KSArmory_F35BLiftNozzle_SubPart">
+    <Components />
+  </SubPart>
+  <SubPart Id="KSArmory_F35BLiftFan_SubPart">
+    <Components />
+  </SubPart>
+  <SubPart Id="KSArmory_F35BRollPost_SubPart">
+    <Components />
+  </SubPart>
+  <SubPart Id="KSArmory_F35BJet_SubPart">
+    <Components />
+  </SubPart>
+  <SubPart Id="KSArmory_F35BEotsBase_SubPart">
+    <Components />
+  </SubPart>
+  <SubPart Id="KSArmory_F35BEotsRoll_SubPart">
+    <Components />
+  </SubPart>
+  <SubPart Id="KSArmory_F35BEotsHead_SubPart">
+    <Components />
+  </SubPart>
+  <SubPart Id="KSArmory_GunPodCannon_SubPart">
+    <Components />
+  </SubPart>
+  <Part Id="KSArmory_Prefab_F35B" CrashTolerance="2e7">
+    <SubParts>
+      <SubPart Key="KSArmory_F35B_Body" Ref="KSArmory_F35BBody_SubPart" />
+      <SubPart Key="KSArmory_F35B_FlaperonL" Ref="KSArmory_F35BFlaperonL_SubPart">
+        <Transform>
+          <Position X="2.04000" Y="-3.62000" Z="1.98000" />
+          <Rotation X="0.00560" Y="-0.04956" Z="-0.22508" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_LEFlapL" Ref="KSArmory_F35BLEFlapL_SubPart">
+        <Transform>
+          <Position X="2.04000" Y="-2.60000" Z="5.26000" />
+          <Rotation X="-0.00251" Y="-0.05726" Z="0.08773" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_FlaperonR" Ref="KSArmory_F35BFlaperonR_SubPart">
+        <Transform>
+          <Position X="2.04000" Y="-3.02000" Z="-4.68000" />
+          <Rotation X="-0.00560" Y="0.04956" Z="-0.22508" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_LEFlapR" Ref="KSArmory_F35BLEFlapR_SubPart">
+        <Transform>
+          <Position X="2.04000" Y="-0.67000" Z="-2.31000" />
+          <Rotation X="0.00251" Y="0.05726" Z="0.08773" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_RudderL" Ref="KSArmory_F35BRudderL_SubPart">
+        <Transform>
+          <Position X="2.37000" Y="-5.70000" Z="1.43775" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_RudderR" Ref="KSArmory_F35BRudderR_SubPart">
+        <Transform>
+          <Position X="2.37000" Y="-5.70000" Z="-1.43775" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_StabilatorL" Ref="KSArmory_F35BStabilatorL_SubPart">
+        <Transform>
+          <Position X="1.96000" Y="-6.13000" Z="0.80000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_StabilatorR" Ref="KSArmory_F35BStabilatorR_SubPart">
+        <Transform>
+          <Position X="1.96000" Y="-6.13000" Z="-0.80000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_LiftFanDoor" Ref="KSArmory_F35BLiftFanDoor_SubPart">
+        <Transform>
+          <Position X="2.98158" Y="1.90000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_LiftFanExitDoorL" Ref="KSArmory_F35BLiftFanExitDoorL_SubPart">
+        <Transform>
+          <Position X="1.22803" Y="3.30000" Z="0.51500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_LiftFanExitDoorR" Ref="KSArmory_F35BLiftFanExitDoorR_SubPart">
+        <Transform>
+          <Position X="1.22911" Y="3.30000" Z="-0.51500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_AuxInletDoorL" Ref="KSArmory_F35BAuxInletDoorL_SubPart">
+        <Transform>
+          <Position X="2.88447" Y="1.14000" Z="0.34500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_AuxInletDoorR" Ref="KSArmory_F35BAuxInletDoorR_SubPart">
+        <Transform>
+          <Position X="2.88450" Y="1.14000" Z="-0.34500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_SwivelDoorL" Ref="KSArmory_F35BSwivelDoorL_SubPart">
+        <Transform>
+          <Position X="1.16783" Y="-4.00000" Z="0.73000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_SwivelDoorR" Ref="KSArmory_F35BSwivelDoorR_SubPart">
+        <Transform>
+          <Position X="1.16828" Y="-4.00000" Z="-0.73000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_BayDoorInnerL" Ref="KSArmory_F35BBayDoorInnerL_SubPart">
+        <Transform>
+          <Position X="0.96428" Y="1.55000" Z="0.27500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_BayDoorInnerR" Ref="KSArmory_F35BBayDoorInnerR_SubPart">
+        <Transform>
+          <Position X="0.96424" Y="1.55000" Z="-0.27500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_BayDoorOuterL" Ref="KSArmory_F35BBayDoorOuterL_SubPart">
+        <Transform>
+          <Position X="0.91020" Y="1.55000" Z="1.12500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_BayDoorOuterR" Ref="KSArmory_F35BBayDoorOuterR_SubPart">
+        <Transform>
+          <Position X="0.91081" Y="1.55000" Z="-1.12500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_RollDoorInL" Ref="KSArmory_F35BRollDoorInL_SubPart">
+        <Transform>
+          <Position X="1.93786" Y="-1.93000" Z="2.46500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_RollDoorOutL" Ref="KSArmory_F35BRollDoorOutL_SubPart">
+        <Transform>
+          <Position X="1.94938" Y="-1.93000" Z="2.83500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_RollDoorInR" Ref="KSArmory_F35BRollDoorInR_SubPart">
+        <Transform>
+          <Position X="1.93786" Y="-1.93000" Z="-2.46500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_RollDoorOutR" Ref="KSArmory_F35BRollDoorOutR_SubPart">
+        <Transform>
+          <Position X="1.94938" Y="-1.93000" Z="-2.83500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_LiftFanRotor1" Ref="KSArmory_F35BLiftFanRotor1_SubPart">
+        <Transform>
+          <Position X="2.42000" Y="2.70000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_LiftFanRotor2" Ref="KSArmory_F35BLiftFanRotor2_SubPart">
+        <Transform>
+          <Position X="2.23000" Y="2.70000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_Swivel1" Ref="KSArmory_F35BSwivel1_SubPart">
+        <Transform>
+          <Position X="1.87000" Y="-3.86000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_Swivel2" Ref="KSArmory_F35BSwivel2_SubPart">
+        <Transform>
+          <Position X="1.87000" Y="-4.33000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_SwivelNozzle" Ref="KSArmory_F35BSwivelNozzle_SubPart">
+        <Transform>
+          <Position X="1.87000" Y="-4.84000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_NoseGearDoorL" Ref="KSArmory_F35BNoseGearDoorL_SubPart">
+        <Transform>
+          <Position X="1.28867" Y="5.44000" Z="0.29500" />
+          <Rotation X="1.13415" Y="1.48818" Z="1.06056" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_NoseGearDoorR" Ref="KSArmory_F35BNoseGearDoorR_SubPart">
+        <Transform>
+          <Position X="1.28865" Y="5.44000" Z="-0.29500" />
+          <Rotation X="-1.13394" Y="-1.48822" Z="1.06039" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_MainWheelDoorL" Ref="KSArmory_F35BMainWheelDoorL_SubPart">
+        <Transform>
+          <Position X="1.02888" Y="-0.06000" Z="1.17600" />
+          <Rotation X="2.90588" Y="-1.35531" Z="-2.84943" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_MainWheelDoorR" Ref="KSArmory_F35BMainWheelDoorR_SubPart">
+        <Transform>
+          <Position X="1.02934" Y="-0.06000" Z="-1.17600" />
+          <Rotation X="-2.89766" Y="1.35487" Z="-2.83916" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_MainLegDoorL" Ref="KSArmory_F35BMainLegDoorL_SubPart">
+        <Transform>
+          <Position X="1.84000" Y="-0.10000" Z="2.02402" />
+          <Rotation X="0.40436" Y="1.53257" Z="0.41967" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_MainLegDoorR" Ref="KSArmory_F35BMainLegDoorR_SubPart">
+        <Transform>
+          <Position X="1.84000" Y="-0.10000" Z="-2.02298" />
+          <Rotation X="-0.38168" Y="-1.53296" Z="0.39603" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_NoseLeg" Ref="KSArmory_F35BNoseLeg_SubPart">
+        <Transform>
+          <Position X="1.47000" Y="4.12000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_NoseWheel" Ref="KSArmory_F35BNoseWheel_SubPart">
+        <Transform>
+          <Position X="0.27500" Y="4.16000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_MainLegL" Ref="KSArmory_F35BMainLegL_SubPart">
+        <Transform>
+          <Position X="1.92000" Y="-1.95000" Z="1.86000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_MainWheelL" Ref="KSArmory_F35BMainWheelL_SubPart">
+        <Transform>
+          <Position X="0.40000" Y="-1.86000" Z="2.13500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_MainLegR" Ref="KSArmory_F35BMainLegR_SubPart">
+        <Transform>
+          <Position X="1.92000" Y="-1.95000" Z="-1.86000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_MainWheelR" Ref="KSArmory_F35BMainWheelR_SubPart">
+        <Transform>
+          <Position X="0.40000" Y="-1.86000" Z="-2.13500" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_Canopy" Ref="KSArmory_F35BCanopy_SubPart">
+        <Transform>
+          <Position X="2.39200" Y="6.01000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_Stick" Ref="KSArmory_F35BStick_SubPart">
+        <Transform>
+          <Position X="2.12000" Y="4.67000" Z="-0.45200" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_Throttle" Ref="KSArmory_F35BThrottle_SubPart">
+        <Transform>
+          <Position X="2.10000" Y="4.67000" Z="0.45200" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_Pylon1L" Ref="KSArmory_F35BPylon1L_SubPart">
+        <Transform>
+          <Position X="1.80000" Y="0.00000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_Pylon2L" Ref="KSArmory_F35BPylon2L_SubPart">
+        <Transform>
+          <Position X="1.80000" Y="0.00000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_AAMRailL" Ref="KSArmory_F35BAAMRailL_SubPart">
+        <Transform>
+          <Position X="1.80000" Y="0.00000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_Pylon1R" Ref="KSArmory_F35BPylon1R_SubPart">
+        <Transform>
+          <Position X="1.80000" Y="0.00000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_Pylon2R" Ref="KSArmory_F35BPylon2R_SubPart">
+        <Transform>
+          <Position X="1.80000" Y="0.00000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_AAMRailR" Ref="KSArmory_F35BAAMRailR_SubPart">
+        <Transform>
+          <Position X="1.80000" Y="0.00000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_CanopyGlass" Ref="KSArmory_F35BCanopyGlass_SubPart">
+        <Transform>
+          <Position X="2.39200" Y="6.01000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_ScreenL" Ref="KSArmory_F35BScreenL_SubPart" />
+      <SubPart Key="KSArmory_F35B_ScreenR" Ref="KSArmory_F35BScreenR_SubPart" />
+      <SubPart Key="KSArmory_F35B_ScreenStandby" Ref="KSArmory_F35BScreenStandby_SubPart" />
+      <!-- The control point at the pilot's eye; the mod turns it nose-forward, and KSA steers from it. -->
+      <SubPart Key="KSArmory_F35B_Helm" Ref="KSArmory_F35BHelm_SubPart">
+        <Transform>
+          <Position X="2.55000" Y="4.40000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <!-- The engines, each at its exit with its exhaust axis (-X) the way it blows. -->
+      <SubPart Key="KSArmory_F35B_EngineCruise" Ref="KSArmory_F35BCruise_SubPart">
+        <Transform>
+          <Position X="1.87000" Y="-5.90000" Z="0.00000" />
+          <Rotation Z="1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_EngineLiftNozzle" Ref="KSArmory_F35BLiftNozzle_SubPart">
+        <Transform>
+          <Position X="0.43800" Y="-4.58200" Z="0.00000" />
+          <Rotation Z="-0.08727" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_EngineLiftFan" Ref="KSArmory_F35BLiftFan_SubPart">
+        <Transform>
+          <Position X="1.36000" Y="2.70000" Z="0.00000" />
+          <Rotation Z="0.11196" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_EngineRollPostL" Ref="KSArmory_F35BRollPost_SubPart">
+        <Transform>
+          <Position X="1.95000" Y="-2.11500" Z="2.65000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_EngineRollPostR" Ref="KSArmory_F35BRollPost_SubPart">
+        <Transform>
+          <Position X="1.95000" Y="-2.11500" Z="-2.65000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetNoseTopL" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="2.09700" Y="6.90000" Z="0.20000" />
+          <Rotation Y="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetNoseTopR" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="2.09700" Y="6.90000" Z="-0.20000" />
+          <Rotation Y="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetNoseBottomL" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="1.47300" Y="6.90000" Z="0.20000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetNoseBottomR" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="1.47300" Y="6.90000" Z="-0.20000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetNoseSideL" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="1.93000" Y="6.90000" Z="0.38300" />
+          <Rotation Y="1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetNoseSideR" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="1.93000" Y="6.90000" Z="-0.38300" />
+          <Rotation Y="-1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetTailTopL" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="2.23300" Y="-5.80000" Z="1.00000" />
+          <Rotation Y="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetTailTopR" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="2.23300" Y="-5.80000" Z="-1.00000" />
+          <Rotation Y="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetTailBottomL" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="1.63800" Y="-5.80000" Z="1.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetTailBottomR" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="1.63800" Y="-5.80000" Z="-1.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetTailSideL" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="1.93000" Y="-5.40000" Z="1.71600" />
+          <Rotation Y="1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetTailSideR" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="1.93000" Y="-5.40000" Z="-1.71600" />
+          <Rotation Y="-1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetWingTopL" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="2.12600" Y="-1.50000" Z="2.90000" />
+          <Rotation Y="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetWingTopR" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="2.12600" Y="-1.50000" Z="-2.90000" />
+          <Rotation Y="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetWingBottomL" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="1.93700" Y="-1.50000" Z="2.50000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_JetWingBottomR" Ref="KSArmory_F35BJet_SubPart">
+        <Transform>
+          <Position X="1.93700" Y="-1.50000" Z="-2.50000" />
+        </Transform>
+      </SubPart>
+      <!-- The EOTS window under the nose: a mount facing down, just clear of the glass. -->
+      <SubPart Key="KSArmory_F35B_EotsBase" Ref="KSArmory_F35BEotsBase_SubPart">
+        <Transform>
+          <Position X="1.11000" Y="6.13800" Z="0.00000" />
+          <Rotation Y="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_EotsRoll" Ref="KSArmory_F35BEotsRoll_SubPart">
+        <Transform>
+          <Position X="1.11000" Y="6.13800" Z="0.00000" />
+          <Rotation Y="3.14159" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_F35B_EotsHead" Ref="KSArmory_F35BEotsHead_SubPart">
+        <Transform>
+          <Position X="1.11000" Y="6.13800" Z="0.00000" />
+          <Rotation Y="3.14159" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+    <Connectors>
+      <!--
+      Eleven stations, each with +X out of its rack and +Y at the nose. All but the centreline have a rack
+      of their own, so Ksa/StoreCarriage.cs hides the one a store brings.
+    -->
+      <Connector Key="_f35bConnectorCentreline">
+        <Transform>
+          <Position X="0.93000" Y="-0.93500" Z="0.00000" />
+          <Rotation X="3.14159" Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+      <Connector Key="_f35bStationBayMissileL">
+        <Transform>
+          <Position X="1.63400" Y="-0.48000" Z="0.45200" />
+          <Rotation X="3.14159" Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+      <Connector Key="_f35bStationBayMissileR">
+        <Transform>
+          <Position X="1.63400" Y="-0.48000" Z="-0.45200" />
+          <Rotation X="3.14159" Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+      <Connector Key="_f35bStationBayBombL">
+        <Transform>
+          <Position X="1.67800" Y="-0.48000" Z="0.85000" />
+          <Rotation X="3.14159" Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+      <Connector Key="_f35bStationBayBombR">
+        <Transform>
+          <Position X="1.67800" Y="-0.48000" Z="-0.85000" />
+          <Rotation X="3.14159" Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+      <Connector Key="_f35bStationPylon1L">
+        <Transform>
+          <Position X="1.86000" Y="-2.10000" Z="3.15000" />
+          <Rotation X="3.14159" Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+      <Connector Key="_f35bStationPylon1R">
+        <Transform>
+          <Position X="1.86000" Y="-2.10000" Z="-3.15000" />
+          <Rotation X="3.14159" Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+      <Connector Key="_f35bStationPylon2L">
+        <Transform>
+          <Position X="1.86000" Y="-2.35000" Z="3.80000" />
+          <Rotation X="3.14159" Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+      <Connector Key="_f35bStationPylon2R">
+        <Transform>
+          <Position X="1.86000" Y="-2.35000" Z="-3.80000" />
+          <Rotation X="3.14159" Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+      <Connector Key="_f35bStationTipL">
+        <Transform>
+          <Position X="1.86100" Y="-2.15000" Z="4.46260" />
+          <Rotation Y="-2.87979" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+      <Connector Key="_f35bStationTipR">
+        <Transform>
+          <Position X="1.86100" Y="-2.15000" Z="-4.46260" />
+          <Rotation Y="2.87979" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+    </Connectors>
+  </Part>
+  <!-- The GBU-32 on an ejector rack, its hooks at the 14-inch spacing a 1,000 lb bomb's lugs have. -->
+  <Part Id="KSArmory_Prefab_Gbu32">
+    <SubParts>
+      <SubPart Key="KSArmory_Gbu32_CarriageBody" Ref="KSArmory_EjectorBody_SubPart" />
+      <SubPart Key="KSArmory_Gbu32_CarriageHookFwd" Ref="KSArmory_EjectorHook_SubPart">
+        <Transform>
+          <Position X="0.19000" Y="0.17780" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Gbu32_CarriageHookAft" Ref="KSArmory_EjectorHook_SubPart">
+        <Transform>
+          <Position X="0.19000" Y="-0.17780" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Gbu32_CarriageArmFwd" Ref="KSArmory_EjectorArm_SubPart">
+        <Transform>
+          <Position X="0.19800" Y="0.12000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Gbu32_CarriageArmAft" Ref="KSArmory_EjectorArm_SubPart">
+        <Transform>
+          <Position X="0.19800" Y="-0.12000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Gbu32_Jdam_Body00" Ref="KSArmory_F35BGBU32_SubPart">
+        <Transform>
+          <Position X="0.39000" Y="0.00000" Z="0.00000" />
+          <Rotation Z="1.57080" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+    <Connectors>
+      <!-- Attaches by the carriage's upper face, the mesh origin. -->
+      <Connector Key="_gbu32ConnectorBase">
+        <Transform>
+          <Position X="0.00000" />
+          <Rotation Z="3.14159" />
+        </Transform>
+      </Connector>
+      <Connector Key="_gbu32ConnectorPylon">
+        <Transform>
+          <Position X="0.00000" />
+          <Rotation Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+    </Connectors>
+  </Part>
+  <!-- The AIM-9X on the AIM-9J's launch rail. -->
+  <Part Id="KSArmory_Prefab_Aim9X">
+    <SubParts>
+      <SubPart Key="KSArmory_Aim9X_Round00" Ref="KSArmory_F35BAIM9X_SubPart">
+        <Transform>
+          <Position X="0.27050" Y="0.00000" Z="0.00000" />
+          <Rotation Z="1.57080" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_Aim9X_LaunchRailBody" Ref="KSArmory_LaunchRailBody_SubPart" />
+    </SubParts>
+    <Connectors>
+      <!-- Attaches by the carriage's upper face, the mesh origin. -->
+      <Connector Key="_a9xConnectorBase">
+        <Transform>
+          <Position X="0.00000" />
+          <Rotation Z="3.14159" />
+        </Transform>
+      </Connector>
+      <Connector Key="_a9xConnectorPylon">
+        <Transform>
+          <Position X="0.00000" />
+          <Rotation Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+    </Connectors>
+  </Part>
+  <!--
+    The AIM-120C on an ejector instead of a rail, thrown clear before its motor lights, for a bay or a
+    station under a body.
+  -->
+  <Part Id="KSArmory_Prefab_Aim120CEjected">
+    <SubParts>
+      <SubPart Key="KSArmory_AmraamEjected_CarriageBody" Ref="KSArmory_EjectorBody_SubPart" />
+      <SubPart Key="KSArmory_AmraamEjected_CarriageHookFwd" Ref="KSArmory_EjectorHook_SubPart">
+        <Transform>
+          <Position X="0.19000" Y="0.17780" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_AmraamEjected_CarriageHookAft" Ref="KSArmory_EjectorHook_SubPart">
+        <Transform>
+          <Position X="0.19000" Y="-0.17780" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_AmraamEjected_CarriageArmFwd" Ref="KSArmory_EjectorArm_SubPart">
+        <Transform>
+          <Position X="0.19100" Y="0.28000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_AmraamEjected_CarriageArmAft" Ref="KSArmory_EjectorArm_SubPart">
+        <Transform>
+          <Position X="0.19100" Y="-0.28000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+      <SubPart Key="KSArmory_AmraamEjected_Amraam_Round00" Ref="KSArmory_Amraam_SubPart">
+        <Transform>
+          <Position X="0.29590" Y="0.00000" Z="0.00000" />
+          <Rotation Z="1.57080" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+    <Connectors>
+      <!-- Attaches by the carriage's upper face, the mesh origin. -->
+      <Connector Key="_a120eConnectorBase">
+        <Transform>
+          <Position X="0.00000" />
+          <Rotation Z="3.14159" />
+        </Transform>
+      </Connector>
+      <Connector Key="_a120eConnectorPylon">
+        <Transform>
+          <Position X="0.00000" />
+          <Rotation Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+    </Connectors>
+  </Part>
+  <!-- The GPU-9/A gun pod. The empty cannon places its muzzle and the axis it fires along. -->
+  <Part Id="KSArmory_Prefab_GunPod">
+    <SubParts>
+      <SubPart Key="KSArmory_GunPod_Body" Ref="KSArmory_F35BGunPod_SubPart" />
+      <SubPart Key="KSArmory_GunPod_Cannon" Ref="KSArmory_GunPodCannon_SubPart">
+        <Transform>
+          <Position X="0.20500" Y="1.00000" Z="0.00000" />
+        </Transform>
+      </SubPart>
+    </SubParts>
+    <Connectors>
+      <!-- Attaches by the carriage's upper face, the mesh origin. -->
+      <Connector Key="_gpodConnectorBase">
+        <Transform>
+          <Position X="0.00000" />
+          <Rotation Z="3.14159" />
+        </Transform>
+      </Connector>
+      <Connector Key="_gpodConnectorPylon">
+        <Transform>
+          <Position X="0.00000" />
+          <Rotation Z="3.14159" />
+          <Scale X="0.40000" Y="0.40000" Z="0.40000" />
+        </Transform>
+      </Connector>
+    </Connectors>
+  </Part>
 </Assets>

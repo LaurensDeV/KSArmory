@@ -359,4 +359,15 @@ public class SystemSettingsTests
 
         Assert.Empty(names);
     }
+
+    // The radar reads the interface, so a switch only the class answers for leaves a silent set seeing.
+    [Fact]
+    public void ASilentSetIsSilentToItsOwnRadar()
+    {
+        ISensorPolicy Seen(SystemConfig policy) => policy;
+
+        Assert.False(Seen(new SystemConfig()).RadarSilent);
+        Assert.True(Seen(new SystemConfig { RadarSilent = true }).RadarSilent);
+        Assert.True(Seen(new SystemConfig { CraftSilent = true }).RadarSilent);
+    }
 }

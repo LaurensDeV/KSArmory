@@ -114,7 +114,7 @@ internal sealed class OpticalHeads(Config config)
             {
                 if (_entries.ContainsKey((v, ordinal))) continue;
 
-                OpticConfig policy = new();
+                OpticConfig policy = new() { StabiliseHorizon = _scratch[ordinal].Profile.LevelHorizon };
                 OpticalHead head = new(_config, policy, v, ordinal);
 
                 _entries[(v, ordinal)] = new Entry(head, policy);

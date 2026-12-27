@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Conventional bombs: the Mk 82 Snakeye on an ejector rack. Part definitions are in ../KSArmory*.xml,
-  which KSA reads and this does not.
+  Conventional bombs on ejector racks: the Mk 82 Snakeye and the GBU-32 JDAM. Part definitions are in
+  ../KSArmory*.xml, which KSA reads and this does not.
 -->
 <WeaponPack Schema="1" Family="Bombs">
 
@@ -55,6 +55,35 @@
             EjectorArmMarker="CarriageArm" EjectorStrokeMetres="0.10"
             MuzzleOffset="2" ReloadSeconds="0" SettleSeconds="0">
     <Tube Position="0.35050, 0.95500, 0.00000" Direction="0, 1, 0" />
+  </Launcher>
+
+  <!--
+    A GBU-32: a 1,000 lb Mk 83 with the JDAM tail kit and strakes, 460.5 kg and 3.04 m (US Navy fact file).
+    ChargeKg is the 445 lb of filler usually given for a Mk 83.
+
+    Guidance="Inertial" as the B61's is: it steers its fall onto a designated point, follows nothing that
+    moves, and undesignated is a dumb bomb. The strakes give it far more lift than a bare body, which is
+    what carries a real one 24 km; MaxLateralG="1.5" and LateralGPerKpa="0.04" are estimates of that.
+    DragK and the 30 s steps are the Mk 82's, for its reasons.
+  -->
+  <Munition Name="GBU32" DisplayName="GBU-32 JDAM"
+            BodyMarker="Jdam_Body" BodyLength="3.038"
+            Guidance="Inertial" NavConstant="3" MaxLateralG="1.5" LateralGPerKpa="0.04"
+            AirframeLagSeconds="0.5" MaxAngleOfAttackDeg="10"
+            LaunchSpeed="4" BoostSeconds="0" BoostAccel="0"
+            MinRange="0" MaxRange="24000" MaxFlightSeconds="300"
+            DragK="1.25e-4" FuseRadius="0" FuseArmSeconds="4"
+            ChargeKg="202" HitsTerrain="true"
+            MaxFaithfulStepSeconds="30" PreferredStepSeconds="30" />
+
+  <Launcher PartId="KSArmory_Prefab_Gbu32" DisplayName="GBU-32 JDAM"
+            FireControlLabel="GBU-32 release"
+            Munition="GBU32" Sensor="MK82SIGHT" StoreMassKg="460.5" TubeArmamentLabel="Bombs"
+            MuzzleForwardOffset="0.39" LaunchAlongTube="true" LaunchLoft="0"
+            EjectSpeed="6" CarriageMarker="Carriage"
+            EjectorArmMarker="CarriageArm" EjectorStrokeMetres="0.10"
+            MuzzleOffset="2" ReloadSeconds="0" SettleSeconds="0">
+    <Tube Position="0.39000, 1.51900, 0.00000" Direction="0, 1, 0" />
   </Launcher>
 
 </WeaponPack>

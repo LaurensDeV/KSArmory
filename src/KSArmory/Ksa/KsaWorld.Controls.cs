@@ -283,6 +283,23 @@ internal static partial class KsaWorld
         }
     }
 
+    private static FieldInfo? _engineFlags;
+
+    /// <summary>Which throttle key is held on a craft: 1 up, -1 down, 0 neither or both, or a private field that cannot be reached.</summary>
+    public static int HeldThrottleKey(Vehicle craft)
+    {
+        try
+        {
+            _engineFlags ??= typeof(Vehicle).GetField("_engineFlags", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (_engineFlags?.GetValue(craft) is not EngineFlags held) return 0;
+            return (held.HasFlag(EngineFlags.ThrottleUp) ? 1 : 0) - (held.HasFlag(EngineFlags.ThrottleDown) ? 1 : 0);
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
     private static FieldInfo? _workerState;
 
     private static FieldInfo? _workerInputs;
