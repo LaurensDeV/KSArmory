@@ -2743,10 +2743,13 @@ the same band section 7.1b needs — fly one engagement and check both.
       log has no `chase: the eye swung ... deg round the round in one frame` warning.
 - [ ] Drop a B61 and lose the craft that dropped it before the bomb lands. The log says
       `pinned platform lost` but no `chase: released the main view` until after the burst: the chase
-      rides the fall to the ground (the bomb itself cannot be drawn once its craft is gone), holds on
-      the burst, and then leaves the view over it where it can be orbited, rather than off in space.
-      The explosion and the cloud still appear, with no `no explosion ... no celestial to hang it on`
-      warning.
+      rides the fall to the ground, the bomb still drawn, holds on the burst, and then leaves the view
+      over it where it can be orbited, rather than off in space. The explosion and the cloud still
+      appear, with no `no explosion ... no celestial to hang it on` warning.
+- [x] The same drop's explosion and cloud are **on the ground where the bomb hit**. Flown 2026-12-27 with
+      `drop:1500,30,dumb,8`: `burst drawn` read 0.0 m from the ground it reached and 0.1 m over the
+      terrain, against 274.7 m and 116.1 m with the burst left uncarried, and 0.4 m and 0.2 m with the
+      craft alive. Photographed 1.6 s after each burst: the uncarried fireball hangs clear of the ground.
 - [ ] Right-drag while a chase rides a bomb. The camera swings round it the way the orbit camera
       does — drag down to look from above — with the bomb staying where it was on screen and the
       cursor hidden while dragging. Let go: it stays a moment, then eases back behind the bomb in

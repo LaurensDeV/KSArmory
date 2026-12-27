@@ -43,4 +43,14 @@ internal readonly struct DrawAnchor(double3 ego, double3 ecl)
     /// <param name="elapsedInFrame">The round's <c>DetonationElapsedInFrame</c>: between −dt and zero.</param>
     public static double3 OffsetAtBurst(double3 offsetFromPlatform, double3 platformVelocityEcl, double elapsedInFrame)
         => offsetFromPlatform - (platformVelocityEcl * elapsedInFrame);
+
+    /// <summary>
+    /// Where an explosion is anchored, which is at the step's end: where the round was drawn while its
+    /// craft can say, else the burst carried with the ground under it.
+    /// </summary>
+    /// <param name="drawnEcl">Null for a round whose launcher is gone, or whose craft no camera places.</param>
+    /// <param name="burstEcl">The round where it went off, <paramref name="elapsedInFrame"/> before the step's end.</param>
+    public static double3 BurstAtSample(double3? drawnEcl, double3 burstEcl, double3 groundVelocityEcl,
+                                        double elapsedInFrame)
+        => drawnEcl ?? BlastSweep.GroundAtSample(burstEcl, groundVelocityEcl, elapsedInFrame);
 }

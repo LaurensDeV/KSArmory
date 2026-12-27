@@ -202,7 +202,14 @@ KsaWorld.TryEgoToEcl(platformEgo + offset, out double3 burst);
 
 `OffsetAtBurst` is the round's offset from the platform at the instant inside the step it went off,
 where the raw offset pairs that mid-step position with the step-end platform: up to 500 m near Earth. `WeaponSystem.DrawnBurstEcl` does this and logs, under a
-verbose log, what is left over a metre once the analytic burst is carried the same way. The rule
-generalises: **anything handed to the engine to place must be derived from where things are drawn,
+verbose log, what is left over a metre once the analytic burst is carried the same way.
+
+**With no craft to be drawn beside, the burst still has to be carried to the step's end.** A loose
+round has no platform, and a craft no camera places has no Ego, but the explosion is anchored at the
+step's end either way, so handing over the analytic burst leaves it behind by the ground's travel over
+the rest of the step. `DrawAnchor.BurstAtSample` carries it with the ground under it instead, as the
+damage and the chase camera already do.
+
+The rule generalises: **anything handed to the engine to place must be derived from where things are drawn,
 not from where the simulation says they are** — the two frames agree on directions and differ on
 positions, which is the same asymmetry `TryCursorRayEcl` exists for.

@@ -4181,8 +4181,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                                round.TargetRef as Vehicle ?? Platform, EffectBody);
             }
 
-            // NuclearClouds keeps it past this system. Its height is fire control's, off the burst
-            // carried with the ground: a loose round has no platform to carry the drawn point.
+            // NuclearClouds keeps it past this system. Its height is the one the damage was judged on.
             NuclearClouds.Begin(DrawnBurstEcl(round, burst),
                                 round.TargetRef as Vehicle ?? Platform,
                                 round.Munition.ChargeKg, EffectBody,
@@ -4373,6 +4372,7 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
 
     // Measurement only: the burst carried by the platform's velocity (the effects) against the
     // ground's (the chase camera and scoring), apart by the craft's motion over a fraction of a frame.
+    // With no craft left the two are one carry, so the height off the terrain is the check there.
     private void ReportBurstPlacement(IProjectile round, double3 burst)
     {
         if (Log.Threshold > Log.Level.Debug || EffectBody is not { } body) return;
@@ -4384,23 +4384,36 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
         if (!Vec.IsFinite(drawn) || !Vec.IsFinite(onTheGround)) return;
 
         double gap = Vec.Len(drawn - onTheGround);
-        Log.Debug(() => $"  burst drawn {gap:F1} m from the ground it reached "
-                        + $"({round.DetonationElapsedInFrame:F3} s into the step)");
+        double over = KsaWorld.HeightAboveTerrain(body, drawn);
+        string craft = Platform is null ? ", its craft gone" : "";
+        Log.Debug(() => $"  burst drawn {gap:F1} m from the ground it reached and {over:F1} m over the terrain "
+                        + $"({round.DetonationElapsedInFrame:F4} s before the step's end{craft})");
     }
 
-    // Where the round was drawn, at the step's end the explosion is anchored in: carried with the
-    // platform, up to a step of 29.8 km/s, and through the camera's physics-against-analytic gap.
+    // An explosion is anchored at the step's end, so the burst's own position is never the answer: up to
+    // a step of 29.8 km/s behind the ground it went off on.
     private double3 DrawnBurstEcl(IProjectile round, double3 analyticEcl)
     {
-        if (Platform is not { } platform) return analyticEcl;
-        if (!KsaWorld.TryVehicleEgo(platform, out double3 platformEgo)) return analyticEcl;
+        double3? drawn = TryBurstBesideCraft(round, analyticEcl, out double3 beside) ? beside : null;
+
+        // With no body there is nothing to anchor an explosion on, and Detonation refuses it.
+        if ((EffectBody ?? Detonation.BodyFor(Platform)) is not { } body) return drawn ?? analyticEcl;
+
+        return DrawAnchor.BurstAtSample(drawn, analyticEcl, KsaWorld.GroundVelocityAt(body, analyticEcl),
+                                        round.DetonationElapsedInFrame);
+    }
+
+    // Where the round was drawn: carried with the platform, and through the camera's
+    // physics-against-analytic gap.
+    private bool TryBurstBesideCraft(IProjectile round, double3 analyticEcl, out double3 drawnEcl)
+    {
+        drawnEcl = Vec.Zero;
+        if (Platform is not { } platform) return false;
+        if (!KsaWorld.TryVehicleEgo(platform, out double3 platformEgo)) return false;
 
         double3 offset = DrawAnchor.OffsetAtBurst(round.OffsetFromPlatform, KsaWorld.VelocityEcl(platform),
                                                   round.DetonationElapsedInFrame);
-        if (!KsaWorld.TryEgoToEcl(platformEgo + offset, out double3 drawn))
-        {
-            return analyticEcl;
-        }
+        if (!KsaWorld.TryEgoToEcl(platformEgo + offset, out double3 drawn)) return false;
 
         double3 carried = InFrame.AtSample(analyticEcl, KsaWorld.VelocityEcl(platform), round.DetonationElapsedInFrame);
         double residual = Vec.Len(drawn - carried);
@@ -4410,7 +4423,8 @@ internal sealed class WeaponSystem(Config config, SystemConfig policy, int launc
                             + $"{Vec.Len(carried - analyticEcl):F1} m to the step's end");
         }
 
-        return drawn;
+        drawnEcl = drawn;
+        return true;
     }
 
     // Shared by a round's detonation and SplashAt, so a bridge burst is judged as a warhead is.
