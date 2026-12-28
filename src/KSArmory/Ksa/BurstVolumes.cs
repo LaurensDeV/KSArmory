@@ -153,6 +153,16 @@ internal static class BurstVolumes
         Want(wet);
         if (pair.Loading is not { IsCompleted: true } loaded) return false;
 
+        // Asked before the upload rather than when the pipeline is built: a pair is over 100 MB of video
+        // memory and Fail cannot hand it back, so films nothing can march must not reach the card at all.
+        foreach (string id in new[] { ShadeShaderId, MarchShaderId })
+        {
+            if (ModLibrary.TryGet<ShaderReference>(id, out var present) && present is not null) continue;
+
+            Fail(pair, $"no shader '{id}'");
+            return false;
+        }
+
         try
         {
             (BurstFilm Film, byte[] Body)[] read = loaded.Result;
@@ -391,12 +401,13 @@ internal static class BurstVolumes
         => burstHeight > MushroomCloud.PeakFireballRadius(yieldKt, burstHeight) ? 1 : 0;
 
     /// <summary>What a burst is drawn as now, or false where it is not drawn from a film.</summary>
-    public static bool TryFrame(double yieldKt, double age, double burstHeight, out BurstFilm.Frame frame)
+    public static bool TryFrame(double yieldKt, double age, double burstHeight, double airRatio, double gravity,
+                                out BurstFilm.Frame frame)
     {
         frame = default;
         if (!Ready) return false;
 
-        frame = Dry.Films![FilmOf(yieldKt, burstHeight)].At(yieldKt, age, burstHeight);
+        frame = Dry.Films![FilmOf(yieldKt, burstHeight)].At(yieldKt, age, burstHeight, airRatio, gravity);
         return true;
     }
 
@@ -418,7 +429,9 @@ internal static class BurstVolumes
     {
         int which = burst.Sea is { Domes: var domes } ? (domes ? 1 : 0) : FilmOf(burst.Kilotons, burst.Height);
         BurstFilm film = Of(burst.Sea is not null).Films![which];
-        frame = burst.Sea is { } sea ? film.At(sea, burst.Age) : film.At(burst.Kilotons, burst.Age, burst.Height);
+        frame = burst.Sea is { } sea
+                    ? film.At(sea, burst.Age)
+                    : film.At(burst.Kilotons, burst.Age, burst.Height, burst.AirRatio, burst.Gravity);
 
         // Turned about the vertical by the burst's own number, so two in one picture are not twins.
         double3 up = Vec.Unit(burst.UpEcl);
