@@ -165,7 +165,7 @@ public sealed class BurstFilm
         Key b = _keys[from + 1];
 
         // In log time, which is what the keyframes are spaced in and the drift is a rate over.
-        double share = Math.Clamp((Log(t) - Log(a.T)) / (Log(b.T) - Log(a.T)), 0.0, 1.0);
+        double share = Smoothed(from, Math.Clamp((Log(t) - Log(a.T)) / (Log(b.T) - Log(a.T)), 0.0, 1.0));
         double half = Between(a.Half, b.Half, share);
         double high = Between(a.High, b.High, share);
         double top = Between(a.Top, b.Top, share);
@@ -227,7 +227,7 @@ public sealed class BurstFilm
         while (from < _keys.Length - 2 && _keys[from + 1].T <= held) from++;
         Key a = _keys[from];
         Key b = _keys[from + 1];
-        double share = Math.Clamp((Log(held) - Log(a.T)) / (Log(b.T) - Log(a.T)), 0.0, 1.0);
+        double share = Smoothed(from, Math.Clamp((Log(held) - Log(a.T)) / (Log(b.T) - Log(a.T)), 0.0, 1.0));
 
         // Before the first keyframe the dome is still coming up from the sea.
         double up = sea.Size * SeaBurst.FilmMetres * Math.Clamp(Math.Pow(t / Math.Max(_keys[0].T, 1.0e-6), 0.6), 0.02, 1.0);
@@ -241,6 +241,67 @@ public sealed class BurstFilm
         return new Frame(from, from + 1, share, Log(b.T) - Log(a.T), Log(t), t,
                          Between(a.Half, b.Half, share) * across, Between(a.High, b.High, share) * up,
                          top, Between(a.Out, b.Out, share) * across, 0.5 * top, 0.0, 0.0);
+    }
+
+    // A curve through the keys' heights rather than a straight line between two of them: log-spaced keys and a
+    // decelerating cloud step the climb rate at every key, 42.5% of it in one frame on the shallow film. A share
+    // and not a height, because the shader mixes the two keyframe volumes by this same number. See
+    // docs/BURST-FILMS.md.
+    private double Smoothed(int from, double linear)
+    {
+        double a = _keys[from].Top;
+        double b = _keys[from + 1].Top;
+        double span = b - a;
+        if (Math.Abs(span) < 1.0e-9) return linear;
+
+        double logA = Log(_keys[from].T);
+        double logB = Log(_keys[from + 1].T);
+        bool hasBefore = from > 0;
+        bool hasAfter = from + 2 < _keys.Length;
+
+        double smooth = Monotone(hasBefore ? _keys[from - 1].Top : a, a, b, hasAfter ? _keys[from + 2].Top : b,
+                                 hasBefore ? logA - Log(_keys[from - 1].T) : 0.0, logB - logA,
+                                 hasAfter ? Log(_keys[from + 2].T) - logB : 0.0, linear);
+
+        return Math.Clamp((smooth - a) / span, 0.0, 1.0);
+    }
+
+    // Fritsch-Carlson: the keys either side set the slope, held inside a circle of radius three about the
+    // secant, which is what stops a cubic through rising keys from dipping between two of them.
+    private static double Monotone(double before, double a, double b, double after,
+                                   double spanBefore, double span, double spanAfter, double share)
+    {
+        double secant = (b - a) / span;
+        double toA = spanBefore > 0.0 ? (a - before) / spanBefore : secant;
+        double fromB = spanAfter > 0.0 ? (after - b) / spanAfter : secant;
+
+        double slopeA = toA * secant <= 0.0 ? 0.0 : (toA + secant) / 2.0;
+        double slopeB = secant * fromB <= 0.0 ? 0.0 : (secant + fromB) / 2.0;
+
+        if (secant == 0.0)
+        {
+            slopeA = 0.0;
+            slopeB = 0.0;
+        }
+        else
+        {
+            double overA = slopeA / secant;
+            double overB = slopeB / secant;
+            double over = (overA * overA) + (overB * overB);
+            if (over > 9.0)
+            {
+                double hold = 3.0 / Math.Sqrt(over);
+                slopeA = hold * overA * secant;
+                slopeB = hold * overB * secant;
+            }
+        }
+
+        double squared = share * share;
+        double cubed = squared * share;
+        return (((2.0 * cubed) - (3.0 * squared) + 1.0) * a)
+               + ((cubed - (2.0 * squared) + share) * span * slopeA)
+               + (((-2.0 * cubed) + (3.0 * squared)) * b)
+               + ((cubed - squared) * span * slopeB);
     }
 
     /// <summary>How long a burst under water is drawn for (s): its film, and as long again to thin away.</summary>

@@ -33,6 +33,35 @@ public class BurstFilmTests
     }
 
     // Cloud cut off by the side of its box is drawn with a flat face: a square skirt, from above.
+    // The keys are spaced in log time and the column decelerates, so reading straight between a pair gives
+    // each segment its own climb rate: measured on this film, the rate stepped down 42.5% in one frame at
+    // the 6.7 s key, which is what a column rising in pulses looks like. The crossings are sampled either
+    // side rather than on a fixed grid, because a grid steps over most of them.
+    [Fact]
+    public void AColumnsClimbDoesNotStepWhereTwoKeyframesMeet()
+    {
+        BurstFilm film = Load("BurstShallow.ksfilm").Film;
+        SeaBurst baker = new(23.0, 27.0, 60.0, Earth);
+
+        const double h = 0.01;
+        int crossings = 0;
+        for (int k = 1; k < film.Keys.Length - 1; k++)
+        {
+            double t = film.Keys[k].T * baker.Slowness;
+            if (t < 0.2) continue;
+
+            double before = (film.At(baker, t - h).TopMetres - film.At(baker, t - (3 * h)).TopMetres) / (2 * h);
+            double after = (film.At(baker, t + (3 * h)).TopMetres - film.At(baker, t + h).TopMetres) / (2 * h);
+            if (before < 20.0) continue;   // past the climb the rate crosses zero, where a ratio says nothing.
+
+            crossings++;
+            Assert.True(Math.Abs(after - before) < before * 0.08,
+                        $"the climb stepped from {before:F1} to {after:F1} m/s at the {t:F2} s key");
+        }
+
+        Assert.True(crossings >= 10, $"only {crossings} crossing(s) were in the climb");
+    }
+
     [Theory]
     [InlineData("BurstSurface.ksfilm")]
     [InlineData("BurstAir.ksfilm")]

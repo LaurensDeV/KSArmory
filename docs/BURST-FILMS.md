@@ -63,6 +63,18 @@ measured in game, which on the frame of the flash would be a hitch. The water pa
 **Keyframes are joined along the drift**, not faded into each other: each is looked up where the flow took it from
 or takes it to. Fading makes a cloud pulse between keyframes.
 
+**And the share of the way between two of them is a curve through the keys, not a straight line.** The keys are
+spaced in log time and a cloud decelerates, so a straight line gives each segment its own climb rate and the rate
+steps down at every key. Measured on the shallow water film, that step reached 42.5% of the rate in one frame at
+the 6.7 s key, and 24 to 41% across the whole of the first ten seconds, which reads as a column rising in pulses
+— worst on water, where the column slows hardest early, and hidden on the dry films because their first seconds
+are the analytic fireball rather than the film. `BurstFilm.Smoothed` reads a monotone cubic (Fritsch–Carlson)
+through the keys' heights instead, which is continuous in the rate as well as the height and, being
+shape-preserving, cannot bulge between two of them: the same crossings now step 0.0 to 2.6%. It is returned as a
+*share* rather than as a height because the shader mixes the two keyframe volumes by that same number, so
+smoothing the box alone would leave the field inside it stepping. The width and the drift ride that share, so
+they are smooth in the height's terms rather than in their own.
+
 ## Drawing it
 
 `KSArmoryBurstShade.comp` works out the sunlight reaching each part of each cloud, once a frame, into a coarse
