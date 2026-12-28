@@ -1074,8 +1074,11 @@ internal static class CloudPass
     //
     // Fifteen times what air does. A 20 kt front 3 km out deflects light by about 0.03 degrees, a
     // pixel, which is why the real one is only seen on high-speed film.
-    private const float ShockBend = 4.5f;
-    private const double ShockFaintest = 0.03;
+    // How far a front of the hardest kind would push the picture, which is what the strength is a share
+    // of. Scaled so a front still shaking the view is still bending it: a 20 kt at 11 kPa, which is the
+    // weakest BlastShake reports, moves the scene about a pixel and a half.
+    private const float ShockBend = 18.0f;
+    private const double ShockFaintest = 0.004;
 
     // How thick the front looks, as a share of how far it has got, and never less than this.
     private const double ShockShellShare = 0.03;
@@ -1102,7 +1105,10 @@ internal static class CloudPass
             if (!NuclearClouds.TryFront(i, out double3 burstEcl, out double3 up, out double front,
                                         out double chargeKg, out double overGround)) continue;
 
-            double strength = Math.Clamp(Warhead.LethalRadius(chargeKg) / front, 0.0, 1.0);
+            // How much density the front has piled up where it is now, which is what bends the light.
+            // Lethal radius over the front's stood in for it, and saturated: a megaton's front bent as
+            // hard 16 km out, at 7 kPa, as it did at 200 m and 21 MPa.
+            double strength = BlastWave.RefractiveStrength(chargeKg, front, NuclearClouds.AirRatioAt(i));
             // The column of a burst under water stands through its own front, which would bend pieces of it into the sky.
             if (NuclearClouds.IsUnderwater(i)) strength *= UnderwaterBend;
             if (strength <= ShockFaintest) continue;

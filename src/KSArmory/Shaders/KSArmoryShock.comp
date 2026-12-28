@@ -66,13 +66,39 @@ vec2 RingBend(vec2 uv)
     vec3 nearest = dir * along;
     float x = (length(centre - nearest) - radius) / max(width, 1.0);
     // Three widths is CloudPass.ShockBandWidths, which skips a front the camera is that far inside.
-    if (abs(x) > 3.0) return vec2(0.0);
+    // Tested again below, because the Mach stem moves the shell this measures from.
+    if (abs(x) > 4.0) return vec2(0.0);
 
     // Only what is above the ground; the rest is underground. The up vector's length past one is how
     // far over the ground the burst was, so an air burst's front is a sphere until it reaches it.
     vec3 up = normalize(pc.UpMode.xyz);
     float overGround = max(length(pc.UpMode.xyz) - 1.0, 0.0);
-    if (dot(nearest - centre, up) < -(overGround + width)) return vec2(0.0);
+    vec3 outFromBurst = nearest - centre;
+    float overBurst = dot(outFromBurst, up);
+    if (overBurst < -(overGround + width)) return vec2(0.0);
+
+    // THE MACH STEM. Past about 40 degrees of incidence the reflected front has caught the incident one
+    // and the two run on together as a wall standing on the ground, up to the triple point -- which is
+    // why a near-surface burst's front has a vertical skirt under its sphere rather than curving back
+    // down to the dirt. Sim/GroundReflection.cs carries the same two numbers for the damage it does.
+    const float MachOnset = 0.84;          // GroundReflection.MachOnset: ground range over burst height
+    const float TriplePointSlope = 0.1;    // GroundReflection.TriplePointSlope
+
+    float overGroundHere = overBurst + overGround;
+    float fromAxis = length(outFromBurst - up * overBurst);
+    float stemFrom = MachOnset * overGround;
+    float stemTop = TriplePointSlope * max(fromAxis - stemFrom, 0.0);
+
+    // The wall stands where the sphere meets the ground, and no lead over it is modelled: what is drawn
+    // is the shape the front takes, not a second speed for it.
+    float wall = sqrt(max((radius * radius) - (overGround * overGround), 0.0));
+
+    // Under the triple point the shell is that wall, over it the sphere, eased across so the two join.
+    float onWall = fromAxis > stemFrom && stemTop > 0.0
+                       ? 1.0 - smoothstep(0.6 * stemTop, stemTop, overGroundHere)
+                       : 0.0;
+    x = mix(x, (fromAxis - wall) / max(width, 1.0), onWall);
+    if (abs(x) > 3.0) return vec2(0.0);
 
     // And only where nothing in the scene stands in front of it.
     float deviceZ = texture(sceneDepth, uv).r;

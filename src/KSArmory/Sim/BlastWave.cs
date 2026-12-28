@@ -112,6 +112,26 @@ internal static class BlastWave
     }
 
     /// <summary>
+    /// How hard a front bends the light through it, against the hardest any front can: the excess
+    /// density it piles up, which is what a refractive index follows (Gladstone–Dale) rather than the
+    /// pressure. Rankine–Hugoniot puts that excess at 5x/(7+x) of the air's own for an overpressure x
+    /// times it, so it tends to five however hard the front — and it is nothing where there is no air.
+    ///
+    /// <para>The share of the air's pressure is the fit's own dimensionless ratio, so it needs no
+    /// ambient pressure: only the air's density, which is what there is to pile.</para>
+    /// </summary>
+    public static double RefractiveStrength(double chargeKg, double distanceMetres, double airDensityRatio,
+                                            double reflection = SurfaceReflection)
+    {
+        if (!(airDensityRatio > 0.0) || !double.IsFinite(airDensityRatio)) return 0.0;
+
+        double x = PeakOverpressurePascals(chargeKg, distanceMetres, 1.0, reflection);
+        if (!(x > 0.0)) return 0.0;
+
+        return Math.Clamp(airDensityRatio * x / (7.0 + x), 0.0, 1.0);
+    }
+
+    /// <summary>
     /// What is left of a front's overpressure <paramref name="sinceArrival"/> seconds after it
     /// passed, as a share of its peak: Friedlander's (1 - t/T) e^(-t/T) over the positive phase, and
     /// nothing after it.

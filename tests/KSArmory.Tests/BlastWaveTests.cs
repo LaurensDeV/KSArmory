@@ -153,4 +153,48 @@ public class BlastWaveTests
         Assert.True(BlastShove.Saturate(1.0e9, 640.0) < 640.0);
         Assert.Equal(0.5 * 640.0, BlastShove.Saturate(640.0, 640.0), 9);
     }
+    [Fact]
+    public void TheLightBendsByTheDensityTheFrontPilesUpAndNotByItsReach()
+    {
+        const double mt = 1.0e9;   // a megaton of TNT, in kg
+
+        // Lethal radius over the front's stood in for this and saturated: full strength at 200 m and
+        // 21 MPa, and still full strength 16 km out at 7 kPa.
+        Assert.True(BlastWave.RefractiveStrength(mt, 200.0, 1.0) > 0.9);
+        Assert.True(BlastWave.RefractiveStrength(mt, 16_000.0, 1.0) < 0.02,
+                    $"a 7 kPa front bent at {BlastWave.RefractiveStrength(mt, 16_000.0, 1.0):F3}");
+
+        // And it falls the whole way out rather than holding.
+        double was = 1.1;
+        foreach (double r in new[] { 200.0, 500.0, 1000.0, 3000.0, 6000.0, 16_000.0, 40_000.0 })
+        {
+            double now = BlastWave.RefractiveStrength(mt, r, 1.0);
+            Assert.True(now < was, $"the bend held at {now:F3} from {was:F3} at {r:F0} m");
+            was = now;
+        }
+    }
+
+    [Fact]
+    public void ThereIsNothingToBendWhereThereIsNoAirToPile()
+    {
+        const double mt = 1.0e9;
+        Assert.Equal(0.0, BlastWave.RefractiveStrength(mt, 1000.0, 0.0));
+
+        // Thin air piles proportionally less of itself.
+        double sea = BlastWave.RefractiveStrength(mt, 3000.0, 1.0);
+        Assert.Equal(sea * 0.1, BlastWave.RefractiveStrength(mt, 3000.0, 0.1), 6);
+    }
+
+    [Fact]
+    public void TheDrawnMachStemCarriesTheSameTwoNumbersAsTheDamageItDoes()
+    {
+        // KSArmoryShock.comp cannot reference GroundReflection, so the pair is written twice.
+        string shader = File.ReadAllText(Path.Combine(Root(), "src", "KSArmory", "Shaders", "KSArmoryShock.comp"));
+
+        Assert.Contains($"MachOnset = {GroundReflection.MachOnset:0.##}", shader);
+        Assert.Contains($"TriplePointSlope = {GroundReflection.TriplePointSlope:0.##}", shader);
+    }
+
+    private static string Root([System.Runtime.CompilerServices.CallerFilePath] string here = "")
+        => Path.Combine(Path.GetDirectoryName(here)!, "..", "..");
 }

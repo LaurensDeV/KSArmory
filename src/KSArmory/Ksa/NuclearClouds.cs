@@ -126,6 +126,10 @@ internal static class NuclearClouds
     public static bool TryNewest(out double ageSeconds, out double chargeKg)
         => TryNewest(out ageSeconds, out chargeKg, out _);
 
+    /// <summary>How thick the air one cloud went off in is, against sea level's: what its front has to pile up.</summary>
+    public static double AirRatioAt(int index)
+        => index >= 0 && index < _clouds.Count ? _clouds[index].AirRatio : 1.0;
+
     /// <summary>How dry one standing cloud's air was for condensation, in [0, 1].</summary>
     public static double DrynessAt(int index)
         => index >= 0 && index < _clouds.Count ? _clouds[index].Dryness : 0.0;

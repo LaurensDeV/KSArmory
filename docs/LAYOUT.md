@@ -423,7 +423,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `Shaders/Content/KSArmoryBurst.glsl` | what those two share: the film's layout, its keyframes joined along the drift, and the detail |
 | `Shaders/Content/KSArmoryAir.glsl` | the air and the weather in front of a cloud, shared by both marches |
 | `Volumes/*.ksfilm` | the films themselves, baked by `tools/burstsim/film.py` |
-| `Shaders/KSArmoryShock.comp` | the blast front's bend in the light — two dispatches, a copy of the scene and then each pixel written back from it at an offset where the ray grazes the front's shell |
+| `Shaders/KSArmoryShock.comp` | the blast front's bend in the light — two dispatches, a copy of the scene and then each pixel written back from it at an offset where the ray grazes the front's shell, which under the triple point is the Mach stem's wall rather than the sphere |
 | `Shaders/KSArmoryFireLight.comp` | a fireball's light on the craft and structures **KSA's light pre-pass dropped it from** -- that pass cuts a light beyond about 3 km before its intensity is counted, so a burst lit the ground round the pad and left the pad black. Read off what the pre-pass wrote, never re-voted; `docs/BLOCKED-ON-KSA.md` |
 | `Ksa/GroundRings.cs` | the targeting rings, ellipses and shaded patches to paint on the ground this frame, **anchored to the body they lie on** and put back into the ecliptic only when the pass records, as the scorch marks are. The only way a ring reaches the screen: the pass paints them with the cloud off too |
 | `Ksa/ScreenRings.cs` | circles painted **flat on the main view**, sky included and optionally broken into arcs, by the same pass — in the viewport's pixels from the UI pass, which reads the camera the frame renders with |
