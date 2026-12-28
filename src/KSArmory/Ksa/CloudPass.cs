@@ -1193,7 +1193,16 @@ internal static class CloudPass
                              RenderImage? weatherColour, RenderImage? weatherDistance, VkBuffer shadowFixed,
                              VkBuffer shadowFrame, object? shadows)
     {
-        for (int i = 0; i < NuclearClouds.Count; i++)
+        // It repaints KSA's ocean, which only the main view draws: in a camera window there is no water
+        // in the picture to repaint, and the depth buffer there holds the seabed, so nothing rejects it.
+        if (!ReferenceEquals(viewport, Program.MainViewport)) return;
+
+        Span<VkDescriptorSet> sets = stackalloc VkDescriptorSet[2];
+        Span<ByteSize32> offsets = stackalloc ByteSize32[1];
+        Span<VkImageMemoryBarrier2> one = stackalloc VkImageMemoryBarrier2[1];
+
+        int drawn = 0;
+        for (int i = 0; i < NuclearClouds.Count && drawn < MaxClouds; i++)
         {
             if (!NuclearClouds.TrySea(i, out SeaBurst sea, out double3 surfaceEcl, out double3 up, out double age,
                                       out double seaRadius) || age >= sea.WavesLast) continue;
@@ -1213,12 +1222,10 @@ internal static class CloudPass
                 Water = new float4((float)sea.LightInWater(age), (float)sea.CrackMetres(age), (float)sea.CrackShows(age), -1f),
             };
 
-            Span<VkDescriptorSet> sets = stackalloc VkDescriptorSet[2];
+            drawn++;
             sets[0] = Program.Instance.TextureSystem.DescriptorSet;
             sets[1] = Program.PlanetAtmosphereRenderer.GetAtmosphereLutsDescriptorSet(viewport.ShaderSlot);
-            Span<ByteSize32> offsets = stackalloc ByteSize32[1];
             offsets[0] = Program.Instance.ResourceFrameIndex * CloudShadowRenderData.DynamicUboStride;
-            Span<VkImageMemoryBarrier2> one = stackalloc VkImageMemoryBarrier2[1];
 
             using (commandBuffer.TagRegion(GpuTag))
             using (commandBuffer.TagRegion(SeaTag))

@@ -58,7 +58,7 @@ internal sealed partial class Ui
                 if (_config.BurstDepthMetres > 0f && _config.BurstHeightMetres <= 0f)
                 {
                     BurstVolumes.Want(wet: true);
-                    ImGui.TextDisabled(_config.BurstDepthMetres < SeaBurst.LeastDepth(kt)
+                    ImGui.TextDisabled(_config.BurstDepthMetres <= SeaBurst.LeastDepth(kt)
                                            ? $"  under {SeaBurst.LeastDepth(kt):F0} m it breaks straight through, as a surface burst"
                                            : new SeaBurst(kt, _config.BurstDepthMetres, _config.BurstDepthMetres,
                                                           Medium.StandardGravity) is { Domes: true } deep

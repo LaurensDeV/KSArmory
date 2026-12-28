@@ -55,7 +55,8 @@ internal static class BurstVolumes
     private const int ShadeGroup = 8;
     private const int ShadeGroupTall = 4;
 
-    private const int ViewsPerFrame = 4;
+    // KSA builds four secondary viewports and renders the main one after them, so five can record in a frame.
+    private const int ViewsPerFrame = 5;
 
     /// <summary>One burst as the shaders read it, std430: <c>Burst</c> in <c>Content/KSArmoryBurst.glsl</c>.</summary>
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
