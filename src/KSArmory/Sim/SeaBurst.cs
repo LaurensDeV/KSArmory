@@ -113,9 +113,17 @@ public readonly record struct SeaBurst(double Kilotons, double Depth, double Wat
     /// <summary>How far out the middle of the train is (m).</summary>
     public double TrainAt(double age) => WaveStart + (GroupSpeed * Math.Max(age, 0.0));
 
-    /// <summary>How far the train reaches either side of its middle (m). It gathers crests as it goes.</summary>
+    /// <summary>
+    /// How far the train reaches either side of its middle (m). A nuclear burst raises a broad band of
+    /// wavelengths at once and the long ones outrun the short, so the packet stretches in step with how far
+    /// it has run rather than with the root of its age: at 10 km out there are crests enough to count.
+    /// </summary>
     public double TrainHalfWidth(double age)
-        => 0.45 * WaveLength * (1.0 + (0.16 * Math.Sqrt(Math.Max(age, 0.0) * CrestSpeed / WaveLength)));
+        => (0.45 * WaveLength) + (Spreads * (TrainAt(age) - WaveStart));
+
+    // How much of the distance run the packet stretches by. A first crest 10 km out then has about nine
+    // behind it, which is what the Crossroads and Wigwam photographs show.
+    private const double Spreads = 0.35;
 
     /// <summary>How far through the train's crests a place is (rad): zero on the first.</summary>
     public double WavePhase(double range, double age) => WaveNumber * (range - CrestAt(age));
@@ -126,6 +134,49 @@ public readonly record struct SeaBurst(double Kilotons, double Depth, double Wat
     /// <summary>How much of them there is, from 0 to 1: they rise as the water heaves up, and are let go at the end.</summary>
     public double WavesRisen(double age)
         => Math.Clamp(age / (2.0 * Slowness), 0.0, 1.0) * Math.Clamp((WavesLast - age) / (0.2 * WavesLast), 0.0, 1.0);
+
+    /// <summary>How long one of the largest waves takes to pass (s).</summary>
+    public double WavePeriod => WaveLength / Math.Max(CrestSpeed, 1.0e-6);
+
+    /// <summary>
+    /// How far across the hole blown in the sea reaches (m): Crossroads Baker's stood about 600 m across,
+    /// which is 0.4 of that burst's wavelength. The two are the same length because the hole is what sets
+    /// the first wave.
+    /// </summary>
+    public double CraterRadius => 0.4 * WaveLength;
+
+    /// <summary>
+    /// How deep the hole stands at its middle (m). It is the trough the first crest came out of, so it is
+    /// that crest's own height at the rim — which for Baker is 28.7 m, against 28 m measured 300 m out.
+    /// </summary>
+    public double CraterDepth => WaveHeight(CraterRadius);
+
+    /// <summary>
+    /// How much of the hole there is, from nothing up to one and back. The hole and the wave fall under the
+    /// same gravity, so its life is a fixed share of a wave period whatever the yield or the body — which is
+    /// also what lets <c>KSArmorySea.comp</c> read the clock off how far the first crest has run.
+    /// </summary>
+    public double CraterShows(double age)
+    {
+        double p = Math.Max(age, 0.0) / (DeepestAt * WavePeriod);
+        return p <= 0.0 ? 0.0 : p * Math.Exp(1.0 - p);
+    }
+
+    // Wave periods to the hole's deepest. Baker's was open about ten seconds of a 32 s period.
+    private const double DeepestAt = 0.12;
+
+    /// <summary>
+    /// The hole and the rim thrown out of it, as a share of <see cref="CraterDepth"/>: one deep at the middle,
+    /// level at the rim radius, and standing 0.135 proud a root of two further out, where the water went.
+    /// </summary>
+    public static double Bowl(double overRadius)
+    {
+        double u = Math.Max(overRadius, 0.0);
+        return ((u * u) - 1.0) * Math.Exp(-u * u);
+    }
+
+    /// <summary>How far out the hole still moves the sea (m): past this <see cref="Bowl"/> is under a part in 500.</summary>
+    public double CraterReach => 2.6 * CraterRadius;
 
     /// <summary>How far out the first crest has got (m), which <see cref="WavePhase"/> is measured from.</summary>
     public double CrestAt(double age) => WaveStart + (CrestSpeed * Math.Max(age, 0.0));
@@ -172,18 +223,21 @@ public readonly record struct SeaBurst(double Kilotons, double Depth, double Wat
         => age < 0.0 ? 0.0 : 90.0 * Math.Exp(-ScaledDepth / 9.0) * Math.Exp(-age / (0.05 * Math.Sqrt(Cube)));
 
     /// <summary>
-    /// How high the sea stands over its own level (m), a distance out and an age on.
+    /// How high the sea stands over its own level (m), a distance out and an age on: the hole the burst
+    /// blows and closes, and the train of waves running out of it.
     /// <c>KSArmorySea.comp</c> draws the same expression.
     /// </summary>
     public double SurfaceAt(double range, double age)
     {
         if (!(age > 0.0) || age > WavesLast || !(range >= 0.0)) return 0.0;
 
-        double off = (range - TrainAt(age)) / TrainHalfWidth(age);
-        if (Math.Abs(off) > 3.0) return 0.0;
+        double hole = CraterDepth * CraterShows(age) * Bowl(range / Math.Max(CraterRadius, 1.0e-6));
 
-        return 0.5 * WaveHeight(range) * Math.Exp(-off * off) * Peaked(WavePhase(range, age))
-               * WavesRisen(age);
+        double off = (range - TrainAt(age)) / TrainHalfWidth(age);
+        if (Math.Abs(off) > 3.0) return hole;
+
+        return hole + (0.5 * WaveHeight(range) * Math.Exp(-off * off) * Peaked(WavePhase(range, age))
+                       * WavesRisen(age));
     }
 
     /// <summary>One wave, two from trough to crest and level on average, narrower at the crest as one in shallow water is.</summary>

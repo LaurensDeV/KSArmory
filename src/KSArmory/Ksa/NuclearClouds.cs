@@ -1255,7 +1255,10 @@ internal static class NuclearClouds
         Log.Info($"nuclear burst under the sea on {body.Id}: {sea.Kilotons:F2} kt {depth:F0} m down in {waterDepth:F0} m of water, "
                  + (sea.Domes ? "a dome and plumes" : "a hollow column") + $" to {sea.TopMetres:F0} m, a surge to "
                  + $"{sea.SurgeMetres:F0} m, {sea.AirShare:P0} of it into the air");
-        Log.Info($"  waves {sea.WaveLength:F0} m long at {sea.CrestSpeed:F0} m/s, {sea.WaveHeight(1000.0):F1} m high 1 km out");
+        Log.Info($"  a hole {2.0 * sea.CraterRadius:F0} m across and {sea.CraterDepth:F0} m deep at "
+                 + $"{0.12 * sea.WavePeriod:F1} s, then waves {sea.WaveLength:F0} m long at {sea.CrestSpeed:F0} m/s, "
+                 + $"{sea.WaveHeight(1000.0):F1} m high 1 km out, the train {2.0 * sea.TrainHalfWidth(120.0):F0} m "
+                 + "across two minutes on");
     }
 
     // A burst's share in the air below this many thresholds is a sound nobody hears.

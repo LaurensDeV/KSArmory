@@ -87,10 +87,38 @@ float Peaked(float phase) { return (exp(2.0 * (cos(phase) - 1.0)) - 0.3085) * 2.
 
 float HeightThere(float r) { return min(pc.Wave.x / max(r, 1.0), pc.Wave.y); }
 
+// THE HOLE THE BURST BLOWS IN THE SEA and the rim thrown out of it: SeaBurst.Bowl, CraterRadius and
+// CraterShows. Its clock is read off how far the first crest has run, because the hole and the wave fall
+// under the same gravity -- so their ratio is fixed whatever the yield or the body -- and the push constants
+// are full at the 128 bytes Vulkan promises, with no room for a time of their own.
+const float Tau = 6.28318531;
+const float DeepestAt = 0.12;
+const float RimShare = 0.1353;   // how far the rim stands proud, as a share of the hole's depth
+
+float CraterRadius() { return 0.4 * Tau / max(pc.Wave.z, 1.0e-9); }
+float CraterReach()  { return 2.6 * CraterRadius(); }
+
+float CraterShows()
+{
+    float waveStart = 0.08 * Tau / max(pc.Wave.z, 1.0e-9);
+    float p = max(pc.Wave.w - waveStart, 0.0) * pc.Wave.z / (Tau * DeepestAt);
+    return p <= 0.0 ? 0.0 : p * exp(1.0 - p);
+}
+
+float Bowl(float overRadius)
+{
+    float u = max(overRadius, 0.0);
+    return (u * u - 1.0) * exp(-u * u);
+}
+
+float CraterDeep() { return HeightThere(CraterRadius()) * CraterShows(); }
+
 float Surface(float r)
 {
+    float hole = CraterDeep() * Bowl(r / CraterRadius());
+
     float held = Envelope(r);
-    return held <= 0.0 ? 0.0 : 0.5 * HeightThere(r) * held * Peaked(pc.Wave.z * (r - pc.Wave.w));
+    return held <= 0.0 ? hole : hole + 0.5 * HeightThere(r) * held * Peaked(pc.Wave.z * (r - pc.Wave.w));
 }
 
 float Hash(vec2 p)
@@ -195,15 +223,20 @@ void main()
     // The stretch of the ray between the highest crest and the lowest trough there can be.
     float inner = max(pc.Train.x - 3.0 * pc.Train.y, 1.0);
     float outer = pc.Train.x + 3.0 * pc.Train.y;
-    float most = 0.5 * Crest * HeightThere(inner) * pc.Train.z + 0.01;
+    float deep = CraterDeep();
+    float most = max(0.5 * Crest * HeightThere(inner) * pc.Train.z, RimShare * deep) + 0.01;
+
+    // The hole goes further below the sea than any crest stands over it, so the far end of the ray is
+    // its own bound rather than a multiple of the near one.
+    float least = max(1.5 * most, 1.2 * deep);
 
     vec2 crest, trough;
     if (!Crossing(eye, ahead, most, crest)) return;
     float from = eye.z < most ? 0.0 : max(crest.x, 0.0);
-    float to = Crossing(eye, ahead, -1.5 * most, trough) && trough.x > 0.0 ? trough.x : crest.y;
+    float to = Crossing(eye, ahead, -least, trough) && trough.x > 0.0 ? trough.x : crest.y;
     if (to <= from) return;
 
-    float reach = max(outer, max(pc.Train.w * 1.3, pc.Water.y * 1.3));
+    float reach = max(max(outer, CraterReach()), max(pc.Train.w * 1.3, pc.Water.y * 1.3));
     vec2 near = eye.xy + ahead.xy * from;
     vec2 far = eye.xy + ahead.xy * to;
     vec2 along = far - near;

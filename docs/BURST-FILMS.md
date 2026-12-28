@@ -149,6 +149,30 @@ from solid to nothing is drawn as a flight of steps, and no reading off centre h
 **A surge's detail spreads evenly from the middle** (`SurgeSpread`) and not along the baked drift. The drift changes
 sharply across the front, which squeezes the lumps into rings.
 
+**The sea itself is not the film: `KSArmorySea.comp` repaints KSA's ocean from `SeaBurst.SurfaceAt`.** There are two
+terms, and for a long time only the second was there — which measured, with the world paused and the burst cleared in
+place, as **0.0% of the near water changed** by a megaton burst 1.6 km away.
+
+**The hole.** The water is thrown out and the sea closes on it. Its radius is 0.4 of the wavelength, which is Baker's
+measured 600 m across, and the two are one length because the hole is what sets the first wave. Its depth is that
+first crest's own height at the rim, `WaveHeight(CraterRadius)` — 28.3 m for Baker against 28 m measured 300 m out —
+so the hole and the train join without a second calibration. `Bowl` is its shape: one deep at the middle, level at the
+rim, and 0.135 proud a root of two further out, where the water went. `CraterShows` opens and closes it over a fixed
+share of a **wave period**, because the hole and the wave fall under the same gravity, so that share is the same
+whatever the yield or the body. That is also what lets the shader read the clock off how far the first crest has run
+(`pc.Wave.w`): the push constants are full at the 128 bytes Vulkan promises, so there is no room for a time of its own,
+and deriving one from the wave is exact rather than a stand-in.
+
+**The train.** `TrainHalfWidth` stretches in step with how far the packet has run rather than with the root of its age.
+A burst raises a broad band of wavelengths at once and the long ones outrun the short, so the packet spreads with
+distance; as the root of age it held about one crest however far it went, which is why the sea read as a single ring.
+Baker's train is 2.1 km across two minutes on and holds seven crests by 500 s. What it does not change is the peak
+height, which is `WaveHeightTimesRange`'s measured law — so a wider train shows more crests rather than more water.
+
+**What that leaves.** The hole reaches 2.6 radii and no further, so from much over a surge away there is nothing of it
+in the picture, which is right. And the yields whose waves are tall enough to read at range are the ones whose base
+surge is still covering the sea when the train gets there: a megaton burst's sea is under its own surge at 200 s.
+
 `Shaders/KSArmorySea.comp` draws the sea it disturbs, over the ocean KSA has already drawn: each ray is met with the
 heaved surface, and the ocean is read from where that water lay at rest. It adds the white disc the shock lifts, the
 foam where the column stood, and for a few frames the fireball's light in the water. KSA's own ocean is not touched, so

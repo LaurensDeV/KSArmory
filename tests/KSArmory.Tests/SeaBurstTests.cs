@@ -20,6 +20,71 @@ public class SeaBurstTests
 
     private static BurstFilm FilmOf(in SeaBurst sea) => (sea.Domes ? Deep : Shallow).Value.Film;
 
+    [Fact]
+    public void TheHoleIsTheTroughTheFirstCrestCameOutOf()
+    {
+        // Baker's hole stood about 600 m across and its first wave 28 m high 300 m out. The two are one
+        // measurement: the crest is what came out of the hole, so the depth is read off the same law.
+        Assert.InRange(Baker.CraterRadius, 250.0, 350.0);
+        Assert.InRange(Baker.CraterDepth, 22.0, 35.0);
+        Assert.Equal(Baker.WaveHeight(Baker.CraterRadius), Baker.CraterDepth, 6);
+    }
+
+    [Fact]
+    public void TheHoleOpensAndTheSeaClosesOnIt()
+    {
+        double period = Baker.WavePeriod;
+        Assert.InRange(period, 20.0, 50.0);
+
+        Assert.Equal(0.0, Baker.CraterShows(0.0));
+        Assert.Equal(1.0, Baker.CraterShows(0.12 * period), 6);          // deepest
+        Assert.True(Baker.CraterShows(0.6 * period) < 0.1,
+                    $"the hole was still {Baker.CraterShows(0.6 * period):F2} open after half a period");
+
+        // Deepest, the middle is down by the whole depth and the rim stands proud of the sea.
+        double deepest = 0.12 * period;
+        Assert.Equal(-Baker.CraterDepth, Baker.CraterDepth * Baker.CraterShows(deepest) * SeaBurst.Bowl(0.0), 6);
+        Assert.True(SeaBurst.Bowl(Math.Sqrt(2.0)) > 0.13, "the rim should stand proud of the sea");
+        Assert.True(Math.Abs(SeaBurst.Bowl(2.6)) < 0.01, "past its reach the hole should move nothing");
+    }
+
+    [Fact]
+    public void ThePullSetsTheHolesClockAndTheYieldDoesNot()
+    {
+        // The hole and the wave fall under the same gravity, so the share of a period it lives for is the
+        // same whatever the yield or the body -- which is what KSArmorySea.comp reads its clock off.
+        foreach (SeaBurst sea in new[] { Baker, Wahoo, new SeaBurst(1000.0, 60.0, 2700.0, G),
+                                         new SeaBurst(23.0, 27.0, 60.0, 1.62) })
+        {
+            Assert.Equal(1.0, sea.CraterShows(0.12 * sea.WavePeriod), 6);
+        }
+    }
+
+    [Fact]
+    public void TheSeaAtTheMiddleIsDownBeforeTheTrainHasLeft()
+    {
+        double deepest = 0.12 * Baker.WavePeriod;
+        double middle = Baker.SurfaceAt(1.0, deepest);
+        Assert.True(middle < -0.5 * Baker.CraterDepth,
+                    $"the sea at the middle stood at {middle:F1} m, not in a hole");
+
+        // And long after, it is back at its own level.
+        Assert.InRange(Baker.SurfaceAt(1.0, 3.0 * Baker.WavePeriod), -1.0, 1.0);
+    }
+
+    [Fact]
+    public void TheTrainStretchesWithHowFarItHasRun()
+    {
+        // A packet that widens as the root of its age holds about one crest however far it goes; the long
+        // waves outrunning the short is what puts a train of them on the sea.
+        double near = Baker.TrainHalfWidth(20.0);
+        double far = Baker.TrainHalfWidth(500.0);
+        Assert.True(far > 4.0 * near, $"the train went from {near:F0} m to {far:F0} m half width");
+
+        int crests = (int)(2.0 * far / Baker.WaveLength);
+        Assert.True(crests >= 6, $"only {crests} crest(s) in the train 500 s on");
+    }
+
     // How far across the mist is at its foot, over every bearing, from the density's own blocks: eight bytes to
     // sixteen cells, the first the most in them.
     private static double SurgeAcross(in SeaBurst sea, double age)
