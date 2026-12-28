@@ -72,6 +72,7 @@ internal static class BurstVolumes
         public float4 Fire;
         public float4 Look;
         public float4 Drift;
+        public float4 Dust;
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -467,6 +468,13 @@ internal static class BurstVolumes
                               tint * (float)Math.Clamp(burst.Fade * 3.0, 0.0, 1.0), (float)burst.StemShare),
             Drift = new float4((float)frame.LogTime, burst.Sea is not null ? 2f : burst.Water ? 1f : 0f,
                                (float)(film.Keys[frame.From].Half / film.Keys[frame.From].High), (float)worn),
+
+            // Nothing lifts off water, and a burst too high for its wind to reach the ground lifts nothing
+            // either -- BlastWave.DustReachMetres is already zero there, so the shader needs no second test.
+            Dust = burst.Sea is not null || burst.Water
+                       ? default
+                       : new float4((float)burst.FrontMetres, (float)burst.Age, (float)burst.DustReachMetres,
+                                    (float)burst.SoundMetresPerSecond),
         };
     }
 

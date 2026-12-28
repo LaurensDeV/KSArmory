@@ -112,6 +112,58 @@ internal static class BlastWave
     }
 
     /// <summary>
+    /// How hard the wind behind a front has to blow to pick the ground up and carry it, in pascals.
+    /// Set so the dust reaches the one-psi overpressure contour, which is about where the ring ends in
+    /// the test films: 6.9 kPa over sea-level air leaves 166 Pa of wind behind it.
+    /// </summary>
+    public const double DustLiftPascals = 166.0;
+
+    /// <summary>
+    /// How far from the burst the wind can still lift the surface, in metres — the slant distance at
+    /// which <see cref="PeakWindPascals"/> falls to <see cref="DustLiftPascals"/>. It shrinks in thin
+    /// air, because the same overpressure ratio there is less pressure and so less wind.
+    /// </summary>
+    public static double DustLiftRadiusMetres(double chargeKg, double ambientPascals = SeaLevelPascals,
+                                              double reflection = SurfaceReflection)
+    {
+        if (!(chargeKg > 0.0) || !(ambientPascals > 0.0)) return 0.0;
+
+        double Wind(double r) => PeakWindPascals(PeakOverpressurePascals(chargeKg, r, ambientPascals, reflection),
+                                                 ambientPascals);
+
+        // The fit falls monotonically, so one bisection answers; a metre in is always over the threshold
+        // for any charge that could raise a cloud, and a thousand cube roots out never is.
+        double near = 1.0;
+        double far = 1000.0 * Math.Cbrt(reflection * chargeKg);
+        if (Wind(near) < DustLiftPascals) return 0.0;
+        if (Wind(far) > DustLiftPascals) return far;
+
+        for (int i = 0; i < 40; i++)
+        {
+            double mid = 0.5 * (near + far);
+            if (Wind(mid) > DustLiftPascals) near = mid; else far = mid;
+        }
+
+        return 0.5 * (near + far);
+    }
+
+    /// <summary>
+    /// And how far out along the ground that is, for a burst <paramref name="burstHeightMetres"/> over it.
+    /// A front reaches the ground having travelled the slant distance, so a burst higher than
+    /// <see cref="DustLiftRadiusMetres"/> never lifts anything — which is why an air burst's ring is
+    /// smaller than a surface burst's of the same yield, with nothing having to say so.
+    /// </summary>
+    public static double DustReachMetres(double chargeKg, double burstHeightMetres,
+                                         double ambientPascals = SeaLevelPascals,
+                                         double reflection = SurfaceReflection)
+    {
+        double slant = DustLiftRadiusMetres(chargeKg, ambientPascals, reflection);
+        double high = Math.Max(burstHeightMetres, 0.0);
+
+        return slant <= high ? 0.0 : Math.Sqrt((slant * slant) - (high * high));
+    }
+
+    /// <summary>
     /// How hard a front bends the light through it, against the hardest any front can: the excess
     /// density it piles up, which is what a refractive index follows (Gladstone–Dale) rather than the
     /// pressure. Rankine–Hugoniot puts that excess at 5x/(7+x) of the air's own for an overpressure x

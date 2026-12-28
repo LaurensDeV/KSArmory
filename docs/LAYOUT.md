@@ -417,7 +417,7 @@ assembly, so a `using KSA;` under `Sim/` fails the test build. It also means a n
 | `Ksa/BurstVolumes.cs` | those films on the graphics card: unpacked on a background thread when a nuclear weapon is first crewed, uploaded once, and what the two burst shaders are handed each frame |
 | `Shaders/KSArmoryCloud.comp` | the march: every nuclear cloud into a layer this frame, jittered by the frame number, lit through KSA's own atmosphere header (`Ksa/CoreShaderInclude.cs`) |
 | `Shaders/KSArmoryCloudResolve.comp` | that layer blended with last frame's history where it now lies on screen, and composited into the scene |
-| `Shaders/KSArmoryBurst.comp` | the simulated cloud: marches a film, carves its skin finer than its cells and lights it, into the same layer as `KSArmoryCloud.comp` |
+| `Shaders/KSArmoryBurst.comp` | the simulated cloud: marches a film, carves its skin finer than its cells and lights it, into the same layer as `KSArmoryCloud.comp` | It also marches the **ring of dust** the front lifts off the ground, on `MistAlong`'s pattern — near half before the column so the wall hides its foot, far half after — bounded to a cylinder as wide as the front has reached and a slab over it, 18 slices, 0.02 ms on a megaton filling the lower frame.
 | `Shaders/KSArmoryBurstShade.comp` | the sunlight reaching each part of each simulated cloud, once a frame, into a coarse volume the march reads |
 | `Shaders/KSArmorySea.comp` | the sea a burst under water disturbs, laid over KSA's own: its waves, the white disc the shock lifts, foam, and the fireball's light in the water |
 | `Shaders/Content/KSArmoryBurst.glsl` | what those two share: the film's layout, its keyframes joined along the drift, and the detail |

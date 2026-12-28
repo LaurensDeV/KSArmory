@@ -914,7 +914,8 @@ internal static class NuclearClouds
     public readonly record struct Standing(double3 GroundEcl, double3 UpEcl, double3 DownwindEcl, double BodyRadius,
                                            double Kilotons, double Age, double Height, double AirRatio, double Gravity,
                                            double Fade, double StemShare,
-                                           double Dryness, bool Water, int Serial, SeaBurst? Sea);
+                                           double Dryness, bool Water, int Serial, SeaBurst? Sea,
+                                           double FrontMetres, double DustReachMetres, double SoundMetresPerSecond);
 
     /// <summary>One standing cloud by index, in the order they were made.</summary>
     public static bool TryBurst(int index, out Standing burst)
@@ -935,7 +936,11 @@ internal static class NuclearClouds
             burst = new Standing(cloud.Body.GetPositionEcl() + cloud.GroundCcf.Transform(toCce),
                                  cloud.Up.Transform(toCce), cloud.Downwind.Transform(toCce), cloud.Body.MeanRadius,
                                  cloud.Kilotons, cloud.Age, cloud.Height, cloud.AirRatio, cloud.Gravity,
-                                 cloud.Fade, shape.StemShare, cloud.Dryness, cloud.Water, cloud.Serial, cloud.Sea);
+                                 cloud.Fade, shape.StemShare, cloud.Dryness, cloud.Water, cloud.Serial, cloud.Sea,
+                                 cloud.Front.Radius(cloud.Age),
+                                 BlastWave.DustReachMetres(cloud.AirChargeKg, Math.Max(cloud.Height, 0.0),
+                                                           cloud.BurstAir.Pascals),
+                                 cloud.SoundMetresPerSecond);
             return Vec.IsFinite(burst.GroundEcl) && Vec.IsFinite(burst.UpEcl) && Vec.IsFinite(burst.DownwindEcl);
         }
         catch

@@ -195,6 +195,51 @@ public class BlastWaveTests
         Assert.Contains($"TriplePointSlope = {GroundReflection.TriplePointSlope:0.##}", shader);
     }
 
+    [Fact]
+    public void DustIsLiftedOutToAboutTheOnePsiContour()
+    {
+        // Where the ring ends in the test films. A kiloton at the ground reaches 1 psi about 1.5 km
+        // out, as the top of this file pins, so the cube root carries that to 4.1 km at 20 kt and
+        // 15 km at a megaton.
+        double twenty = BlastWave.DustLiftRadiusMetres(20.0 * OneKilotonKg);
+        double megaton = BlastWave.DustLiftRadiusMetres(1000.0 * OneKilotonKg);
+
+        Assert.InRange(twenty, 3500.0, 5500.0);
+        Assert.InRange(megaton, 12_000.0, 20_000.0);
+
+        // And it is a scaled distance like everything else here: fifty times the charge, 3.7 times out.
+        Assert.Equal(Math.Cbrt(50.0), megaton / twenty, 1);
+
+        // And the threshold is the wind, so the radius is where the wind is that strong.
+        double wind = BlastWave.PeakWindPascals(BlastWave.PeakOverpressurePascals(20.0 * OneKilotonKg, twenty));
+        Assert.Equal(BlastWave.DustLiftPascals, wind, 1);
+    }
+
+    [Fact]
+    public void ThinnerAirLiftsLessAndNoAirLiftsNothing()
+    {
+        const double kg = 20.0 * OneKilotonKg;
+
+        double sea = BlastWave.DustLiftRadiusMetres(kg);
+        double high = BlastWave.DustLiftRadiusMetres(kg, 0.25 * BlastWave.SeaLevelPascals);
+        Assert.True(high < sea, $"thin air reached {high:F0} m against {sea:F0}");
+        Assert.Equal(0.0, BlastWave.DustLiftRadiusMetres(kg, 0.0));
+    }
+
+    [Fact]
+    public void ABurstHigherThanItsWindCanReachLiftsNothing()
+    {
+        const double kg = 20.0 * OneKilotonKg;
+        double slant = BlastWave.DustLiftRadiusMetres(kg);
+
+        // The front reaches the ground having travelled the slant distance, so the ring shrinks with
+        // height and closes entirely once the burst is further up than the wind carries.
+        Assert.Equal(slant, BlastWave.DustReachMetres(kg, 0.0), 1);
+        Assert.True(BlastWave.DustReachMetres(kg, 0.5 * slant) < 0.9 * slant);
+        Assert.Equal(0.0, BlastWave.DustReachMetres(kg, slant + 1.0));
+        Assert.Equal(0.0, BlastWave.DustReachMetres(kg, 10.0 * slant));
+    }
+
     private static string Root([System.Runtime.CompilerServices.CallerFilePath] string here = "")
         => Path.Combine(Path.GetDirectoryName(here)!, "..", "..");
 }

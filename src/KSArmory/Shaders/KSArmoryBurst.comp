@@ -200,6 +200,121 @@ float OnScene(Burst b, vec3 world, float jitter)
     return exp(-min(tau * b.Fire.z * 0.2, 20.0));
 }
 
+// THE RING OF DUST the front lifts off the ground and drives out ahead of the cloud: a low wall,
+// densest at the front and climbing and thinning behind it, which is the dust racing across the
+// desert in every film of a tower shot. How far out the wind can still pick the ground up is
+// BlastWave.DustReachMetres, carried in b.Dust, so an air burst's ring is smaller than a surface
+// burst's of the same yield and one high enough has none at all.
+// How high the wall stands at the front, as a share of how far the wind reaches -- so it is a scaled
+// length like everything else about a blast, 161 m at 20 kt against 525 at a megaton. Not the stem's
+// radius, which the film reports as nothing for a surface burst.
+const float DustWallInReach = 0.035;
+const float DustClimbPerSecond = 0.30;
+const float DustSettleSeconds = 14.0;
+const float DustLifeSeconds = 60.0;
+const float DustThickness = 0.009;
+const vec3 DustColour = vec3(0.42, 0.31, 0.20);
+
+bool Dusty(Burst b) { return b.Dust.z > 0.0 && b.Dust.x > 0.0 && b.Dust.w > 0.0 && b.Dust.y < DustLifeSeconds; }
+
+// How far over the ground a point in the film's axes is: the ground falls away as the square of how
+// far out it is, which over a ring kilometres across is metres and over the cloud is not.
+float OverGround(Burst b, vec3 p) { return p.z + dot(p.xy, p.xy) * b.Centre.w; }
+
+float DustAt(Burst b, vec3 p)
+{
+    float front = b.Dust.x;
+    float reach = b.Dust.z;
+    float stands = DustWallInReach * reach;
+    float r = length(p.xy);
+    if (r > min(front, reach)) return 0.0;
+
+    float y = OverGround(b, p);
+    if (y < -0.6 * stands) return 0.0;
+
+    // Seconds since the front passed this radius, and how hard it hit here.
+    float since = (front - r) / b.Dust.w;
+    float strong = 1.0 - smoothstep(0.35 * reach, reach, r);
+
+    // Inside the column's own footprint the stem is the dust.
+    float column = max(b.Look.y, 1.0);
+    float clear = smoothstep(0.8 * column, 1.6 * column, r);
+
+    // Low at the very front, where the wind has only just begun to lift it, piling up in the first
+    // second behind it and then climbing. A wall as tall at its leading edge as behind it is a
+    // cushion with a cut rim.
+    float piling = 0.25 + 0.75 * (1.0 - exp(-since / 0.8));
+    float h = min(stands * piling * (1.0 + since * DustClimbPerSecond), 3.0 * stands);
+    float wall = 0.30 + 0.70 * exp(-since / 1.2);
+    float edge = smoothstep(0.0, 1.5 * stands, front - r);
+
+    float dust = strong * clear * wall * edge * exp(-since / DustSettleSeconds);
+    if (dust < 0.002 || y > 2.0 * h) return 0.0;
+
+    // Billowed, with a lumpy top rather than a lid: the noise decides how high it reaches here, so
+    // the crest is a row of boils.
+    float n = Lumps(p * (12.0 / reach) + vec3(b.Dust.y * 0.15));
+    float crest = h * (0.25 + 3.0 * max(n - 0.30, 0.0));
+
+    return dust * smoothstep(0.25, 0.55, n) * (1.0 - smoothstep(0.55 * crest, crest, max(y, 0.0)));
+}
+
+// Where the ray is inside the ring at all: a cylinder as wide as the front has reached, and a slab
+// from a little under the ground to over the tallest the wall may stand.
+vec2 DustSpan(Burst b, vec3 eye, vec3 ahead, float sceneT)
+{
+    float outer = min(b.Dust.x, b.Dust.z);
+    float stands = DustWallInReach * b.Dust.z;
+    float low = -0.7 * stands;
+    float high = 6.5 * stands;
+
+    float s0 = 0.0;
+    float s1 = sceneT;
+    if (abs(ahead.z) > 1.0e-6)
+    {
+        float a = (low - eye.z) / ahead.z;
+        float c = (high - eye.z) / ahead.z;
+        s0 = max(s0, min(a, c));
+        s1 = min(s1, max(a, c));
+    }
+    else if (eye.z < low || eye.z > high) return vec2(0.0);
+
+    float qa = dot(ahead.xy, ahead.xy);
+    float qb = dot(eye.xy, ahead.xy);
+    float qc = dot(eye.xy, eye.xy) - outer * outer;
+    float disc = (qb * qb) - (qa * qc);
+    if (disc <= 0.0 || qa < 1.0e-12) return vec2(0.0);
+
+    float root = sqrt(disc);
+    return vec2(max(s0, (-qb - root) / qa), min(s1, (-qb + root) / qa));
+}
+
+vec4 DustAlong(Burst b, vec3 eye, vec3 ahead, vec2 span, float jitter, vec3 sun, vec3 sky)
+{
+    vec4 got = vec4(0.0, 0.0, 0.0, 1.0);
+    if (span.y <= span.x) return got;
+
+    const int Slices = 18;
+    float each = (span.y - span.x) / float(Slices);
+    for (int i = 0; i < Slices; i++)
+    {
+        vec3 p = eye + ahead * (span.x + (float(i) + jitter) * each);
+        float d = DustAt(b, p);
+        if (d <= 0.0) continue;
+
+        // Higher dust sees more of the sun; the wall's foot is in its own shade.
+        float lit1 = mix(0.35, 1.0, clamp(OverGround(b, p) / max(DustWallInReach * b.Dust.z, 1.0), 0.0, 1.0));
+        float a = 1.0 - exp(-d * each * DustThickness);
+        // A wall of dust shades itself, so it takes far less of the sky than a thin cloud does: at the
+        // full sky term it read as fog rather than as the ground in the air.
+        got.rgb += DustColour * (sun * (BurstSun * 0.055 * lit1) + sky * (BurstSky * 0.30)) * (a * got.a);
+        got.a *= 1.0 - a;
+        if (got.a < 0.02) break;
+    }
+
+    return got;
+}
+
 // THE MIST A FRONT LEAVES IN DAMP AIR over a burst under water: a dome at first, then a shell, and last a ring
 // round the column as it lifts off the sea and opens at the top.
 float Mist(Burst b, vec3 p)
@@ -328,6 +443,27 @@ void main()
         depthSum = middle * (1.0 - near1.a);
         depthWeight = 1.0 - near1.a;
         lets = near1.a;
+    }
+
+    // The ring's near half goes in front of the column and its far half behind, so the wall between
+    // the camera and the stem hides the stem's foot the way it does in the films.
+    bool dusty = Dusty(b);
+    vec2 dustFar = vec2(0.0);
+    vec3 dustSun = vec3(0.0);
+    vec3 dustSky = vec3(0.0);
+    if (dusty)
+    {
+        vec2 ring = clamp(DustSpan(b, flatEye, ahead, sceneT), 0.0, sceneT);
+        float middle = clamp(-dot(flatEye.xy, ahead.xy) / max(dot(ahead.xy, ahead.xy), 1.0e-12), ring.x, ring.y);
+        dustFar = vec2(middle, ring.y);
+        dustSun = SunAt(b, 0.0);
+        dustSky = SkyAt(b, 0.0);
+
+        vec4 ahead1 = DustAlong(b, flatEye, ahead, vec2(ring.x, middle), jitter, dustSun, dustSky);
+        light += ahead1.rgb * lets;
+        depthSum += middle * (1.0 - ahead1.a) * lets;
+        depthWeight += (1.0 - ahead1.a) * lets;
+        lets *= ahead1.a;
     }
 
     if (span.y > span.x)
@@ -462,6 +598,15 @@ void main()
             lets *= 1.0 - a;
             start += each;
         }
+    }
+
+    if (dusty && lets > 0.01)
+    {
+        vec4 behind = DustAlong(b, flatEye, ahead, dustFar, jitter, dustSun, dustSky);
+        light += behind.rgb * lets;
+        depthSum += dustFar.x * (1.0 - behind.a) * lets;
+        depthWeight += (1.0 - behind.a) * lets;
+        lets *= behind.a;
     }
 
     if (misty && lets > 0.01)

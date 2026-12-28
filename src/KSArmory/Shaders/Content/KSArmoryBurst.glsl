@@ -19,6 +19,8 @@ struct Burst
                     // and last the fireball's light in the water
     vec4 Look;      // the cloud's top (m), its radius (m), how much of it is drawn, how much dust it raised
     vec4 Drift;     // the film's log time, on land 0 or on the sea 1 or under it 2, the box's half width over its height, how worn away it is
+    vec4 Dust;      // the blast front (m), the burst's age (s), how far out the wind can lift the ground (m), and
+                    // how fast sound goes in the air it went off in (m/s); all zero where nothing can be lifted
 };
 
 // Whether this is a burst under water: a film of spray alone, with no soil and no fire in it.
