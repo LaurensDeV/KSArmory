@@ -169,13 +169,14 @@ the frame cannot pay for.
 ## Integration -- how it goes into KSArmory
 
 ### What KSA gives, and what it does not
-- **KSA's atmosphere is isothermal**: `SeaLevel · exp(-h/H)` for both pressure and density, cut to zero
-  at the boundary height. Temperature and sound speed are one number per body. Recorded in
-  `docs/BLOCKED-ON-KSA.md` and the upgrade-ksa skill, with a test pinning the derived sound speed, since
-  a KSA atmosphere model would change every altitude result here.
+- **KSA's atmosphere is layered**, not isothermal: temperature is linear in geopotential between the
+  declared points and held above the last, and pressure is hydrostatic per layer. `Sim/AtmosphereProfile.cs`
+  mirrors that and `KsaWorld.ProfileOf` builds it from the body's declared profile, logging the worst
+  density error against KSA's own. The isothermal `SeaLevel · exp(-h/H)` survives only as the fallback for
+  a body that declares no layers, which is what the rigs fly.
 - **Its declared scale height need not be hydrostatic**: H = P/(ρg) is 8.4 km for its Earth against a
-  declared 8, and 25.5 against 150 for its Jupiter. Density in game follows the *declared* H, so the
-  column above a point is **Σ = ρ(h) · H**, not P/g (6× off on Jupiter).
+  declared 8, and 25.5 against 150 for its Jupiter. The column above a point is **Σ = P(h)/g** wherever the
+  body declares layers, which is every body KSA gives air; `ρ(h) · H_declared` is the no-layers fallback.
 - **KSA's Earth has more air aloft up to ~150 km and none above ~167 km**: 37 km reads 0.0098 of sea
   level (real 0.0055). Every flight logs the air ratio; the heights in the tables are the sources'.
 
@@ -245,9 +246,11 @@ open. And the 50 Mt cloud's ring stands at 262 km for its last 82 s (step 16).
 - **"Unchanged"** is a `vis` diff under a stated tolerance, never "pixel-identical": the noise is keyed
   on the frame counter.
 - **Sound** cannot be captured; its evidence is the logged due time and Pa at the ear.
-- **Only Earth, Luna and Sol exist to fly to.** Thin air and thick air are covered by the synthetic-body
-  tests and by Earth at the matching air ratio; Luna is flown as the airless case. A thin-air body is
-  promised in game only once a developer system file with one has been shown to load.
+- **The stock Sol system has some fifty bodies, twelve of them with declared air**, so thin air and thick
+  air are both reachable in game: Mars at 0.013 of Earth's, Triton at 1.0e-4, Pluto at 7.9e-5, Io at 7.3e-9,
+  and Venus at 54x and Titan at 4.2x the other way. Luna and Mercury are the airless cases. What the tables
+  below still rest on is the synthetic-body tests and Earth at the matching air ratio; none of those bodies
+  has been flown.
 - **The matrix is long** (four yields × six bands plus Luna is ~1-1.5 h at speed 10), so each step
   flies a named subset and the full matrix runs at steps 6 and 19, at handoff or bedtime -- never by
   relaunching a game the user is playing.
@@ -260,7 +263,7 @@ body.** Every quantity comes from what KSA declares, or from `Bodies.xml` where 
 | Quantity | Derived as |
 |---|---|
 | Sound speed | `√(γP/ρ)`, γ from `Bodies.xml` (default 1.4) |
-| Column above a point | `ρ(h) · H_declared` |
+| Column above a point | `P(h)/g` from the layers; `ρ(h) · H_declared` only where a body declares none |
 | X-ray layer | where the column times the opacity factor reaches its calibrated value; ~2.5 H thick |
 | Aurora foot | where the column reaches its calibrated value |
 | Where red survives | below an absolute density, or above the atmosphere boundary |

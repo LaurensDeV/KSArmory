@@ -53,10 +53,12 @@ python tools/burstsim/film.py noise src/KSArmory/Volumes/BurstDetail.ksfilm
 | light | 64 × 64 × 72 | how much of the sky is seen from here, and the fire's light through the cloud |
 | drift | 32 × 32 × 36 | the flow against the growing box, and the distance to the nearest cloud |
 
-The first two films and the detail noise are about 26.5 MB in the archive and 124 MB on the card, and the two under
-water, which hold no matter, 14 MB and 104. They are unpacked on a background thread the first time a nuclear weapon
-is crewed or a burst goes off, never at startup, and uploaded as soon as that is done: 21 ms, which on the frame of
-the flash would be a hitch. The water pair waits for a store set to go off at a depth, or for such a burst.
+The first two films and the detail noise are 26.4 MB in the archive and 123.7 MB on the card, and the two under
+water, which hold no matter, 13.6 MB and exactly 100 MiB. They are not alternatives: the detail noise is shared and
+the two pairs are not, so a session with a burst on land and one under water holds **227.5 MB** on the card. All five
+add 40.0 MB to the archive. They are unpacked on a background thread the first time a nuclear weapon
+is crewed or a burst goes off, never at startup, and uploaded as soon as that is done -- 18 ms for the dry pair,
+measured in game, which on the frame of the flash would be a hitch. The water pair waits for a store set to go off at a depth, or for such a burst.
 
 **Keyframes are joined along the drift**, not faded into each other: each is looked up where the flow took it from
 or takes it to. Fading makes a cloud pulse between keyframes.
