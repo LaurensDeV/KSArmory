@@ -92,6 +92,23 @@ The size is the measured cloud's: `BurstFilm.At` grows it from the fireball's ra
 Its pace is `BurstFilm.UnitSeconds`, some 40% quicker than the real one: about 7 km up after 30 s and 11 after a
 minute at a megaton, where Glasstone and Dolan (§2.12) give 4.8 and 8. Slower is truer and tedious.
 
+**The cloud's whole life runs on that clock**, not on the march's: `BurstFilm.StandsSeconds` is the climb and
+`Lasts` is 5.5 of them, so 0.3 kt is gone in 5.4 minutes and 50 Mt stands for 26. The march's own `LifeSeconds` is
+a flat 537 s, so reaping a film on it left a 50 Mt cloud standing 3.0 of its climbs — blown away part-grown — and
+a 0.3 kt one 9.1, hanging on for three and a half minutes after it had dispersed. Flown: a 0.3 kt cloud goes
+between 300 and 350 s of its age, against 537 before. `BurstFilm.Fade` thins it over the last 0.6 of a climb,
+squared, so it goes as a cloud disperses rather than as a light switches off.
+
+**And on the body's pull, as the water films already did.** One unit of the clock is the root of a fireball radius
+over gravity, so it stretches by `sqrt(g_Earth / g)` — 2.69x on Titan, where a dry cloud used to play at Earth's
+speed over a sixth of Earth's pull.
+
+**Thin air is judged against the body's scale height** (`MushroomCloud.ThinAirRatioFor`), not against a flat
+hundredth of Earth's sea level: a mushroom needs a fireball small beside the scale height, and the ball grows as
+the cube root of the thinning air, so the density it stops at goes as the cube of the ratio. On Mars that is
+13.8 km rather than the 2.9 km Earth's own number claims, which is where the film gives way to the ball of debris
+`Sim/DebrisShell.cs` draws.
+
 ## Tuning it
 
 Seven numbers through the bridge's `tune` (`docs/VISUAL-TESTING.md`): `BurstSun`, `BurstSky`, `BurstFire`,

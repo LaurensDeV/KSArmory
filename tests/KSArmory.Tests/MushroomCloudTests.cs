@@ -849,4 +849,41 @@ public class MushroomCloudTests
             Assert.True(shape.SurgeRadius <= shape.Shock * 1.000001);
         }
     }
+
+    // The air both ways: thinner than Earth's and the ball is bigger, thicker and it is smaller. Only the
+    // vacuum end was read before, so a burst on Venus drew Earth's ball in air 65 times as heavy.
+    [Theory]
+    [InlineData(1.0, 1.0)]
+    [InlineData(0.013, 4.25)]
+    [InlineData(65.0, 0.25)]
+    [InlineData(0.0, MushroomCloud.MostBallInAir)]
+    [InlineData(1.0e-12, MushroomCloud.MostBallInAir)]
+    [InlineData(1.0e12, 1.0 / MushroomCloud.MostBallInAir)]
+    public void AFireballIsSizedByTheAirItGrowsIn(double air, double gain)
+        => Assert.Equal(gain, MushroomCloud.BallInAir(air), 2);
+
+    // Air nobody could read is sea level, not the extreme: a failed lookup must not be what makes a
+    // fireball eight times its size.
+    [Fact]
+    public void AirNobodyCouldReadIsSeaLevel()
+    {
+        Assert.Equal(1.0, MushroomCloud.BallInAir(double.NaN), 9);
+        Assert.Equal(1.0, MushroomCloud.BallInAir(double.PositiveInfinity), 9);
+    }
+
+    // The film's fireball seed and the glare drawn over it are one ball, so they read one air. The seed
+    // read none, so on thin air the glare stood well outside the ball it was lighting.
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(0.3)]
+    [InlineData(0.05)]
+    [InlineData(0.013)]
+    public void TheFireballSeedAndTheGlareAgreeOnTheAir(double air)
+    {
+        double peak = MushroomCloud.GrowthSeconds(20.0, air);
+        double seed = BurstFilm.BallMetres(20.0, peak, 2_000.0, air);
+        double glare = MushroomCloud.FlashAt(20.0 * Charge.KgPerKiloton, peak, 2_000.0, air).Radius;
+
+        Assert.InRange(glare / seed, 0.95, 1.05);
+    }
 }

@@ -8,29 +8,32 @@ namespace KSArmory;
 /// </summary>
 internal static class BurstRegime
 {
-    /// <summary>The scale height the mushroom's threshold was set on (m): Earth's, as KSA declares it.</summary>
-    public const double ReferenceScaleHeightMetres = 8_000.0;
+    /// <summary>
+    /// Whether a body's air does anything to a burst at all. A declared atmosphere height is not air: KSA
+    /// gives Io, Triton and Pluto one, and at 7e-9 to 1e-4 of Earth's sea level there is no front to run, no
+    /// column to rise and nothing to carry a sound. Every other regime here already reads those as vacuum;
+    /// only the airless renderer was left out, so a burst there was drawn as an air burst in no air.
+    /// </summary>
+    public static bool AirBears(BodyAir body)
+        => body.HasAir && body.SeaLevelDensity > LeastBearingAir * AmbientAir.ReferenceDensityKgPerM3;
+
+    /// <summary>
+    /// The thinnest sea-level air a burst does anything in, against Earth's. A thousandth of Earth's is the
+    /// air about 48 km up there -- already well above <see cref="MushroomCloud.ThinAirRatio"/>, where the
+    /// mushroom stops -- so a body whose whole atmosphere is thinner than that has none a burst can use.
+    /// </summary>
+    public const double LeastBearingAir = 1.0e-3;
 
     /// <summary>Whether the burst makes a blast at all.</summary>
     public static bool Blasts(double chargeKg, AmbientAir burstAir) => BlastAltitude.Efficiency(chargeKg, burstAir) > 0.0;
 
     /// <summary>
-    /// Whether the burst stands as a mushroom rather than rising as a ball. A mushroom needs a fireball
-    /// small beside the scale height, so that buoyancy has a stratified column to rise through; the ball
-    /// grows as the cube root of the thinning air, so the density where it stops is
-    /// <see cref="MushroomCloud.ThinAirRatio"/> times the cube of Earth's scale height over the body's.
-    /// G&amp;D see no mushroom above about 30 km whatever the yield, so the yield is calibrated out.
+    /// Whether the burst stands as a mushroom rather than rising as a ball
+    /// (<see cref="MushroomCloud.ThinAirRatioFor"/>). Air nobody could read stands one: a failed lookup
+    /// should not be what turns a column into a ball.
     /// </summary>
     public static bool StandsAsMushroom(AmbientAir burstAir, double scaleHeightMetres)
-    {
-        if (!burstAir.Known) return true;
-
-        double h = scaleHeightMetres > 0.0 ? scaleHeightMetres : ReferenceScaleHeightMetres;
-        double ratio = ReferenceScaleHeightMetres / h;
-        double threshold = ratio == 1.0 ? MushroomCloud.ThinAirRatio : MushroomCloud.ThinAirRatio * ratio * ratio * ratio;
-
-        return !(burstAir.DensityRatio < threshold);
-    }
+        => !burstAir.Known || !MushroomCloud.IsThin(burstAir.DensityRatio, scaleHeightMetres);
 
     // Condensation needs the moist air under the tropopause, which on Earth is about 11 km, 0.25 of sea
     // level's density; by 16 km, 0.13, the air is dry. Keyed on density so a wet body's tropopause lands
@@ -64,7 +67,8 @@ internal static class BurstRegime
     {
         if (!body.HasAir) return true;
 
-        double threshold = XRayGlow.AirRatio * AmbientAir.ReferenceDensityKgPerM3 * ReferenceScaleHeightMetres
+        double threshold = XRayGlow.AirRatio * AmbientAir.ReferenceDensityKgPerM3
+                           * MushroomCloud.ReferenceScaleHeightMetres
                            / Math.Max(body.Traits.XRayOpacity, 1.0e-6);
         return body.ColumnAbove(burstAltitude) < threshold;
     }

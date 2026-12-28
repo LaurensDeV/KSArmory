@@ -32,16 +32,22 @@ internal static class NuclearClouds
         public double3 GroundCcf => BurstCcf - (Up * Height);
 
         // The air at the burst against sea level: a ball of debris rather than a mushroom under
-        // MushroomCloud.ThinAirRatio, and a bigger fireball the thinner it is.
+        // MushroomCloud.ThinAirRatioFor, and a bigger fireball the thinner it is.
         public double AirRatio = 1.0;
+
+        // The scale height of the air it went off in (m), which is what that threshold goes by: a body whose
+        // air thins more slowly than Earth's stands a mushroom in thinner air.
+        public double ScaleHeightMetres = MushroomCloud.ReferenceScaleHeightMetres;
 
         // The air at the burst and its body's speed of sound, which its blast front runs in.
         public AmbientAir BurstAir = AmbientAir.SeaLevel;
         public double SoundMetresPerSecond = BlastWave.SoundMetresPerSecond;
         public BlastFront Front => BlastFront.For(AirChargeKg, BurstAir, SoundMetresPerSecond, Math.Max(Height, 0.0));
 
-        // How deep the sea is under a burst below its surface, and the pull there. Zero for any other.
+        // How deep the sea is under a burst below its surface. Zero for any other.
         public double WaterDepth;
+
+        // The pull where it went off, which the film's clock and a sea burst's whole scale run on.
         public double Gravity = Medium.StandardGravity;
         public SeaBurst? Sea => WaterDepth > 0.0
                                     ? new SeaBurst(MushroomCloud.KilotonsFor(ChargeKg), -Height, WaterDepth, Gravity)
@@ -50,7 +56,24 @@ internal static class NuclearClouds
 
         // How dry the air it went off in is for condensation (BurstRegime.Dryness).
         public double Dryness;
-        public MushroomCloud.Shape Shape => MushroomCloud.At(ChargeKg, Age, Math.Max(Height, 0.0), AirRatio, Front);
+        public double Kilotons => MushroomCloud.KilotonsFor(ChargeKg);
+        public MushroomCloud.Shape ShapeAt(double age)
+            => MushroomCloud.At(ChargeKg, age, Math.Max(Height, 0.0), AirRatio, Front, ScaleHeightMetres);
+        public MushroomCloud.Shape Shape => ShapeAt(Age);
+
+        // Whether the film is what draws it, which decides whose clock its life and its fading run on.
+        public bool FromFilm => Sea is null && !MushroomCloud.IsThin(AirRatio, ScaleHeightMetres) && BurstVolumes.Ready;
+
+        // How much of what is actually drawn is left, and whether it has gone. The film's own clock where it
+        // plays -- its climb and a stand on top of it, both scaled by yield -- and the march's flat 537 s
+        // where the march stands in for it.
+        public double Fade => Sea is { } sea ? BurstFilm.FadeAtSea(sea, Age)
+                              : FromFilm ? BurstFilm.Fade(Kilotons, Gravity, Age)
+                              : Shape.Fade;
+
+        public bool Over => Sea is { } ending ? Age > Math.Max(BurstFilm.LastsAtSea(ending), ending.WavesLast)
+                            : FromFilm ? Age > BurstFilm.Lasts(Kilotons, Gravity)
+                            : Age > 0.0 && Shape.Spent;
 
         // Which way this one leans, fixed per cloud so the column does not wander.
         public required double3 Downwind;
@@ -85,7 +108,8 @@ internal static class NuclearClouds
                                  + cloud.GroundCcf.Transform(cloud.Body.GetCce2Ccf().Inverse());
                 double3 up = cloud.Up.Transform(cloud.Body.GetCce2Ccf().Inverse());
                 double3 centre = ground
-                                 + (Vec.Unit(up) * CapHeight(cloud.ChargeKg, cloud.Age, cloud.Height, cloud.AirRatio));
+                                 + (Vec.Unit(up) * CapHeight(cloud.ChargeKg, cloud.Age, cloud.Height, cloud.AirRatio,
+                                                             cloud.Gravity, cloud.ScaleHeightMetres));
 
                 if (FireballBlackout.Blocks(radarEcl, contactEcl, centre, radius)) return true;
             }
@@ -172,12 +196,15 @@ internal static class NuclearClouds
         public required bool Rises;
         public double Height;
         public double AirRatio = 1.0;
+        public double ScaleHeightMetres = MushroomCloud.ReferenceScaleHeightMetres;
+        public double Gravity = Medium.StandardGravity;
         public AmbientAir BurstAir = AmbientAir.SeaLevel;
         public double SoundMetresPerSecond = BlastWave.SoundMetresPerSecond;
         public double Age;
         public MushroomCloud.Shape Shape
             => MushroomCloud.At(ChargeKg, Age, Height, AirRatio,
-                                BlastFront.For(ChargeKg, BurstAir, SoundMetresPerSecond, Height));
+                                BlastFront.For(ChargeKg, BurstAir, SoundMetresPerSecond, Height),
+                                ScaleHeightMetres);
     }
 
     private static readonly List<Burning> _burning = [];
@@ -538,7 +565,7 @@ internal static class NuclearClouds
 
             burstEcl = one.Body.GetPositionEcl()
                        + one.BurstCcf.Transform(one.Body.GetCce2Ccf().Inverse());
-            flash = MushroomCloud.FlashAt(one.ChargeKg, one.Age, one.Height, one.AirRatio);
+            flash = MushroomCloud.FlashAt(one.ChargeKg, one.Age, one.Height, one.AirRatio, one.ScaleHeightMetres);
 
             return Vec.IsFinite(burstEcl);
         }
@@ -553,24 +580,28 @@ internal static class NuclearClouds
     /// mushroom, so it is drawn as a debris shell rather than marched as a cloud.
     /// </summary>
     public static bool BallIsThin(int index)
-        => index >= 0 && index < _burning.Count && MushroomCloud.IsThin(_burning[index].AirRatio);
+        => index >= 0 && index < _burning.Count
+           && MushroomCloud.IsThin(_burning[index].AirRatio, _burning[index].ScaleHeightMetres);
 
     /// <summary>How high over the ground under it a burst's cap is drawn (m), which is where its fire is.</summary>
-    public static double CapHeight(double chargeKg, double age, double burstHeight, double airRatio)
-        => !MushroomCloud.IsThin(airRatio)
-           && BurstVolumes.TryFrame(MushroomCloud.KilotonsFor(chargeKg), age, burstHeight, out BurstFilm.Frame frame)
+    public static double CapHeight(double chargeKg, double age, double burstHeight, double airRatio, double gravity,
+                                   double scaleHeightMetres)
+        => !MushroomCloud.IsThin(airRatio, scaleHeightMetres)
+           && BurstVolumes.TryFrame(MushroomCloud.KilotonsFor(chargeKg), age, burstHeight, airRatio, gravity,
+                                    out BurstFilm.Frame frame)
                ? frame.MiddleMetres
-               : MushroomCloud.At(chargeKg, age, burstHeight, airRatio).CapCentre;
+               : MushroomCloud.At(chargeKg, age, burstHeight, airRatio, scaleHeightMetres).CapCentre;
 
     /// <summary>
     /// How high over the burst's ground its cloud is drawn now (m), and never under the fireball's own size.
     /// A height below zero is a depth under water.
     /// </summary>
-    public static double HeightNow(double chargeKg, double age, double burstHeight)
-        => UnderwaterAt(chargeKg, burstHeight) is { } sea
+    public static double HeightNow(double chargeKg, double age, double burstHeight, double airRatio, double gravity)
+        => UnderwaterAt(chargeKg, burstHeight, gravity) is { } sea
            ? Math.Max(BurstVolumes.TryFrame(sea, age, out BurstFilm.Frame spray) ? spray.TopMetres : sea.TopMetres,
                       0.1 * sea.TopMetres)
-           : BurstVolumes.TryFrame(MushroomCloud.KilotonsFor(chargeKg), age, burstHeight, out BurstFilm.Frame frame)
+           : BurstVolumes.TryFrame(MushroomCloud.KilotonsFor(chargeKg), age, burstHeight, airRatio, gravity,
+                                   out BurstFilm.Frame frame)
                ? Math.Max(frame.TopMetres, Math.Max(burstHeight, 0.0) + (2.0 * Warhead.FireballRadius(chargeKg)))
                : ChaseView.CloudHeightNow(chargeKg, age, burstHeight);
 
@@ -579,17 +610,18 @@ internal static class NuclearClouds
     /// <paramref name="burstHeight"/> is as <see cref="Begin"/> takes it.
     /// </summary>
     public static bool Drowns(double3 burstEcl, Vehicle? near, double chargeKg, Celestial? known, double burstHeight)
-        => UnderwaterAt(chargeKg, burstHeight) is not null
+        => UnderwaterAt(chargeKg, burstHeight, Medium.StandardGravity) is not null
            && Detonation.BodyFor(near, known) is { } body && KsaWorld.HasAtmosphere(body)
            && KsaWorld.TryDepths(body, burstEcl, out _, out double water)
-           && UnderwaterAt(chargeKg, -Math.Min(-burstHeight, water)) is not null;
+           && UnderwaterAt(chargeKg, -Math.Min(-burstHeight, water),
+                           Vec.Len(KsaWorld.GravityAt(body, burstEcl))) is not null;
 
     /// <summary>The burst a height below zero is, or null for one that is not under water at all.</summary>
-    public static SeaBurst? UnderwaterAt(double chargeKg, double burstHeight)
+    public static SeaBurst? UnderwaterAt(double chargeKg, double burstHeight, double gravity)
     {
         double kt = MushroomCloud.KilotonsFor(chargeKg);
         return chargeKg >= MushroomCloud.ThresholdKg && -burstHeight > SeaBurst.LeastDepth(kt)
-                   ? new SeaBurst(kt, -burstHeight, -burstHeight, Medium.StandardGravity)
+                   ? new SeaBurst(kt, -burstHeight, -burstHeight, gravity)
                    : null;
     }
 
@@ -602,8 +634,9 @@ internal static class NuclearClouds
         if (index < 0 || index >= _burning.Count) return 0.0;
 
         Burning one = _burning[index];
-        return one.Rises && !MushroomCloud.IsThin(one.AirRatio)
-               && BurstVolumes.TryFrame(MushroomCloud.KilotonsFor(one.ChargeKg), one.Age, one.Height, out BurstFilm.Frame frame)
+        return one.Rises && !MushroomCloud.IsThin(one.AirRatio, one.ScaleHeightMetres)
+               && BurstVolumes.TryFrame(MushroomCloud.KilotonsFor(one.ChargeKg), one.Age, one.Height, one.AirRatio,
+                                        one.Gravity, out BurstFilm.Frame frame)
                    ? BurstFilm.FireShows(frame.FilmTime)
                    : 0.0;
     }
@@ -623,12 +656,14 @@ internal static class NuclearClouds
         try
         {
             Burning one = _burning[index];
-            radiusMetres = MushroomCloud.FlashAt(one.ChargeKg, one.Age, one.Height, one.AirRatio).Radius;
+            radiusMetres = MushroomCloud.FlashAt(one.ChargeKg, one.Age, one.Height, one.AirRatio,
+                                                 one.ScaleHeightMetres).Radius;
 
             // Measured from the ground under it, where the cap's heights are.
             double3 up = Vec.Unit(one.BurstCcf);
             double3 ballCcf = one.Rises
-                                  ? one.BurstCcf + (up * (CapHeight(one.ChargeKg, one.Age, one.Height, one.AirRatio)
+                                  ? one.BurstCcf + (up * (CapHeight(one.ChargeKg, one.Age, one.Height, one.AirRatio,
+                                                                   one.Gravity, one.ScaleHeightMetres)
                                                           - one.Height))
                                   : one.BurstCcf;
 
@@ -672,7 +707,8 @@ internal static class NuclearClouds
         // Air too thin for a column is too thin for a front worth seeing: it bends light by the density
         // it piles up, and at 100 km there is a millionth of sea level's to pile. Its reach is the sea-level
         // law's besides, crawling out at the speed of sound under a ball of debris that formed long before.
-        if (index >= 0 && index < _clouds.Count && MushroomCloud.IsThin(_clouds[index].AirRatio))
+        if (index >= 0 && index < _clouds.Count
+            && MushroomCloud.IsThin(_clouds[index].AirRatio, _clouds[index].ScaleHeightMetres))
         {
             burstEcl = default;
             up = default;
@@ -710,7 +746,8 @@ internal static class NuclearClouds
     /// (<see cref="TryDebris"/>) rather than marched as a cloud.
     /// </summary>
     public static bool IsThin(int index)
-        => index >= 0 && index < _clouds.Count && MushroomCloud.IsThin(_clouds[index].AirRatio);
+        => index >= 0 && index < _clouds.Count
+           && MushroomCloud.IsThin(_clouds[index].AirRatio, _clouds[index].ScaleHeightMetres);
 
     /// <summary>
     /// A thin-air burst's debris shell: where its centre is, which way the field runs through it, how
@@ -815,7 +852,8 @@ internal static class NuclearClouds
             shape = cloud.Shape;
 
             // The ball, so the pass can light the cloud from inside it while it burns.
-            flash = MushroomCloud.FlashAt(cloud.ChargeKg, cloud.Age, cloud.Height, cloud.AirRatio);
+            flash = MushroomCloud.FlashAt(cloud.ChargeKg, cloud.Age, cloud.Height, cloud.AirRatio,
+                                          cloud.ScaleHeightMetres);
             heat = MushroomCloud.Incandescence(cloud.ChargeKg, cloud.Age);
             water = cloud.Water;
 
@@ -826,7 +864,7 @@ internal static class NuclearClouds
             // The bound as the risen cloud has it, which is also what the lean is measured against;
             // the shader grows it for its march, as MushroomCloud.GrownBound does.
             double kt = MushroomCloud.KilotonsFor(cloud.ChargeKg);
-            radiusMetres = MushroomCloud.RisenBound(kt, cloud.Height, cloud.AirRatio);
+            radiusMetres = MushroomCloud.RisenBound(kt, cloud.Height, cloud.AirRatio, cloud.ScaleHeightMetres);
 
             return Vec.IsFinite(groundEcl) && Vec.IsFinite(up) && Vec.IsFinite(downwind)
                    && radiusMetres > 0.0;
@@ -870,7 +908,8 @@ internal static class NuclearClouds
 
     /// <summary>One standing cloud as <see cref="BurstVolumes"/> plays it: where, which way, how big and how old.</summary>
     public readonly record struct Standing(double3 GroundEcl, double3 UpEcl, double3 DownwindEcl, double BodyRadius,
-                                           double Kilotons, double Age, double Height, double Fade, double StemShare,
+                                           double Kilotons, double Age, double Height, double AirRatio, double Gravity,
+                                           double Fade, double StemShare,
                                            double Dryness, bool Water, int Serial, SeaBurst? Sea);
 
     /// <summary>One standing cloud by index, in the order they were made.</summary>
@@ -883,12 +922,16 @@ internal static class NuclearClouds
         try
         {
             doubleQuat toCce = cloud.Body.GetCce2Ccf().Inverse();
-            MushroomCloud.Shape shape = cloud.Shape;
+
+            // The stem's share is read at an age the march's own model still answers for: a film cloud's life
+            // is its own and runs past MushroomCloud.LifeFor, where the shape comes back empty and would take
+            // the stem out from under a cap that is still standing.
+            MushroomCloud.Shape shape =
+                cloud.ShapeAt(Math.Min(cloud.Age, MushroomCloud.LifeFor(cloud.Kilotons) * 0.999));
             burst = new Standing(cloud.Body.GetPositionEcl() + cloud.GroundCcf.Transform(toCce),
                                  cloud.Up.Transform(toCce), cloud.Downwind.Transform(toCce), cloud.Body.MeanRadius,
-                                 MushroomCloud.KilotonsFor(cloud.ChargeKg), cloud.Age, cloud.Height,
-                                 cloud.Sea is { } sea ? BurstFilm.FadeAtSea(sea, cloud.Age) : shape.Fade,
-                                 shape.StemShare, cloud.Dryness, cloud.Water, cloud.Serial, cloud.Sea);
+                                 cloud.Kilotons, cloud.Age, cloud.Height, cloud.AirRatio, cloud.Gravity,
+                                 cloud.Fade, shape.StemShare, cloud.Dryness, cloud.Water, cloud.Serial, cloud.Sea);
             return Vec.IsFinite(burst.GroundEcl) && Vec.IsFinite(burst.UpEcl) && Vec.IsFinite(burst.DownwindEcl);
         }
         catch
@@ -970,37 +1013,51 @@ internal static class NuclearClouds
             if (KsaWorld.TryDepths(body, burstEcl, out double depth, out double waterDepth))
             {
                 if (burstHeight is { } told && double.IsFinite(told)) depth = -told;
+
+                // The bottom, not the depth asked for. Drowns and GroundReflectionAt both judge it on the
+                // clamped depth, so a gate on the asked-for one raises a full column out of a puddle AND
+                // lets KSA's own explosion go off over it.
+                depth = Math.Min(depth, waterDepth);
                 setting = depth > leastDepth ? BurstSetting.Underwater : BurstSetting.WaterSurface;
             }
 
             // How far over the ground or the sea it went off. Only in air: an airless burst has its
             // own answer, and BurstEjecta asks for it below.
-            bool hasAir = KsaWorld.HasAtmosphere(body);
+            BodyAir air = KsaWorld.BodyAirOf(body);
+            bool hasAir = KsaWorld.HasAtmosphere(body) && BurstRegime.AirBears(air);
+
+            // Nothing to burn, to lift or to reflect from on a body with no surface: whatever height the
+            // mean sphere gives a burst over a gas giant, it is free air (BodyTraits.HasSurface).
+            bool onGround = air.Traits.HasSurface;
             double kt = MushroomCloud.KilotonsFor(chargeKg);
             double height = !hasAir ? 0.0 : burstHeight is { } given && double.IsFinite(given)
                                                  ? Math.Max(given, 0.0)
                                                  : KsaWorld.BurstHeightOf(body, burstEcl);
             double airRatio = hasAir ? KsaWorld.AirDensityRatioAt(body, burstEcl) : 0.0;
+            double gravity = Vec.Len(KsaWorld.GravityAt(body, burstEcl));
+            double scaleHeight = hasAir && air.ScaleHeightMetres > 0.0
+                                     ? air.ScaleHeightMetres
+                                     : MushroomCloud.ReferenceScaleHeightMetres;
             AmbientAir burstAir = hasAir ? KsaWorld.AirAt(body, burstEcl) : AmbientAir.None;
-            double sound = KsaWorld.BodyAirOf(body).SoundMetresPerSecond;
-            double dryness = hasAir ? BurstRegime.Dryness(KsaWorld.BodyAirOf(body), Vec.Len(burstCcf) - body.MeanRadius) : 1.0;
-            bool thin = hasAir && MushroomCloud.IsThin(airRatio);
+            double sound = air.SoundMetresPerSecond;
+            double dryness = hasAir ? BurstRegime.Dryness(air, Vec.Len(burstCcf) - body.MeanRadius) : 1.0;
+            bool thin = hasAir && MushroomCloud.IsThin(airRatio, scaleHeight);
             double3 up = Vec.Unit(burstCcf);
             if (hasAir && setting == BurstSetting.Underwater)
             {
-                BeginUnderwater(body, up, chargeKg, Math.Min(depth, waterDepth), waterDepth);
+                BeginUnderwater(body, up, chargeKg, depth, waterDepth);
                 return;
             }
 
             double3 groundCcf = burstCcf - (up * height);
-            double coupling = MushroomCloud.GroundCoupling(kt, height);
+            double coupling = onGround ? MushroomCloud.GroundCoupling(kt, height) : 0.0;
 
             // Each warhead its own source even inside one burst: doses add.
             double overGround = hasAir ? height : Math.Max(KsaWorld.HeightAboveTerrain(body, burstEcl), 0.0);
             double3 fallGround = burstCcf - (up * overGround);
             Radioactivity.Begin(body, burstEcl, burstCcf, fallGround, up, DownwindAt(fallGround),
-                                chargeKg, MushroomCloud.GroundCoupling(kt, overGround), hasAir,
-                                hasAir && MushroomCloud.IsThin(airRatio));
+                                chargeKg, onGround ? MushroomCloud.GroundCoupling(kt, overGround) : 0.0, hasAir,
+                                thin);
 
             // A burst inside one still going off is the same event (MushroomCloud.IsTheSameBurst): its
             // yield is added to the fireball's light, the glow, the aurora and the cloud that burst
@@ -1044,6 +1101,8 @@ internal static class NuclearClouds
                 Rises = hasAir,
                 Height = height,
                 AirRatio = hasAir ? airRatio : 0.0,
+                ScaleHeightMetres = scaleHeight,
+                Gravity = gravity,
                 BurstAir = hasAir ? burstAir : AmbientAir.SeaLevel,
                 SoundMetresPerSecond = hasAir ? sound : BlastWave.SoundMetresPerSecond,
             });
@@ -1075,6 +1134,8 @@ internal static class NuclearClouds
                 Up = up,
                 Height = height,
                 AirRatio = airRatio,
+                ScaleHeightMetres = scaleHeight,
+                Gravity = gravity,
                 BurstAir = burstAir,
                 SoundMetresPerSecond = sound,
                 Dryness = dryness,
@@ -1086,7 +1147,7 @@ internal static class NuclearClouds
             Log.Info($"nuclear burst on {body.Id}: "
                      + (thin
                             ? $"in air {airRatio:G2} of sea level's -- too thin for a column: a ball of debris, "
-                              + $"the fireball {MushroomCloud.ThinAirGrowth(airRatio):F1}x its size in dense air"
+                              + $"the fireball {MushroomCloud.BallInAir(airRatio):F2}x its sea-level size"
                             : setting == BurstSetting.WaterSurface
                             ? (coupling < 0.5
                                    ? "in the air over the sea -- spray, not dirt, under it, and nothing burned"
@@ -1108,22 +1169,25 @@ internal static class NuclearClouds
             _watch = (body, groundCcf, up,
                       new AirlessBurst.Extent(Math.Max(MushroomCloud.DrawnCloudTop(kt),
                                                        MushroomCloud.DrawnCapAcross(kt) * 0.5),
-                                              MushroomCloud.TallestDrawn(kt, height, airRatio)));
+                                              MushroomCloud.TallestDrawn(kt, height, airRatio, scaleHeight)));
 
             // At its largest, not at age zero, where the ramp is at 60%.
-            MushroomCloud.Flash peak = MushroomCloud.FlashAt(chargeKg, MushroomCloud.GrowthSeconds(kt, airRatio), height, airRatio);
+            MushroomCloud.Flash peak = MushroomCloud.FlashAt(chargeKg, MushroomCloud.GrowthSeconds(kt, airRatio),
+                                                            height, airRatio, scaleHeight);
 
             // What is drawn, with the law beside it: they differ by MushroomCloud.DrawnScale.
             double burstAlt = Vec.Len(burstCcf) - body.MeanRadius;
 
             Log.Info($"nuclear cloud: {kt:F2} kt at {burstAlt:F0} m altitude, rising to "
-                     + $"{MushroomCloud.TallestDrawn(kt, height, airRatio) / 1000.0:F2} km, "
+                     + $"{MushroomCloud.TallestDrawn(kt, height, airRatio, scaleHeight) / 1000.0:F2} km, "
                      + (thin
-                            ? $"its debris {2.0 * MushroomCloud.At(chargeKg, MushroomCloud.LifeFor(kt) * 0.9, height, airRatio).CapTube / 1000.0:F2} km across "
+                            ? "its debris "
+                              + $"{2.0 * MushroomCloud.At(chargeKg, MushroomCloud.LifeFor(kt) * 0.9, height, airRatio, scaleHeight).CapTube / 1000.0:F2} km across "
                             : $"cap {MushroomCloud.DrawnCapAcross(kt) / 1000.0:F2} km across ")
                      + $"(drawn at {MushroomCloud.DrawnScale:P0} of the law's "
                      + $"{MushroomCloud.CloudTop(kt) / 1000.0:F2} km)");
-            Log.Info($"  fireball {peak.Radius:F0} m for {MushroomCloud.FlashSeconds(kt, hasAir ? airRatio : 0.0):F1} s, "
+            Log.Info($"  fireball {peak.Radius:F0} m for "
+                     + $"{MushroomCloud.FlashSeconds(kt, hasAir ? airRatio : 0.0, scaleHeight):F1} s, "
                      + $"glow {peak.Glow:F0}, light {(Fireball.LightAccepted ? "on" : "STOOD DOWN")}, "
                      + $"white-hot {MushroomCloud.WhiteHotSeconds(kt, airRatio):F1} s, "
                      + $"grown by {MushroomCloud.GrowthSeconds(kt, airRatio):F2} s");
@@ -1144,8 +1208,10 @@ internal static class NuclearClouds
         double3 surfaceCcf = up * (body.MeanRadius + level);
         double3 surfaceEcl = body.GetPositionEcl() + surfaceCcf.Transform(body.GetCce2Ccf().Inverse());
 
+        double gravity = Vec.Len(KsaWorld.GravityAt(body, surfaceEcl));
+
         // What the surge carries, as a surface burst of that share of the yield would lay it.
-        double kept = new SeaBurst(kt, depth, waterDepth, Medium.StandardGravity).FalloutShare;
+        double kept = new SeaBurst(kt, depth, waterDepth, gravity).FalloutShare;
         Radioactivity.Begin(body, surfaceEcl, surfaceCcf, surfaceCcf, up, DownwindAt(surfaceCcf), chargeKg * kept,
                             1.0, hasAir: true, thin: false, underWater: true);
 
@@ -1167,7 +1233,7 @@ internal static class NuclearClouds
             Up = up,
             Height = -depth,
             WaterDepth = waterDepth,
-            Gravity = Vec.Len(KsaWorld.GravityAt(body, surfaceEcl)),
+            Gravity = gravity,
             AirRatio = KsaWorld.AirDensityRatioAt(body, surfaceEcl),
             BurstAir = KsaWorld.AirAt(body, surfaceEcl),
             SoundMetresPerSecond = KsaWorld.BodyAirOf(body).SoundMetresPerSecond,
@@ -1234,7 +1300,7 @@ internal static class NuclearClouds
         {
             _burning[i].Age += step;
             if (MushroomCloud.FlashAt(_burning[i].ChargeKg, _burning[i].Age, _burning[i].Height,
-                                      _burning[i].AirRatio).Spent)
+                                      _burning[i].AirRatio, _burning[i].ScaleHeightMetres).Spent)
             {
                 _burning.RemoveAt(i);
             }
@@ -1248,26 +1314,26 @@ internal static class NuclearClouds
             Cloud cloud = _clouds[i];
             cloud.Age += step;
 
-            if (cloud.Sea is { } sea)
+            if (cloud.Over) { _clouds.RemoveAt(i); continue; }
+            if (cloud.Sea is not null) continue;
+
+            // A thin-air burst is drawn as its debris shell alone, so it ends when the shell does.
+            if (MushroomCloud.IsThin(cloud.AirRatio, cloud.ScaleHeightMetres) && cloud.Age >= DebrisShell.LifeSeconds)
             {
-                if (cloud.Age > Math.Max(BurstFilm.LastsAtSea(sea), sea.WavesLast)) _clouds.RemoveAt(i);
+                _clouds.RemoveAt(i);
                 continue;
             }
 
-            MushroomCloud.Shape shape = cloud.Shape;
-            if (cloud.Age > 0.0 && shape.Spent) { _clouds.RemoveAt(i); continue; }
-
-            // A thin-air burst is drawn as its debris shell alone, so it ends when the shell does.
-            if (MushroomCloud.IsThin(cloud.AirRatio) && cloud.Age >= DebrisShell.LifeSeconds) { _clouds.RemoveAt(i); continue; }
-
-            MushroomCloud.Flash flash = MushroomCloud.FlashAt(cloud.ChargeKg, cloud.Age, cloud.Height, cloud.AirRatio);
+            MushroomCloud.Flash flash = MushroomCloud.FlashAt(cloud.ChargeKg, cloud.Age, cloud.Height,
+                                                             cloud.AirRatio, cloud.ScaleHeightMetres);
             if (flash.Spent) continue;
 
             lit = true;
 
             // The ball is the cap: one object at two ages. On a law of its own the ball stops while
             // the cap it has become climbs away, leaving the ember in the stem.
-            double3 riseCcf = cloud.Up * CapHeight(cloud.ChargeKg, cloud.Age, cloud.Height, cloud.AirRatio);
+            double3 riseCcf = cloud.Up * CapHeight(cloud.ChargeKg, cloud.Age, cloud.Height, cloud.AirRatio,
+                                                   cloud.Gravity, cloud.ScaleHeightMetres);
 
             Fireball.Draw(cloud.Body.GetPositionEcl()
                           + (cloud.GroundCcf + riseCcf)

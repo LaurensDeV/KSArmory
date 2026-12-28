@@ -62,12 +62,15 @@ public class AtmosphereProfileTests
         }
     }
 
+    // Below the mean sphere the profile keeps going: KSA's has a lapse rate there, and on a body with no
+    // ocean half the ground is under that sphere.
     [Fact]
-    public void ALayeredBodyAirClampsAtTheGroundAndStopsAtItsBoundary()
+    public void ALayeredBodyAirThickensBelowTheMeanSphereAndStopsAtItsBoundary()
     {
         BodyAir air = BodyAir.Layered(Earth(), 140_000, Gravity, Radius, BodyTraits.Default, wet: true);
 
-        Assert.Equal(air.SeaLevelDensity, air.DensityAt(-300), 12);
+        Assert.True(air.DensityAt(-300) > air.SeaLevelDensity * 1.02);
+        Assert.InRange(air.DensityAt(-7_000) / air.SeaLevelDensity, 1.5, 2.1);
         Assert.Equal(0.0, air.DensityAt(140_000));
         Assert.InRange(air.ScaleHeightMetres, 8_400, 8_500);
         Assert.InRange(air.SoundMetresPerSecond, 340.0, 340.5);

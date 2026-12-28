@@ -5,10 +5,10 @@ namespace KSArmory;
 /// KSA side from what the body declares and from <see cref="BodyTraits"/> for what it does not.
 ///
 /// <para><b>It mirrors KSA's own model exactly</b>, because the round's drag and the burst must agree
-/// about the same air: <see cref="Layers"/> is KSA's layered profile, clamped to sea level below the mean
-/// radius and cut to nothing at the boundary height, and the column above a point is hydrostatic,
-/// <c>P(h)/g</c>. Without layers the air is isothermal, <c>SeaLevel·exp(-h/H)</c>, which is what the
-/// rigs fly. The speed of sound is the surface's, one number per body.</para>
+/// about the same air: <see cref="Layers"/> is KSA's layered profile, carried on below the mean radius by
+/// its own lapse rate and cut to nothing at the boundary height, and the column above a point is
+/// hydrostatic, <c>P(h)/g</c>. Without layers the air is isothermal, <c>SeaLevel·exp(-h/H)</c>, held at
+/// sea level below the sphere because it has no lapse rate to carry, which is what the rigs fly. The speed of sound is the surface's, one number per body.</para>
 /// </summary>
 /// <param name="SeaLevelPascals">Pressure at the mean radius (Pa).</param>
 /// <param name="SeaLevelDensity">Density at the mean radius (kg/m³).</param>
@@ -104,13 +104,17 @@ internal readonly record struct BodyAir(
     {
         if (!HasAir || !double.IsFinite(altitude) || altitude >= BoundaryMetres) return 0.0;
 
-        double h = Math.Max(altitude, 0.0);
         if (Layers is { } layers)
         {
-            (double pascals, _, double rho) = layers.At(h);
+            // Not held at the mean sphere: KSA's own profile has a lapse rate below sea level, and on a body
+            // with no ocean half the ground is under that sphere -- Hellas is 7 km down, where Mars's air is
+            // nearly twice what the mean sphere's reads.
+            (double pascals, _, double rho) = layers.At(altitude);
             return density ? rho : pascals;
         }
 
+        // A bare exponential has no lapse rate to extrapolate on and runs away downwards, so it is held.
+        double h = Math.Max(altitude, 0.0);
         return (density ? SeaLevelDensity : SeaLevelPascals) * Math.Exp(-h / ScaleHeightMetres);
     }
 

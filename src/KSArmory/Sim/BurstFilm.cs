@@ -104,17 +104,50 @@ public sealed class BurstFilm
         static double F(ReadOnlySpan<byte> k, int i) => BinaryPrimitives.ReadSingleLittleEndian(k[(i * 4)..]);
     }
 
-    /// <summary>The seconds a unit of film time lasts, for a yield.</summary>
+    /// <summary>The seconds a unit of film time lasts, for a yield under a pull.</summary>
     /// <remarks>
     /// A fireball's own time is the root of its radius over gravity: 3 s at a kiloton and 12 at a megaton. Run
     /// at that a megaton takes ten minutes to stand, so it is shortened, less for a small burst than a big one.
+    /// Everything in it rises or falls, so a weaker pull slows the lot by the root of the ratio, as
+    /// <see cref="SeaBurst.Slowness"/> does. What is still Earth's is how high the cloud is drawn to stand.
     /// </remarks>
-    public static double UnitSeconds(double yieldKt) => 1.3 * Math.Pow(Math.Max(yieldKt, 1.0e-6), 0.13);
+    public static double UnitSeconds(double yieldKt, double gravity)
+        => 1.3 * Math.Pow(Math.Max(yieldKt, 1.0e-6), 0.13)
+           * Math.Sqrt(Medium.StandardGravity / Math.Max(gravity, 1.0e-3));
+
+    /// <summary>The seconds in which a burst's cloud climbs to its standing height.</summary>
+    public static double StandsSeconds(double yieldKt, double gravity) => StandsAt * UnitSeconds(yieldKt, gravity);
+
+    /// <summary>
+    /// How long a burst on land is drawn for (s): its climb and a stand of its own, both on the film's clock.
+    /// A flat count of seconds instead left a third of a kiloton standing for eight minutes having risen in
+    /// one, and is what <see cref="MushroomCloud.LifeSeconds"/> still is for the march that stands in.
+    /// </summary>
+    public static double Lasts(double yieldKt, double gravity) => LifeInClimbs * StandsSeconds(yieldKt, gravity);
+
+    /// <summary>How much of one is left, from 1 to 0: it thins as it stands, then disperses over its last part.</summary>
+    public static double Fade(double yieldKt, double gravity, double age)
+    {
+        double stands = StandsSeconds(yieldKt, gravity);
+        double life = LifeInClimbs * stands;
+        double t = Math.Clamp((Math.Max(age, 0.0) - stands) / Math.Max(life - stands, 1.0e-6), 0.0, 1.0);
+
+        // Squared at the end so it thins slowly and then goes, which is how a cloud disperses rather than
+        // how a light switches off. The same shape MushroomCloud.Fade has on its own clock.
+        double leaves = Math.Clamp((life - Math.Max(age, 0.0)) / (DispersesOverClimbs * stands), 0.0, 1.0);
+        return (1.0 - (Thinning * t * (2.0 - t))) * leaves * leaves;
+    }
+
+    // How many climbs the whole life is and how much of one it disperses over, and how far it thins before
+    // that. Five and a half puts 20 kt at the 559 s the march draws its own cloud for.
+    private const double LifeInClimbs = 5.5;
+    private const double DispersesOverClimbs = 0.6;
+    private const double Thinning = 0.15;
 
     /// <summary>How far through the film a burst is, <paramref name="age"/> seconds after it went off.</summary>
-    public double TimeAt(double yieldKt, double age)
+    public double TimeAt(double yieldKt, double age, double gravity)
     {
-        double t = Math.Max(age, 0.0) / UnitSeconds(yieldKt);
+        double t = Math.Max(age, 0.0) / UnitSeconds(yieldKt, gravity);
         double left = _keys[^1].T - StandsAt;
         if (t <= StandsAt || left <= 0.0) return Math.Min(t, _keys[^1].T);
 
@@ -122,9 +155,9 @@ public sealed class BurstFilm
     }
 
     /// <summary>Which keyframes a burst is between and how many metres across they are drawn.</summary>
-    public Frame At(double yieldKt, double age, double burstHeight)
+    public Frame At(double yieldKt, double age, double burstHeight, double airRatio, double gravity)
     {
-        double t = TimeAt(yieldKt, age);
+        double t = TimeAt(yieldKt, age, gravity);
 
         int from = 0;
         while (from < _keys.Length - 2 && _keys[from + 1].T <= t) from++;
@@ -139,7 +172,7 @@ public sealed class BurstFilm
         double across = Between(a.Out, b.Out, share);
         double under = Between(a.Under, b.Under, share);
 
-        double ball = BallMetres(yieldKt, age, burstHeight);
+        double ball = BallMetres(yieldKt, age, burstHeight, airRatio);
         double hob = Math.Max(double.IsFinite(burstHeight) ? burstHeight : 0.0, 0.0);
         double law = MushroomCloud.DrawnStandingTop(yieldKt);
         double stands = hob + (law * Math.Max(1.0 - (hob / law), MushroomCloud.MinClimbShare));
@@ -242,10 +275,10 @@ public sealed class BurstFilm
     }
 
     /// <summary>The fireball's radius (m), grown from nothing over the first instants.</summary>
-    public static double BallMetres(double yieldKt, double age, double burstHeight)
+    public static double BallMetres(double yieldKt, double age, double burstHeight, double airRatio)
     {
-        double full = MushroomCloud.PeakFireballRadius(yieldKt, burstHeight);
-        double grown = Math.Clamp(age / Math.Max(MushroomCloud.GrowthSeconds(yieldKt), 1.0e-3), 0.0, 1.0);
+        double full = MushroomCloud.PeakFireballRadius(yieldKt, burstHeight, airRatio);
+        double grown = Math.Clamp(age / Math.Max(MushroomCloud.GrowthSeconds(yieldKt, airRatio), 1.0e-3), 0.0, 1.0);
         return full * Math.Max(Math.Pow(grown, 0.4), 0.05);
     }
 

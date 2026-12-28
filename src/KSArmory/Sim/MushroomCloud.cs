@@ -146,26 +146,31 @@ public static class MushroomCloud
     /// what a player sees, where <see cref="DrawnStandingTop"/> is the law it is built from. The two
     /// part by a few kilometres in the stratosphere, where the cap is a thin anvil round its centre.
     /// </summary>
-    public static double TallestDrawn(double yieldKt, double burstHeight = 0.0, double airRatio = 1.0)
+    public static double TallestDrawn(double yieldKt, double burstHeight = 0.0, double airRatio = 1.0,
+                                      double scaleHeightMetres = ReferenceScaleHeightMetres)
     {
-        if (_tallest.Kt == yieldKt && _tallest.Height == burstHeight && _tallest.Air == airRatio) return _tallest.Metres;
+        if (_tallest.Kt == yieldKt && _tallest.Height == burstHeight && _tallest.Air == airRatio
+            && _tallest.ScaleHeight == scaleHeightMetres)
+        {
+            return _tallest.Metres;
+        }
 
         double life = LifeFor(yieldKt);
         double tallest = 0.0;
 
         for (int i = 1; i <= 24; i++)
         {
-            Shape shape = At(yieldKt * Charge.KgPerKiloton, life * i / 25.0, burstHeight, airRatio);
+            Shape shape = At(yieldKt * Charge.KgPerKiloton, life * i / 25.0, burstHeight, airRatio, scaleHeightMetres);
             tallest = Math.Max(tallest, shape.CapCentre + (CrownInTubes * shape.CapTube));
         }
 
-        _tallest = (yieldKt, burstHeight, airRatio, tallest);
+        _tallest = (yieldKt, burstHeight, airRatio, scaleHeightMetres, tallest);
         return tallest;
     }
 
     // The panel asks every frame for the dial it has not moved.
     [ThreadStatic]
-    private static (double Kt, double Height, double Air, double Metres) _tallest;
+    private static (double Kt, double Height, double Air, double ScaleHeight, double Metres) _tallest;
 
     /// <summary>And how wide its cap is then, anvil and all.</summary>
     public static double DrawnCapAcross(double yieldKt)
@@ -321,14 +326,16 @@ public static class MushroomCloud
     /// against the grown bound, the same height reads as lower down the column and the lean weakens
     /// by a quarter over the stand.
     /// </summary>
-    public static double RisenBound(double yieldKt, double burstHeight = 0.0, double airRatio = 1.0)
+    public static double RisenBound(double yieldKt, double burstHeight = 0.0, double airRatio = 1.0,
+                                    double scaleHeightMetres = ReferenceScaleHeightMetres)
     {
         double top = DrawnCloudTop(yieldKt);
         if (top <= 0.0) return 0.0;
 
-        if (IsThin(airRatio))
+        if (IsThin(airRatio, scaleHeightMetres))
         {
-            Shape ball = At(yieldKt * Charge.KgPerKiloton, LifeFor(yieldKt) * 0.99, burstHeight, airRatio);
+            Shape ball = At(yieldKt * Charge.KgPerKiloton, LifeFor(yieldKt) * 0.99, burstHeight, airRatio,
+                            scaleHeightMetres);
             return (ball.CapCentre + (3.0 * ball.CapTube)) * BoundMargin;
         }
 
@@ -343,21 +350,50 @@ public static class MushroomCloud
     /// </summary>
     public const double ThinAirRatio = 0.01;
 
-    /// <summary>Whether air this thin grows a ball of debris rather than a mushroom.</summary>
-    public static bool IsThin(double airRatio) => double.IsFinite(airRatio) && airRatio < ThinAirRatio;
+    /// <summary>The scale height <see cref="ThinAirRatio"/> was set on (m): Earth's, as KSA declares it.</summary>
+    public const double ReferenceScaleHeightMetres = 8_000.0;
 
     /// <summary>
-    /// How much bigger a fireball grows in thinner air: as the inverse cube root of the density
-    /// (Glasstone and Dolan, 2.130), since it swells until it has swept up a given mass of air.
-    /// Bounded where Teak's stopped: 3.8 Mt at 77 km was 29 km across at 3.5 s, eight times its size in
-    /// dense air, in air a cube root would have grown it 35 times.
+    /// <see cref="ThinAirRatio"/> on a body whose air has this scale height (m). A mushroom needs a fireball
+    /// small beside the scale height, so that buoyancy has a stratified column to rise through; the ball grows
+    /// as the cube root of the thinning air, so the density it stops at goes as the cube of Earth's scale
+    /// height over the body's. G&amp;D see no mushroom above about 30 km whatever the yield, so the yield is
+    /// calibrated out. On Mars it puts the ceiling at 13.8 km, where Earth's own number claims 2.9.
+    ///
+    /// <para>KSA's Earth derives 8.43 km from its own layers rather than the 8 km declared here, so Earth
+    /// itself reads a ceiling of 31 km — inside the precision the rule is quoted at.</para>
     /// </summary>
-    public static double ThinAirGrowth(double airRatio)
-        => double.IsFinite(airRatio) && airRatio > 0.0 ? Math.Clamp(Math.Cbrt(1.0 / airRatio), 1.0, MostThinAirGrowth)
-                                                       : MostThinAirGrowth;
+    public static double ThinAirRatioFor(double scaleHeightMetres)
+    {
+        double h = scaleHeightMetres > 0.0 && double.IsFinite(scaleHeightMetres)
+                       ? scaleHeightMetres
+                       : ReferenceScaleHeightMetres;
+        double ratio = ReferenceScaleHeightMetres / h;
+        return ratio == 1.0 ? ThinAirRatio : ThinAirRatio * ratio * ratio * ratio;
+    }
 
-    /// <summary>The most thin air grows a fireball by.</summary>
-    public const double MostThinAirGrowth = 8.0;
+    /// <summary>Whether air this thin grows a ball of debris rather than a mushroom.</summary>
+    public static bool IsThin(double airRatio, double scaleHeightMetres = ReferenceScaleHeightMetres)
+        => double.IsFinite(airRatio) && airRatio < ThinAirRatioFor(scaleHeightMetres);
+
+    /// <summary>
+    /// How much bigger or smaller a fireball is in this air than in Earth's: as the inverse cube root of the
+    /// density (Glasstone and Dolan, 2.130), since it swells until it has swept up a given mass of air. Both
+    /// ways, so thick air holds one in as surely as thin air lets it out -- clamped at one below, a burst in
+    /// Venus's 54 atmospheres drew a sea-level ball nearly four times the width it has any business being.
+    ///
+    /// <para>Bounded where Teak's stopped: 3.8 Mt at 77 km was 29 km across at 3.5 s, eight times its size in
+    /// dense air, where a cube root would have grown it 35 times. Known vacuum takes that bound; air nobody
+    /// could read takes <em>sea level</em>, the safe stand-in everywhere else in this file, since the
+    /// extreme is a four-kilometre fireball drawn off a failed lookup.</para>
+    /// </summary>
+    public static double BallInAir(double airRatio)
+        => !double.IsFinite(airRatio) ? 1.0
+           : airRatio > 0.0 ? Math.Clamp(Math.Cbrt(1.0 / airRatio), 1.0 / MostBallInAir, MostBallInAir)
+                            : MostBallInAir;
+
+    /// <summary>The most thin air grows a fireball by, and one over the least thick air holds it to.</summary>
+    public const double MostBallInAir = 8.0;
 
     /// <summary>
     /// How many of its own radii a thin-air fireball's debris climbs over the rise, and how many times
@@ -728,13 +764,14 @@ public static class MushroomCloud
     /// since the cap only keeps a ball from outliving its own mushroom; and no air at all is the vacuum's
     /// flash, <see cref="VacuumFlashSeconds"/>.
     /// </summary>
-    public static double FlashSeconds(double yieldKt, double airRatio)
+    public static double FlashSeconds(double yieldKt, double airRatio,
+                                      double scaleHeightMetres = ReferenceScaleHeightMetres)
     {
         if (double.IsFinite(airRatio) && airRatio == 0.0) return VacuumFlashSeconds(yieldKt);
 
         double scale = ThermalAltitude.GlowScale(airRatio);
         double real = scale == 1.0 ? DarkAfter(yieldKt) : DarkAfter(yieldKt) * scale;
-        return IsThin(airRatio) ? real : Math.Min(real, LongestGlowSeconds);
+        return IsThin(airRatio, scaleHeightMetres) ? real : Math.Min(real, LongestGlowSeconds);
     }
 
     /// <summary>
@@ -950,8 +987,8 @@ public static class MushroomCloud
     public const double ShockFrontShare = 0.25;
 
     /// <summary>The fireball at its largest, which is what it spends most of the flash at.</summary>
-    public static double PeakFireballRadius(double yieldKt, double burstHeight = 0.0)
-        => FireballRadius(yieldKt) * GroundGain(yieldKt, burstHeight);
+    public static double PeakFireballRadius(double yieldKt, double burstHeight = 0.0, double airRatio = 1.0)
+        => FireballRadius(yieldKt) * GroundGain(yieldKt, burstHeight) * BallInAir(airRatio);
 
     // The surface gain as far as the ground is under the ball.
     private static double GroundGain(double yieldKt, double burstHeight)
@@ -1024,7 +1061,8 @@ public static class MushroomCloud
     /// blue-white at six or seven thousand kelvin, through yellow and orange into deep red as it
     /// cools, which is the handover to a cloud that is lit rather than glowing.</para>
     /// </summary>
-    public static Flash FlashAt(double chargeKg, double age, double burstHeight = 0.0, double airRatio = 1.0)
+    public static Flash FlashAt(double chargeKg, double age, double burstHeight = 0.0, double airRatio = 1.0,
+                                double scaleHeightMetres = ReferenceScaleHeightMetres)
     {
         double kt = KilotonsFor(chargeKg);
         if (kt <= 0.0 || age < 0.0) return default;
@@ -1032,7 +1070,7 @@ public static class MushroomCloud
 
         // The heat pulse and the glow by the air (ThermalAltitude); each exactly one at sea level.
         double pulseScale = ThermalAltitude.PulseScale(airRatio);
-        double dark = FlashSeconds(kt, airRatio);
+        double dark = FlashSeconds(kt, airRatio, scaleHeightMetres);
         if (age >= dark + EmberSeconds) return default;
 
         double t = Math.Min(1.0, age / dark);
@@ -1047,7 +1085,7 @@ public static class MushroomCloud
         // it that glows shrinks inward while the part of it that exists does not. That is why the
         // ball can shrink without contradicting a law that says a fireball only ever grows, and it
         // is what lets it recede into its own smoke instead of being switched off inside it.
-        double radius = FireballRadius(kt) * GroundGain(kt, burstHeight) * ThinAirGrowth(airRatio)
+        double radius = PeakFireballRadius(kt, burstHeight, airRatio)
                         * Math.Clamp(Math.Pow(age / GrowthSeconds(kt, airRatio), 0.4), 0.10, 1.0)
                         * (1.0 - (LuminousShrink * t))
                         * (1.0 - (EmberShrink * ember));
@@ -1300,19 +1338,21 @@ public static class MushroomCloud
     /// the burst, so the stem, the skirt and the dust ring stay on the ground and only the cap starts
     /// up at the burst.
     /// </param>
-    public static Shape At(double chargeKg, double age, double burstHeight = 0.0, double airRatio = 1.0)
-        => At(chargeKg, age, burstHeight, airRatio, null);
+    public static Shape At(double chargeKg, double age, double burstHeight = 0.0, double airRatio = 1.0,
+                           double scaleHeightMetres = ReferenceScaleHeightMetres)
+        => At(chargeKg, age, burstHeight, airRatio, null, scaleHeightMetres);
 
     /// <summary>
     /// <see cref="At(double, double, double, double)"/> against a burst's own <paramref name="front"/>, which
     /// sets where the ring of dust is, how far the cloud is held inside it, and when an air burst's
     /// column starts; null is a surface burst's in sea-level air.
     /// </summary>
-    internal static Shape At(double chargeKg, double age, double burstHeight, double airRatio, BlastFront? front)
+    internal static Shape At(double chargeKg, double age, double burstHeight, double airRatio, BlastFront? front,
+                             double scaleHeightMetres = ReferenceScaleHeightMetres)
     {
         double kt = KilotonsFor(chargeKg);
         if (kt <= 0.0 || age < 0.0 || age >= LifeFor(kt)) return default;
-        if (IsThin(airRatio)) return ThinBall(kt, age, burstHeight, airRatio);
+        if (IsThin(airRatio, scaleHeightMetres)) return ThinBall(kt, age, burstHeight, airRatio);
 
         Upright cap = CapAt(kt, age, burstHeight);
         double capR = cap.CapR;
@@ -1394,7 +1434,7 @@ public static class MushroomCloud
     private static Shape ThinBall(double kt, double age, double burstHeight, double airRatio)
     {
         double hob = Math.Max(double.IsFinite(burstHeight) ? burstHeight : 0.0, 0.0);
-        double ball = FireballRadius(kt) * ThinAirGrowth(airRatio);
+        double ball = FireballRadius(kt) * BallInAir(airRatio);
         double t = Math.Clamp(age / LifeFor(kt), 0.0, 1.0);
 
         double climb = ThinBallClimb * ball * Math.Sqrt(Progress(age));

@@ -1,5 +1,6 @@
 using Brutal.ImGuiApi;
 using Brutal.Numerics;
+using KSA;
 
 namespace KSArmory;
 
@@ -8,6 +9,19 @@ namespace KSArmory;
 /// </summary>
 internal sealed partial class Ui
 {
+    // The body the panel's burst preview is read on: the one the craft in hand is over, else Earth's numbers.
+    private static Celestial? Under => Detonation.BodyFor(KsaWorld.ControlledVehicle, null);
+
+    private static double Pull()
+        => Under is { } body && KsaWorld.ControlledVehicle is { } craft
+               ? Vec.Len(KsaWorld.GravityAt(body, KsaWorld.PositionEcl(craft)))
+               : Medium.StandardGravity;
+
+    private static double ScaleHeight()
+        => Under is { } body && KsaWorld.BodyAirOf(body) is { ScaleHeightMetres: > 0.0 } air
+               ? air.ScaleHeightMetres
+               : MushroomCloud.ReferenceScaleHeightMetres;
+
     private void DrawBurstTool()
     {
         ImGui.Checkbox("Explosions on click", ref _config.BurstTool);
@@ -58,12 +72,12 @@ internal sealed partial class Ui
                 if (_config.BurstDepthMetres > 0f && _config.BurstHeightMetres <= 0f)
                 {
                     BurstVolumes.Want(wet: true);
+                    SeaBurst spout = new(kt, _config.BurstDepthMetres, _config.BurstDepthMetres, Pull());
                     ImGui.TextDisabled(_config.BurstDepthMetres <= SeaBurst.LeastDepth(kt)
                                            ? $"  under {SeaBurst.LeastDepth(kt):F0} m it breaks straight through, as a surface burst"
-                                           : new SeaBurst(kt, _config.BurstDepthMetres, _config.BurstDepthMetres,
-                                                          Medium.StandardGravity) is { Domes: true } deep
-                                               ? $"  over the sea, a dome and plumes to {deep.TopMetres:F0} m"
-                                               : $"  over the sea, a hollow column to {new SeaBurst(kt, _config.BurstDepthMetres, _config.BurstDepthMetres, Medium.StandardGravity).TopMetres:F0} m");
+                                           : spout.Domes
+                                               ? $"  over the sea, a dome and plumes to {spout.TopMetres:F0} m"
+                                               : $"  over the sea, a hollow column to {spout.TopMetres:F0} m");
                 }
 
                 double height = _config.BurstHeightMetres;
@@ -81,7 +95,7 @@ internal sealed partial class Ui
                     ImGui.TextDisabled("  a small ball of debris, the sky glowing red, and auroras where its field line comes down");
                     ImGui.TextDisabled("  -- near it and in the other hemisphere -- all best seen at night");
                 }
-                else if (MushroomCloud.IsThin(air))
+                else if (MushroomCloud.IsThin(air, ScaleHeight()))
                 {
                     ImGui.TextColored(Amber, $"  {height / 1000.0:F0} km up is too thin for a mushroom");
                     ImGui.TextDisabled("  its debris climbs as one glowing ball, with nothing under it");
@@ -95,9 +109,9 @@ internal sealed partial class Ui
                                                : $"  {coupling:P0} a surface burst");
                 }
 
-                ImGui.TextDisabled($"  fireball {MushroomCloud.PeakFireballRadius(kt, height) * 2.0 * MushroomCloud.ThinAirGrowth(air):F0} m "
+                ImGui.TextDisabled($"  fireball {MushroomCloud.PeakFireballRadius(kt, height, air) * 2.0:F0} m "
                                    + $"across for {MushroomCloud.FlashSeconds(kt):F1} s");
-                ImGui.TextDisabled($"  cloud to {MushroomCloud.TallestDrawn(kt, height, air) / 1000.0:F2} km, "
+                ImGui.TextDisabled($"  cloud to {MushroomCloud.TallestDrawn(kt, height, air, ScaleHeight()) / 1000.0:F2} km, "
                                    + $"cap {MushroomCloud.DrawnCapAcross(kt) / 1000.0:F2} km "
                                    + $"across, over {MushroomCloud.RiseSeconds:F0} s");
                 ImGui.TextDisabled($"  lethal {Warhead.LethalRadius(kt * 1.0e6):F0} m");

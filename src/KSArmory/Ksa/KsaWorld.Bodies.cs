@@ -45,6 +45,10 @@ internal static partial class KsaWorld
         {
             if (!HasAtmosphere(body)) return GroundReflection.FreeAir;
 
+            // Nor is there anything to reflect from on a body with no surface (BodyTraits.HasSurface): the
+            // mean sphere of a gas giant is not ground, however near a burst goes off to it.
+            if (!BodyAirOf(body).Traits.HasSurface) return GroundReflection.FreeAir;
+
             double3 fromCentre = burstEcl - body.GetPositionEcl();
             double altitude = Vec.Len(fromCentre) - body.MeanRadius;
             if (altitude - MaxTerrainHeightMetres(body) > ReflectionReachInBlastRadii * Warhead.BlastRadius(chargeKg))

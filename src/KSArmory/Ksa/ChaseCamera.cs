@@ -119,8 +119,11 @@ internal sealed class ChaseCamera : IViewPose
     private double _burstAge;
     private double _observedCharge;
 
-    // How far over the ground the watched burst went off, which the cloud's heights are measured from.
+    // How far over the ground the watched burst went off, which the cloud's heights are measured from, and
+    // the pull there, which the film's clock runs on.
     private double _observedHeight;
+    private double _observedAir = 1.0;
+    private double _observedGravity = Medium.StandardGravity;
     private double _observerDistance;
     private double _observerFov;
     private double _observerMaxFov;
@@ -685,8 +688,14 @@ internal sealed class ChaseCamera : IViewPose
         if (!TryOnTheGround(falls, out double3 landing)
             || !KsaWorld.TryAnchorToGround(landing, out object? ground, out double3 anchor)) return false;
 
-        SeaBurst? sea = round is Slug { FuseDepthMetres: var fused } && GroundTest.Shared.TrySeabed(landing, out _)
-                            ? NuclearClouds.UnderwaterAt(charge, -fused)
+        double pull = Vec.Len(KsaWorld.GravityAt(body, landing));
+
+        // The fuse's depth or the bottom, whichever comes first, as Slug.StopRadius stops it: a column framed
+        // for a depth the store never reaches frames the wrong thing, and over shallow water frames nothing.
+        SeaBurst? sea = round is Slug { FuseDepthMetres: var fused }
+                        && GroundTest.Shared.TrySeabed(landing, out double seabed)
+                            ? NuclearClouds.UnderwaterAt(
+                                  charge, -Math.Min(fused, Vec.Len(landing - body.GetPositionEcl()) - seabed), pull)
                             : null;
         double distance = sea is { } spout
                               ? ChaseView.ObserverRadii * Math.Max(spout.TopMetres, 0.5 * spout.SurgeMetres)
@@ -711,6 +720,8 @@ internal sealed class ChaseCamera : IViewPose
         _burstSeen = false;
         _burstAge = 0.0;
         _observedCharge = charge;
+        _observedAir = KsaWorld.AirDensityRatioAt(body, landing);
+        _observedGravity = pull;
         _observerDistance = distance;
         return true;
     }
@@ -776,7 +787,8 @@ internal sealed class ChaseCamera : IViewPose
         {
             if (!KsaWorld.TryGroundAnchorEcl(_observedGround, _burstAnchor, out double3 burst, out _)) return false;
 
-            double3 top = burst + (_poseUp * (NuclearClouds.HeightNow(_observedCharge, _burstAge, _observedHeight)
+            double3 top = burst + (_poseUp * (NuclearClouds.HeightNow(_observedCharge, _burstAge, _observedHeight,
+                                                                      _observedAir, _observedGravity)
                                               - _observedHeight));
             (forward, fovDeg) = ChaseView.Frame(burst - eye, top - eye, floor, maxFovDeg);
         }

@@ -21,7 +21,7 @@ LITERAL = re.compile(r'"(?:[^"\\]|\\.)*"')
 # file: the constant's name on that line, and why it is Earth's on purpose.
 ALLOWED = {
     ("src/KSArmory/Sim/BlastWave.cs", "SoundMetresPerSecond"): "sea level's sound, the unit the sea-level laws are pinned in",
-    ("src/KSArmory/Sim/BurstRegime.cs", "ReferenceScaleHeightMetres"): "the scale height a threshold was calibrated on, scaled by the body's",
+    ("src/KSArmory/Sim/MushroomCloud.cs", "ReferenceScaleHeightMetres"): "the scale height the mushroom's threshold was calibrated on, scaled by the body's",
     ("src/KSArmory/Sim/XRayGlow.cs", "LayerColumnKgPerM2"): "a column calibrated on KSA's Earth, placed by the body's own air",
     ("src/KSArmory/Sim/Aurora.cs", "FootColumnKgPerM2"): "a column calibrated on KSA's Earth, placed by the body's own air",
     ("src/KSArmory/Sim/MushroomCloud.cs", "TropopauseMetres"): "the cloud top's stratification, Earth's -- a known limit in docs/NUCLEAR-ALTITUDE.md",

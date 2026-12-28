@@ -18,6 +18,45 @@ public class BurstRegimeTests
         }
     }
 
+    // The threshold is now the live one, so these are what the burst actually goes by.
+    [Theory]
+    [InlineData(8_000.0, 0.01)]
+    [InlineData(11_100.0, 0.003744)]
+    [InlineData(15_900.0, 0.001274)]
+    [InlineData(4_000.0, 0.08)]
+    [InlineData(0.0, 0.01)]
+    [InlineData(double.NaN, 0.01)]
+    public void TheMushroomCeilingFollowsTheBodysScaleHeight(double scaleHeight, double ratio)
+        => Assert.Equal(ratio, MushroomCloud.ThinAirRatioFor(scaleHeight), 6);
+
+    // Mars's air is 0.013 of Earth's at the ground and thins over 11.1 km, so a burst 5 km up sits in
+    // 0.0076 -- a ball of debris by Earth's threshold and a mushroom by its own, which is what the march
+    // drew for the whole of its first life.
+    [Fact]
+    public void MarsStandsAMushroomInAirEarthsOwnThresholdCallsThin()
+    {
+        Assert.True(MushroomCloud.IsThin(0.0076));
+        Assert.False(MushroomCloud.IsThin(0.0076, 11_100.0));
+        Assert.True(MushroomCloud.IsThin(0.0030, 11_100.0));
+    }
+
+    // A declared atmosphere height is not air: KSA gives Io, Triton and Pluto one, and a burst there has to
+    // be drawn as the airless burst it is.
+    [Theory]
+    [InlineData(1.225, true)]
+    [InlineData(0.02, true)]
+    [InlineData(65.0, true)]
+    [InlineData(1.0e-4, false)]
+    [InlineData(7.9e-5, false)]
+    [InlineData(7.3e-9, false)]
+    public void AirTooThinToBearABurstIsVacuum(double density, bool bears)
+    {
+        BodyAir body = Earth with { SeaLevelDensity = density, SeaLevelPascals = density * 82_714.0 };
+
+        Assert.Equal(bears, BurstRegime.AirBears(body));
+        Assert.False(BurstRegime.AirBears(BodyAir.Airless(1.62, 1.737e6, BodyTraits.Default)));
+    }
+
     [Fact]
     public void AShortScaleHeightStopsTheMushroomInThickerAir()
     {

@@ -197,7 +197,7 @@ public class SeaLevelPinTests(ITestOutputHelper output)
             foreach (double air in new[] { 1.0, 0.13, 0.015, 0.0098, 1e-3, 2.5e-4, 1e-4, 1e-5, 2e-7, 0.0 })
             {
                 f.Add(MushroomCloud.IsThin(air));
-                f.Add(MushroomCloud.ThinAirGrowth(air));
+                f.Add(MushroomCloud.BallInAir(air));
                 f.Add(XRayGlow.Lights(air));
                 f.Add(Aurora.Lights(air));
                 f.Add(DebrisShell.FieldHold(air));

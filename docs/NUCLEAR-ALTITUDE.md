@@ -237,6 +237,16 @@ cloud dispatch has no float free to carry the body's. The column under an air bu
 heights stops short of the cap by design (the Tumbler-Snapper drops); whether that reads well in game is
 open. And the 50 Mt cloud's ring stands at 262 km for its last 82 s (step 16).
 
+**What of `BurstRegime` is live.** `Dryness`, `StandsAsMushroom` -- now the burst's own gate, through
+`MushroomCloud.ThinAirRatioFor` -- and `AirBears`, which is what stops a body that declares air no burst
+can use (Io, Triton, Pluto) losing the airless renderer. `XRaysEscape` and `Blasts` are still called only
+by `BurstRegimeTests`: swapping `XRayGlow.Lights` for the column rule moves an Earth threshold by a few
+percent of altitude, which wants the height ladder flown before and after, and the panel's own reading has
+to move with it. `BodyTraits.HasSurface` is live in `NuclearClouds.Begin` and
+`KsaWorld.GroundReflectionAt`: with no surface there is no coupling, no scorch, no ground fallout and no
+reflection, so a burst at a gas giant's mean sphere is free air. **Unflown** -- no body but Earth has been
+flown at all, so every line of this paragraph rests on the suite.
+
 ### How each step is shown to work
 - **Early seconds at a crawl**: every cell before ~20 s is flown at `speed 0.02` with `every_s` spacing
   in sim time -- the bridge polls every 0.1 s and a capture waits 24 frames, so a 0.3 s moment cannot be
@@ -292,5 +302,5 @@ keeps the easy mistakes out.
 **Known limits.** G&D's laws are Earth's, measured in N₂/O₂ air near 288 K. Blast, fireball growth and
 X-ray absorption transfer by pressure, density and column; cloud rise and colour are modelled. A body
 far denser than Earth's sea level (53× on KSA's Venus) is outside every calibration -- modelled, not
-validated -- and `MushroomCloud.ThinAirGrowth` still clamps `cbrt(1/air)` at 1 below, so a fireball in air
-denser than sea level's is drawn at its sea-level size rather than shrinking.
+validated. `MushroomCloud.BallInAir` reads the air both ways, so a fireball in air denser
+than sea level's is drawn smaller: 0.26x on KSA's Venus, bounded at an eighth as it is at eight times.

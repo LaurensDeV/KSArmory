@@ -16,6 +16,8 @@ public class BurstFilmTests
 
     private static BurstFilm Of(bool air) => air ? Air.Value : Ground.Value;
 
+    private const double Earth = Medium.StandardGravity;
+
     [Theory]
     [InlineData("BurstSurface.ksfilm")]
     [InlineData("BurstAir.ksfilm")]
@@ -108,10 +110,10 @@ public class BurstFilmTests
 
         // From when the ball has stopped growing, which it does in a blink.
         double grown = MushroomCloud.GrowthSeconds(kt);
-        BurstFilm.Frame was = film.At(kt, grown, height);
+        BurstFilm.Frame was = film.At(kt, grown, height, 1.0, Earth);
         for (double age = grown + 0.05; age < 900.0; age += 0.05)
         {
-            BurstFilm.Frame now = film.At(kt, age, height);
+            BurstFilm.Frame now = film.At(kt, age, height, 1.0, Earth);
             Assert.True(now.HalfMetres > 0.0 && double.IsFinite(now.HalfMetres), $"{kt} kt at {age:F2} s");
             Assert.InRange(now.Share, 0.0, 1.0);
             Assert.InRange(now.TopMetres, was.TopMetres * 0.995, was.TopMetres * 1.12);
@@ -130,7 +132,7 @@ public class BurstFilmTests
     {
         BurstFilm film = Of(height > MushroomCloud.PeakFireballRadius(kt, height));
 
-        double top = film.At(kt, BurstFilm.StandsAt * BurstFilm.UnitSeconds(kt), height).TopMetres;
+        double top = film.At(kt, BurstFilm.StandsSeconds(kt, Earth), height, 1.0, Earth).TopMetres;
         Assert.InRange(top / MushroomCloud.TallestDrawn(kt, height, 1.0), 0.85, 1.25);
     }
 
@@ -139,9 +141,79 @@ public class BurstFilmTests
     {
         foreach ((double kt, double height) in new[] { (1.0, 400.0), (20.0, 900.0), (1000.0, 3000.0) })
         {
-            BurstFilm.Frame first = Air.Value.At(kt, 0.4, height);
-            double ball = BurstFilm.BallMetres(kt, 0.4, height);
+            BurstFilm.Frame first = Air.Value.At(kt, 0.4, height, 1.0, Earth);
+            double ball = BurstFilm.BallMetres(kt, 0.4, height, 1.0);
             Assert.InRange(first.TopMetres - ball, height * 0.85, height * 1.15);
+        }
+    }
+
+    // THE KEYFRAMES ARE BAKED AGAINST THIS CLOCK, so a drift in any of its constants plays the cloud at
+    // the wrong speed with nothing else failing. Pinned in seconds rather than against the constants: a
+    // test written as StandsAt * UnitSeconds moves with the mutation it is meant to catch.
+    [Theory]
+    [InlineData(0.3, 58.92, 324.05)]
+    [InlineData(20.0, 101.71, 559.39)]
+    [InlineData(50_000.0, 281.25, 1546.85)]
+    public void TheFilmsClockStandsAndEndsWhereItWasBaked(double kt, double stands, double lasts)
+    {
+        Assert.Equal(stands, BurstFilm.StandsSeconds(kt, Earth), 1);
+        Assert.Equal(lasts, BurstFilm.Lasts(kt, Earth), 1);
+        Assert.Equal(1.0, Air.Value.TimeAt(kt, BurstFilm.UnitSeconds(kt, Earth), Earth), 9);
+    }
+
+    // The film's own clock, not the march's: MushroomCloud.LifeSeconds is a flat 537 s, so a cloud played from
+    // the film and reaped on that number stands 3.0 of its climbs at 50 Mt and 9.1 at 0.3 kt -- the same cloud
+    // blown away part-grown and left hanging for minutes after it has gone.
+    [Fact]
+    public void ACloudsLifeIsAFixedNumberOfItsOwnClimbs()
+    {
+        double[] yields = [0.3, 20.0, 1_000.0, 50_000.0];
+        double[] mine = [.. yields.Select(kt => BurstFilm.Lasts(kt, Earth) / BurstFilm.StandsSeconds(kt, Earth))];
+        double[] march = [.. yields.Select(kt => MushroomCloud.LifeFor(kt) / BurstFilm.StandsSeconds(kt, Earth))];
+
+        Assert.All(mine, climbs => Assert.Equal(mine[0], climbs, 6));
+        Assert.True(march.Max() / march.Min() > 2.5, $"the march's life is {march.Min():F1}-{march.Max():F1} climbs");
+    }
+
+    // The wet film has a clock of its own, and nothing held it either.
+    [Fact]
+    public void TheSeaFilmsClockIsPinnedToo()
+    {
+        // Baker: 23 kt at 27 m in 60 m of water, which is what the shallow film was baked against.
+        SeaBurst baker = new(23.0, 27.0, 60.0, Earth);
+
+        Assert.Equal(300.0 * baker.Slowness, BurstFilm.LastsAtSea(baker), 6);
+        Assert.InRange(BurstFilm.LastsAtSea(baker), 250.0, 450.0);
+        Assert.Equal(1.0, BurstFilm.FadeAtSea(baker, 0.0), 6);
+        Assert.Equal(0.0, BurstFilm.FadeAtSea(baker, BurstFilm.LastsAtSea(baker)), 6);
+    }
+
+    [Fact]
+    public void AWeakerPullHoldsTheCloudUpLonger()
+    {
+        // Titan's, where the sea film already read the body's and the dry one read Earth's.
+        Assert.Equal(Math.Sqrt(Earth / 1.352), BurstFilm.StandsSeconds(20.0, 1.352) / BurstFilm.StandsSeconds(20.0, Earth), 9);
+        Assert.Equal(Math.Sqrt(Earth / 1.352), BurstFilm.Lasts(20.0, 1.352) / BurstFilm.Lasts(20.0, Earth), 9);
+        Assert.True(Air.Value.TimeAt(20.0, 60.0, 1.352) < Air.Value.TimeAt(20.0, 60.0, Earth));
+    }
+
+    [Fact]
+    public void ItThinsAndThenGoes()
+    {
+        double stands = BurstFilm.StandsSeconds(20.0, Earth);
+        double life = BurstFilm.Lasts(20.0, Earth);
+
+        Assert.Equal(1.0, BurstFilm.Fade(20.0, Earth, 0.0), 6);
+        Assert.Equal(1.0, BurstFilm.Fade(20.0, Earth, stands), 6);
+        Assert.Equal(0.0, BurstFilm.Fade(20.0, Earth, life), 6);
+        Assert.InRange(BurstFilm.Fade(20.0, Earth, (stands + life) / 2.0), 0.75, 0.95);
+
+        double was = 1.01;
+        for (double age = stands; age <= life; age += 1.0)
+        {
+            double now = BurstFilm.Fade(20.0, Earth, age);
+            Assert.True(now <= was + 1e-9, $"it thickened again at {age:F0} s");
+            was = now;
         }
     }
 

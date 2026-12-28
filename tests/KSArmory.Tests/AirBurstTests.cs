@@ -286,7 +286,7 @@ public class AirBurstTests(ITestOutputHelper output)
         // Grown by the cube root of the thinning air, and sooner, since the pulse is quicker there.
         double dense = MushroomCloud.FlashAt(1000.0 * Kt, 1.0, height).Radius;
         double inThin = MushroomCloud.FlashAt(1000.0 * Kt, 1.0, height, thin).Radius;
-        Assert.Equal(Math.Cbrt(1.0 / thin), MushroomCloud.ThinAirGrowth(thin), 12);
+        Assert.Equal(Math.Cbrt(1.0 / thin), MushroomCloud.BallInAir(thin), 12);
         Assert.True(inThin / dense >= Math.Cbrt(1.0 / thin), $"{inThin / dense:F2}");
 
         // The bound holds the whole ball through its life.
